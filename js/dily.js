@@ -1,0 +1,214 @@
+/* ===================== RS GARAGE – DÍLY =====================
+   Hledání v katalogu, řádek dílu (výsledky hledání, díly k intervalu), detail dílu se záložkami
+   Varianty / Kde koupit / Info, 3D rozklad dílu a seznam k nákupu. Karty dílů v garáži jsou v garaz.js. */
+'use strict';
+
+/* ---------- řádek dílu (stejný v katalogu i ve výběru zóny) ---------- */
+function nahledHTML(a) {
+  const f = fotoDilu(a.id);
+  if (f) return `<span class="th foto"><img src="${esc(f)}" alt="" loading="lazy" decoding="async"></span>`;
+  return `<span class="th model"><img src="assets/karty/${a.id}.webp" alt="" width="172" height="107" loading="lazy" decoding="async"></span>`;
+}
+const oeHTML = s => jeCislo(s) ? `<code class="oe">${esc(s)}</code>` : `<span class="oe-t">${esc(s)}</span>`;
+function radekDilu(a, duvod) {
+  const i = vyber(a), v = a.v[i], c = cenaVar(a, i), it = vSeznamu(a.id), iv = INTERVALY.find(x => x.id === a.id), s = iv ? stavIntervalu(iv) : null;
+  const stit = it ? `<span class="stit sz">${esc(STAVY[it.st] || STAVY[0])}</span>` : s && (s.c === 'over' || s.c === 'soon') ? `<span class="stit ${s.c}"><i class="tecka" aria-hidden="true"></i>${esc(s.c === 'over' ? 'po termínu' : s.txt.split(' · ')[0])}</span>` : '';
+  const pod = typeof duvod === 'string' && duvod ? esc(duvod) : esc(v.n) + (a.v.length > 1 ? ' · ' + a.v.length + ' ' + sklon(a.v.length, 'varianta', 'varianty', 'variant') : '');
+  return `<li class="row"><button type="button" class="row-m" data-act="dil" data-id="${a.id}">${nahledHTML(a)}<span class="row-t"><b>${esc(a.n)}</b><span class="row-o">${oeHTML(v.oe)}</span><span class="row-z">${pod}</span>${stit}</span><span class="row-c">${c.kc != null ? `<b>${c.moje ? '' : '~ '}${cena(c.kc)}</b>${c.moje ? '<small>tvoje cena</small>' : ''}` : '<small>cena?</small>'}</span></button><button type="button" class="row-p${it ? ' on' : ''}" data-act="rychle" data-id="${a.id}" aria-label="${it ? 'Odebrat ze seznamu' : 'Přidat do seznamu'}: ${esc(a.n)}" aria-pressed="${!!it}">${ui(it ? 'ok' : 'plus')}</button></li>`;
+}
+AKCE.rychle = el => {
+  const a = ASM[el.dataset.id];
+  if (vSeznamu(a.id)) { zeSeznamu(a.id); toast('Odebráno ze seznamu'); }
+  else { doSeznamu(a); toast('V seznamu: ' + a.n, 'Zobrazit', () => AKCE.seznam()); }
+  prekresli();
+};
+
+/* ---------- hledání ---------- */
+const kl = s => bezDia(s).replace(/[^a-z0-9]/g, '');
+const INDEX = Object.values(ASM).map(a => ({
+  a, n: bezDia(a.n), cat: bezDia(a.cat.n), zn: bezDia(a.v.map(v => v.n).join(' ')),
+  oe: a.v.map(v => v.oe).concat(a.bundle.map(b => b.oe || '')).filter(jeCislo).map(t => ({ t, k: kl(t) })),
+  dtc: a.dtc.map(c => ({ t: c, k: kl(c) })), sy: a.symptoms.map(c => ({ t: c, k: bezDia(c) }))
+}));
+function hledej(q) {
+  const k = bezDia(q).trim(); if (k.length < 2) return null;
+  const k2 = kl(k), slova = k.split(/\s+/).filter(Boolean).map(w => SYNONYMA[w] || w), out = [];
+  INDEX.forEach(e => {
+    let b = null;
+    e.dtc.forEach(d => { if (k2.length >= 3 && d.k.startsWith(k2)) b = b || { sc: 100, proc: 'Kód chyby ' + d.t }; });
+    if (k2.length >= 4) e.oe.forEach(o => { if (o.k.includes(k2) && (!b || b.sc < 90)) b = { sc: 90, proc: 'Číslo ' + o.t }; });
+    if (slova.every(w => e.n.includes(w)) && (!b || b.sc < 80)) b = { sc: 80, proc: '' };
+    e.sy.forEach(y => { if (slova.every(w => y.k.includes(w)) && (!b || b.sc < 70)) b = { sc: 70, proc: 'Příznak: ' + y.t }; });
+    if (!b && slova.every(w => e.zn.includes(w))) b = { sc: 50, proc: 'Značka' };
+    if (!b && slova.every(w => e.cat.includes(w))) b = { sc: 40, proc: e.a.cat.n };
+    if (b) out.push({ a: e.a, ...b });
+  });
+  return out.sort((x, y) => y.sc - x.sc).slice(0, 14);
+}
+
+/* ---------- díly k servisnímu intervalu (z Deníku) ---------- */
+function otevriDilyIntervalu(iv) {
+  const kresli = sh => { $('.sh-b', sh).innerHTML = `<ul class="rows">${iv.dily.map(id => ASM[id]).filter(Boolean).map(a => radekDilu(a)).join('')}</ul>`; };
+  kresli(otevri('ivdily', { nad: 'Díly k intervalu', titul: iv.n, telo: '', kresli }));
+}
+
+/* ---------- detail dílu ---------- */
+let aktDil = null, dilTab = 'var', X3 = null, x3Zeton = 0, mediaRezim = 'auto';
+function otevriDil(id, zHashe) {
+  const a = ASM[id]; if (!a) return;
+  if (gDil().id !== id) vyberDil(id, true);   // garáž za detailem ukazuje stejný díl
+  $('#g-vys').hidden = true;
+  if (aktDil !== id) { aktDil = id; dilTab = 'var'; mediaRezim = 'auto'; }
+  const sh = otevri('dil', { velky: true, nad: a.cat.n, titul: a.n, telo: `<div class="media" id="dil-media"></div><div class="taby" role="tablist" aria-label="Části detailu"><button type="button" role="tab" id="tab-var" data-act="tab" data-t="var">Varianty</button><button type="button" role="tab" id="tab-kde" data-act="tab" data-t="kde">Kde koupit</button><button type="button" role="tab" id="tab-info" data-act="tab" data-t="info">Info</button></div><div id="dil-panel" role="tabpanel" tabindex="-1"></div>`, pata: '', kresli: kresliPanel });
+  kresliMedia(); kresliPanel(sh);
+  if (!zHashe && location.hash !== '#dil-' + id) { try { location.hash = 'dil-' + id; } catch (e) { } }
+}
+function zavriDil(zHashe) {
+  if (!otevreny('dil')) return;
+  znicX3(); zavri('dil'); aktDil = null;
+  if (!zHashe && location.hash.startsWith('#dil-')) { try { location.replace('#' + pohled); } catch (e) { } }
+  prekresli();
+}
+AKCE.dil = el => otevriDil(el.dataset.id);
+AKCE.tab = el => { dilTab = el.dataset.t; kresliPanel(listEl('dil')); $('#dil-panel').focus({ preventScroll: true }); };
+
+/* horní část detailu: 3D rozklad (díly z modelu), vlastní fotka, nebo ikona */
+/* malý výřez fotky vozu s hologramem dílu; ťuknutí vrátí do garáže, kde je díl vidět celý */
+function naAuteHTML(a) {
+  const h = gHolo(a), an = h && h.kotvy[h.uhel]; if (!an) return '';
+  const W = 132, Hh = 92, z = 1.25, cx = an[4] ? an[2] : an[0], cy = (an[4] ? an[3] : an[1] + 22);
+  const tx = Math.min(0, Math.max(W - GW * z, W / 2 - cx * z)), ty = Math.min(0, Math.max(Hh - GH * z, Hh / 2 - cy * z)), x = -GW * h.uhel;
+  return `<button type="button" class="naaute" data-act="naAute" aria-label="Ukázat díl na autě"><span class="na-o" style="transform:translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) scale(${z})"><img src="assets/garaz/g${h.uhel}.webp" alt="" class="na-f"><img src="assets/holo/body.webp" alt="" style="left:${x}px"><img src="assets/holo/${h.k}.webp" alt="" style="left:${x}px"></span><b>Na autě</b></button>`;
+}
+AKCE.naAute = () => { const a = ASM[aktDil], h = a && gHolo(a); zavriDil(); if (h) gJdi(h.uhel); };
+function znicX3() { x3Zeton++; if (X3) { try { X3.dispose(); } catch (e) { } X3 = null; } }
+function kresliMedia() {
+  const a = ASM[aktDil], m = $('#dil-media'); if (!a || !m) return; znicX3();
+  const f = fotoDilu(a.id), chceFoto = f && mediaRezim !== '3d';
+  if (chceFoto) {
+    m.className = 'media mfoto'; m.innerHTML = `<img src="${esc(f)}" alt="Fotka: ${esc(a.n)}">` + `<div class="media-a"><button type="button" class="cip" data-act="media" data-m="3d">${ui('kostka')}3D rozklad</button></div>`;
+  } else {
+    m.className = 'media m3d';
+    m.innerHTML = `<div class="x3w"><div class="x3" id="x3">${a.glb ? `<img class="x3-n" src="assets/nahledy/${a.id}.webp" alt="${esc(a.n)}" width="480" height="360">` : `<span class="x3-i">${dilIkona(a.ico)}</span>`}<span class="x3-s" id="x3-s">Načítám 3D…</span></div>${naAuteHTML(a)}</div><div class="media-a"><button type="button" class="cip" data-act="rozloz" aria-pressed="true" hidden>Rozložené</button>${f ? `<button type="button" class="cip" data-act="media" data-m="foto">${ui('foto')}Fotka</button>` : ''}</div><ol class="leg" id="x3-leg" hidden></ol><p class="leg-i" id="x3-inf" hidden></p>`;
+    nactiX3(a);
+  }
+}
+async function nactiX3(a) {
+  const z = ++x3Zeton, host = $('#x3');
+  try {
+    const B = await import(m3Url('js/b3.js')); if (z !== x3Zeton) return;
+    const v = await B.partViewer(host, a.glb ? { url: m3Url(soubor('dily/' + a.id + '.glb')) } : { dil: a.id }, { onSelect: i => zvyrazni(i, true), onTouch: () => { const s = $('#x3-tip'); if (s) s.remove(); }, posun: $('#dil-media .naaute') ? [.05, .05] : null, okraj: $('#dil-media .naaute') ? .84 : .93 });
+    if (z !== x3Zeton) { v.dispose(); return; }
+    X3 = v;
+    const tip = document.createElement('span'); tip.className = 'x3-s'; tip.id = 'x3-tip'; tip.textContent = 'Táhni a otoč'; host.appendChild(tip);
+    const leg = $('#x3-leg'); leg.hidden = false; leg.innerHTML = v.names.map((n, i) => `<li><button type="button" data-act="cast" data-i="${i}" aria-pressed="false"><i>${i + 1}</i>${esc(n)}</button></li>`).join('');
+    const r = $('#dil-media [data-act="rozloz"]'); if (r) r.hidden = false;
+  } catch (e) { console.warn('3D díl', e); const s = $('#x3-s'); if (s) s.textContent = '3D se nepodařilo načíst'; }
+}
+let castOn = -1;
+function zvyrazni(i, zPinu) {
+  castOn = i; if (!zPinu && X3) X3.highlight(i);
+  $$('#x3-leg button').forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
+  const inf = $('#x3-inf'), a = ASM[aktDil]; if (!inf || !a) return;
+  const n = i >= 0 && X3 ? X3.names[i] : null, kam = n && CASTI_3D[a.id] && ASM[CASTI_3D[a.id][n]];
+  inf.hidden = !kam; if (kam) inf.innerHTML = `<span>${esc(n)} je v katalogu zvlášť:</span><button type="button" class="lnk" data-act="dil" data-id="${kam.id}">${esc(kam.n)}${ui('dal')}</button>`;
+}
+AKCE.cast = el => { const i = +el.dataset.i; zvyrazni(castOn === i ? -1 : i); };
+AKCE.rozloz = el => { const on = el.getAttribute('aria-pressed') !== 'true'; el.setAttribute('aria-pressed', String(on)); el.textContent = on ? 'Rozložené' : 'Složené'; if (X3) X3.setExplode(on); };
+AKCE.media = el => { mediaRezim = el.dataset.m; kresliMedia(); };
+AKCE.dilFoto = () => { const id = aktDil; vyberFoto('dily', id, [1200, 1200, false], () => { if (aktDil === id) { mediaRezim = 'foto'; kresliMedia(); kresliPanel(listEl('dil')); } prekresliPohled(); }); };
+AKCE.dilFotoPryc = () => { smazFoto('dily', aktDil); mediaRezim = 'auto'; kresliMedia(); kresliPanel(listEl('dil')); prekresliPohled(); toast('Fotka odebrána'); };
+
+function kresliPanel(sh) {
+  const a = ASM[aktDil]; if (!a || !sh) return;
+  $$('.taby [role=tab]', sh).forEach(b => { const on = b.dataset.t === dilTab; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+  const p = $('#dil-panel'); p.setAttribute('aria-labelledby', 'tab-' + dilTab);
+  const drzSkrol = $('#vars') ? $('#vars').scrollLeft : null;
+  p.innerHTML = dilTab === 'var' ? panelVarianty(a) : dilTab === 'kde' ? panelKde(a) : panelInfo(a);
+  if (dilTab === 'var') { const w = $('#vars'), c = $('.var[aria-checked=true]', w); if (drzSkrol != null) w.scrollLeft = drzSkrol; else if (c) w.scrollLeft = c.offsetLeft - (w.clientWidth - c.offsetWidth) / 2; }
+  kresliPatu(sh, a);
+}
+function kresliPatu(sh, a) {
+  const i = vyber(a), on = balicekVyber(a), pol = [{ kc: cenaVar(a, i).kc }].concat(a.bundle.map(polozkaBalicku).filter((x, k) => on[k]));
+  const zname = pol.filter(x => x.kc != null), suma = zname.reduce((s, x) => s + x.kc, 0), ma = vSeznamu(a.id);
+  const f = $('.sh-f', sh); f.hidden = false;
+  f.innerHTML = `<nav class="lista" aria-label="Akce"><button type="button" class="hl" data-act="doSeznamu">${ui('nakup')}<span>${ma ? 'AKTUALIZOVAT' : pol.length > 1 ? 'S BALÍČKEM DO SEZNAMU' : 'DO SEZNAMU'}</span>${zname.length ? `<b>${cena(suma)}</b>` : ''}</button><button type="button" data-act="zavrit">${ui('zpet')}ZPĚT</button>${ma ? `<button type="button" data-act="zeSeznamu">${ui('zavrit')}ODEBRAT</button>` : `<button type="button" data-act="poradna">${ui('poradna')}PORADNA</button>`}</nav>`;
+}
+AKCE.doSeznamu = () => { const a = ASM[aktDil]; doSeznamu(a); toast('V seznamu: ' + a.n, 'Zobrazit', () => AKCE.seznam()); kresliPatu(listEl('dil'), a); prekresliPohled(); };
+AKCE.zeSeznamu = () => { const a = ASM[aktDil]; zeSeznamu(a.id); toast('Odebráno ze seznamu'); kresliPatu(listEl('dil'), a); prekresliPohled(); };
+
+/* záložka Varianty */
+function panelVarianty(a) {
+  const si = vyber(a), on = balicekVyber(a), B = a.bundle.map(polozkaBalicku);
+  return `<div class="vars-h"><h3>${a.v.length > 1 ? 'Vyber variantu' : 'Varianta'}</h3>${a.v.length > 1 ? `<span class="poc" id="var-poc">${si + 1} / ${a.v.length}</span><span class="vars-n"><button type="button" class="ibtn sm" data-act="varPosun" data-d="-1" aria-label="Předchozí varianta">${ui('zpet')}</button><button type="button" class="ibtn sm" data-act="varPosun" data-d="1" aria-label="Další varianta">${ui('dal')}</button></span>` : ''}</div>
+  <div class="vars${a.v.length === 1 ? ' jedna' : ''}" id="vars" role="radiogroup" aria-label="Varianty dílu">${a.v.map((v, i) => { const c = cenaVar(a, i), h = hledani(a, v); return `<div class="var" role="radio" tabindex="${i === si ? 0 : -1}" aria-checked="${i === si}" data-act="var" data-i="${i}"><span class="var-h"><span class="tier">${esc(v.tier || (i === 0 ? 'Originál' : 'Náhrada'))}</span>${/ověř/i.test(v.note || '') || /^dle (VIN|PR)/i.test(v.oe) ? '<span class="overit">k ověření</span>' : ''}<i class="rad" aria-hidden="true"></i></span><b>${esc(v.n)}</b><span class="var-oe">${oeHTML(v.oe)}${h && !h.odkaz ? `<button type="button" class="ibtn sm" data-act="kopie" data-t="${esc(h.oe)}" aria-label="Zkopírovat číslo ${esc(h.oe)}">${ui('kopie')}</button>` : ''}</span><span class="var-c">${c.kc != null ? `<b>${c.moje ? '' : '~ '}${cena(c.kc)}</b><small>${c.moje ? 'tvoje cena' : 'orientačně ' + esc(CENY_K)}</small>` : '<small>cenu zatím neznáme</small>'}</span>${v.note ? `<span class="var-p">${esc(v.note)}</span>` : ''}</div>`; }).join('')}</div>
+  ${B.length ? `<section class="blok"><h3>K tomu se hodí</h3><ul class="bal">${B.map((x, i) => `<li><label><input type="checkbox" data-ch="bal" data-i="${i}"${on[i] ? ' checked' : ''}><span class="bal-t"><b>${esc(x.n)}</b>${x.oe ? `<small>${esc(x.oe)}</small>` : ''}${x.note ? `<small>${esc(x.note)}</small>` : ''}</span><em>${x.kc == null ? '' : cena(x.kc)}</em></label></li>`).join('')}</ul></section>` : ''}`;
+}
+function vyberVar(i, posun) {
+  const a = ASM[aktDil], n = a.v.length; i = (i + n) % n; D.sel[a.id] = i; uloz('sel');
+  $$('#vars .var').forEach((c, k) => { c.setAttribute('aria-checked', String(k === i)); c.tabIndex = k === i ? 0 : -1; });
+  const pc = $('#var-poc'); if (pc) pc.textContent = (i + 1) + ' / ' + n;
+  const c = $$('#vars .var')[i]; if (posun && c) c.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  kresliPatu(listEl('dil'), a); prekresliPohled(); return c;
+}
+AKCE.var = el => vyberVar(+el.dataset.i, true);
+AKCE.varPosun = el => vyberVar(vyber(ASM[aktDil]) + (+el.dataset.d), true);
+document.addEventListener('keydown', e => {
+  const c = e.target.closest && e.target.closest('.var'); if (!c || e.target !== c) return;
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); vyberVar(+c.dataset.i, true); }
+  else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const n = vyberVar(+c.dataset.i + (e.key === 'ArrowRight' ? 1 : -1), true); if (n) n.focus({ preventScroll: true }); }
+});
+ZMENA.bal = () => { const a = ASM[aktDil]; D.bun[a.id] = $$('#dil-panel [data-ch=bal]').map(x => x.checked); uloz('bun'); kresliPatu(listEl('dil'), a); };
+
+/* záložka Kde koupit */
+function panelKde(a) {
+  const i = vyber(a), v = a.v[i], h = hledani(a, v), m = D.shop[a.id + ':' + i] || {}, c = cenaVar(a, i);
+  const hl = `<div class="kk"><small>Vybraná varianta</small><b>${esc(v.n)}</b><span class="var-oe">${oeHTML(v.oe)}${h && !h.odkaz ? `<button type="button" class="ibtn sm" data-act="kopie" data-t="${esc(h.oe)}" aria-label="Zkopírovat číslo ${esc(h.oe)}">${ui('kopie')}</button>` : ''}</span></div>`;
+  if (!h) return hl + `<p class="note">Tahle varianta nemá přesné číslo dílu, takže ji nejde spolehlivě hledat. Nejdřív číslo ověř podle VIN.</p><div class="radek"><a class="btn" href="${esc(urlGoogle([v.n.replace(/\s*\(.*\)/, ''), a.n.replace(/\s*\(.*\)/, ''), 'Octavia 3 RS'].join(' ')))}" target="_blank" rel="noopener">Zkusit hledat na Googlu${ui('ven')}</a></div>${zadaniBlok()}`;
+  return hl + `${h.odkaz ? `<p class="note">Hledá se podle čísla originálu ${esc(h.oe)} a značky.</p>` : ''}
+  <div class="radek"><a class="btn pri" href="${esc(urlZbozi(h.q))}" target="_blank" rel="noopener">Porovnat na Zboží.cz${ui('ven')}</a></div>
+  <ul class="obch">${OBCHODY.map(([jm, dom]) => { const k = klicObchodu(dom), p = m[k], nej = p && p.p != null && c.moje && c.kde === k; return `<li class="${nej ? 'nej' : ''}"><span class="obch-n"><b>${esc(jm)}</b>${p && p.p != null ? `<small>${nej ? 'nejlevnější · ' : ''}${p.d ? 'zapsáno ' + datum(p.d) : 'zapsáno'}</small>` : ''}</span><label class="sr" for="oc-${k}">Cena v obchodě ${esc(jm)} v Kč</label><input id="oc-${k}" inputmode="numeric" autocomplete="off" placeholder="Kč" data-ch="cenaObch" data-s="${k}" value="${p && p.p != null ? fmt(p.p) : ''}"><a class="btn sm" href="${esc(urlObchod(dom, h.q))}" target="_blank" rel="noopener" aria-label="Hledat v obchodě ${esc(jm)}">Hledat${ui('ven')}</a></li>`; }).join('')}</ul>
+  <p class="note">Appka ceny z e-shopů sama nestahuje. Najdi díl, zapiš cenu – nejnižší se označí a počítá se v seznamu.</p>${zadaniBlok()}`;
+}
+const zadaniBlok = () => `<section class="blok"><h3>Aktuální ceny</h3><p class="note">Orientační ceny v katalogu jsou k ${esc(CENY_K)}. Zkopíruj zadání, vlož ho do chatu s Claudem a ceny se dohledají a doplní.</p><div class="radek"><button type="button" class="btn" data-act="zadaniDil">${ui('kopie')}Zkopírovat zadání</button></div></section>`;
+ZMENA.cenaObch = el => {
+  const a = ASM[aktDil], klic = a.id + ':' + vyber(a), m = D.shop[klic] || (D.shop[klic] = {}), p = cislo(el.value);
+  if (p == null) delete m[el.dataset.s]; else m[el.dataset.s] = { p, d: dnes() };
+  if (!Object.keys(m).length) delete D.shop[klic]; uloz('shop');
+  const sb = $('.sh-b', listEl('dil')), y = sb.scrollTop; kresliPanel(listEl('dil')); sb.scrollTop = y; prekresliPohled();
+};
+function zadaniCen(radky) { return 'Ahoj, prosím dohledej aktuální ceny těchto dílů pro moji Škodu Octavia III RS Combi 2.0 TDI ' + (D.car.motor || '') + ' (VIN ' + (D.car.vin || '?') + ') a aktualizuj je v appce RS GARAGE. U každé ceny uveď zdroj a datum, nic neodhaduj.\n\n' + radky.join('\n'); }
+AKCE.zadaniDil = () => { const a = ASM[aktDil]; kopiruj(zadaniCen(a.v.map(v => '- ' + a.n + ' – ' + v.n + ' – ' + v.oe + (v.kc != null ? ' (v katalogu ~' + fmt(v.kc) + ' Kč, ' + CENY_K + ')' : ' (cena chybí)'))), 'Zadání zkopírováno – vlož ho do chatu'); };
+
+/* záložka Info */
+function panelInfo(a) {
+  const iv = INTERVALY.find(x => x.id === a.id), s = iv ? stavIntervalu(iv) : null, r = posledni([a.id]), f = fotoDilu(a.id), R = [];
+  if (a.sp) R.push(['Specifikace', esc(a.sp)]);
+  if (a.pr) R.push(['PR kód', `<code>${esc(a.pr)}</code>${VUZ.prPopis[a.pr] ? ' ' + esc(VUZ.prPopis[a.pr]) : ''}`]);
+  if (iv) R.push(['Interval', esc(popisIntervalu(iv)) + ` <span class="stav ${s.c}"><i class="tecka" aria-hidden="true"></i>${esc(s.txt)}</span>`]);
+  else if (a.km || a.mo) R.push(['Doporučená výměna', esc(popisIntervalu(a))]);
+  if (r) R.push(['Naposledy', [r.d ? datum(r.d) : '', r.km != null ? 'při ' + fmt(r.km) + ' km' : ''].filter(Boolean).join(' ')]);
+  if (a.dtc.length) R.push(['Kódy chyb', a.dtc.map(c => `<code>${esc(c)}</code>`).join(' ')]);
+  if (a.symptoms.length) R.push(['Příznaky', `<ul class="priz">${a.symptoms.map(c => `<li>${esc(c)}</li>`).join('')}</ul>`]);
+  return `${R.length ? `<dl class="info">${R.map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl>` : '<p class="note">K tomuhle dílu zatím nejsou další údaje.</p>'}
+  <section class="blok"><h3>Vlastní fotka</h3><p class="note">Hodí se třeba fotka štítku nebo starého dílu s číslem.</p><div class="radek"><button type="button" class="btn" data-act="dilFoto">${ui('foto')}${f ? 'Nahradit fotku' : 'Nahrát fotku'}</button>${f ? `<button type="button" class="btn" data-act="dilFotoPryc">Odebrat</button>` : ''}</div></section>`;
+}
+
+/* ---------- seznam k nákupu ---------- */
+AKCE.seznam = () => { kresliSeznam(otevri('seznam', { nad: 'Nákup', titul: 'Seznam k nákupu', telo: '', pata: '', kresli: kresliSeznam })); };
+function kresliSeznam(sh) {
+  const L = D.list.items, s = soucetSeznamu();
+  $('.sh-b', sh).innerHTML = L.length ? `<ul class="sz">${L.map((x, i) => `<li class="szi${x.sub ? ' sub' : ''}${x.st >= 2 ? ' hot' : ''}"><span class="szi-n"><b>${esc(x.n)}</b>${x.oe ? `<small>${esc(x.oe)}</small>` : ''}</span><span class="szi-r"><label class="sr" for="sz-s${i}">Stav</label><select id="sz-s${i}" data-ch="szStav" data-i="${i}">${STAVY.map((t, k) => `<option value="${k}"${k === x.st ? ' selected' : ''}>${t}</option>`).join('')}</select><label class="sr" for="sz-c${i}">Cena v Kč</label><input id="sz-c${i}" class="szi-c" inputmode="numeric" autocomplete="off" placeholder="Kč" data-ch="szCena" data-i="${i}" value="${x.kc != null ? fmt(x.kc) : ''}"><button type="button" class="ibtn" data-act="szPryc" data-i="${i}" aria-label="Odebrat ${esc(x.n)}">${ui('kos')}</button></span><label class="sr" for="sz-p${i}">Poznámka</label><input id="sz-p${i}" class="szi-p" autocomplete="off" placeholder="Poznámka (obchod, termín…)" data-in="szPozn" data-i="${i}" value="${esc(x.note || '')}"></li>`).join('')}</ul>` : `<p class="prazdno">Seznam je prázdný. U dílu ťukni na plus, nebo v detailu na Přidat do seznamu.</p>`;
+  const f = $('.sh-f', sh); f.hidden = !L.length;
+  f.innerHTML = `<p class="sz-s">Zbývá koupit <b>${cena(s.kc)}</b><span>celkem ${cena(s.vse)}${s.bez ? ' · ' + s.bez + ' bez ceny' : ''}</span></p><div class="radek"><button type="button" class="btn" data-act="szKopie">${ui('kopie')}Kopírovat</button><button type="button" class="btn" data-act="zadaniSeznam">Zadání cen</button>${s.hotovo ? `<button type="button" class="btn pri" data-act="szServis">Zapsat namontované</button>` : ''}</div>`;
+}
+ZMENA.szStav = el => { D.list.items[+el.dataset.i].st = +el.value; uloz('list'); kresliSeznam(listEl('seznam')); prekresliPohled(); };
+ZMENA.szCena = el => { const x = D.list.items[+el.dataset.i]; x.kc = cislo(el.value); uloz('list'); kresliSeznam(listEl('seznam')); prekresliPohled(); };
+VSTUP.szPozn = el => { D.list.items[+el.dataset.i].note = el.value; uloz('list'); };
+AKCE.szPryc = el => { const i = +el.dataset.i, x = D.list.items[i]; if (x.sub) D.list.items.splice(i, 1); else D.list.items = D.list.items.filter((y, k) => k === i ? false : !(y.asm === x.asm && y.sub)); uloz('list'); kresliSeznam(listEl('seznam')); prekresliPohled(); };
+AKCE.szKopie = () => kopiruj('Seznam k nákupu – Octavia RS ' + (D.car.vin || '') + '\n' + D.list.items.map(x => '[' + STAVY[x.st] + '] ' + x.n + (x.oe ? ' – ' + x.oe : '') + (x.kc != null ? ' – ' + fmt(x.kc) + ' Kč' : '') + (x.note ? ' (' + x.note + ')' : '')).join('\n'), 'Seznam zkopírován');
+AKCE.zadaniSeznam = () => kopiruj(zadaniCen(D.list.items.map(x => '- ' + x.n + (x.oe ? ' – ' + x.oe : '') + (x.kc != null ? ' (teď ' + fmt(x.kc) + ' Kč)' : ' (cena chybí)'))), 'Zadání zkopírováno – vlož ho do chatu');
+AKCE.szServis = () => {
+  const hot = D.list.items.filter(x => x.st === 3);
+  otevriZaznam({ items: hot.map(x => { const a = ASM[x.asm], iv = !x.sub && INTERVALY.find(q => q.id === x.asm); return iv ? { t: 'iv', id: iv.id, n: iv.n } : !x.sub && a ? { t: 'dil', id: a.id, n: a.n } : { t: 'txt', n: x.n }; }), kc: hot.some(x => x.kc != null) ? hot.reduce((s, x) => s + (x.kc || 0), 0) : null }, () => { D.list.items = D.list.items.filter(x => x.st !== 3); uloz('list'); });
+};

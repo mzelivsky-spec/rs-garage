@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>RS GARAGE</title>
+<meta name="theme-color" content="#0b0b0d">
+<link rel="preload" href="assets/pisma/rajdhani-latin-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/garaz/g1.webp" as="image" type="image/webp">
+<meta name="robots" content="noindex,nofollow">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikony/ikona-192.png" type="image/png">
+<link rel="apple-touch-icon" href="ikony/ikona-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="styl.css">
+<script>document.documentElement.classList.add('samostatna');if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>
+<script>try{if(sessionStorage.getItem('rsg.in')||/^#dil-/.test(location.hash))document.documentElement.classList.add('bez-uvodu')}catch(e){}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div class="pozadi" aria-hidden="true"></div>
+
+<div class="uvod" id="uvod" role="dialog" aria-label="Úvod">
+ <div class="uvod-in">
+  <img class="uvod-znak" src="assets/garaz/znak.webp" alt="" width="124" height="56">
+  <p class="uvod-n">RS GARAGE</p>
+  <p class="uvod-pod">VIN parts catalog</p>
+  <p class="uvod-vuz">2018 Škoda Octavia vRS Combi, 2.0 TDI CUNA</p>
+  <img class="uvod-foto" src="assets/uvod.webp" alt="Černá Škoda Octavia RS Combi zepředu" width="900" height="680">
+  <p class="uvod-vin">VIN <b id="uvod-vin"></b></p>
+  <button type="button" class="btn pri uvod-go" data-act="vstup">Vstoupit do garáže</button>
+  <button type="button" class="btn uvod-app" id="uvod-app" data-act="appka" hidden>Nainstalovat na plochu</button>
+  <p class="uvod-ver">VAG-SPEC // v6.0</p>
+ </div>
+</div>
+
+<div class="app">
+ <main>
+ <section class="view garaz" id="v-vuz" aria-label="Garáž">
+  <header class="g-top">
+   <a class="znak" href="#vuz" aria-label="RS Garage, garáž"><img src="assets/garaz/znak.webp" alt="" width="62" height="28"><span><b>RS GARAGE</b><small>// VIN PARTS CATALOG</small></span></a>
+   <button type="button" class="g-3d sklo" data-act="model"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 20 7.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5 12 12l8-4.5M12 12v9"/></svg>3D model</button>
+  </header>
+
+  <div class="g-hled sklo">
+   <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+   <label class="sr" for="q">Hledat díl</label>
+   <input id="q" type="search" data-in="q" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Hledat díl, OE číslo, kód chyby, příznak…">
+   <button type="button" class="ibtn" id="q-x" data-act="qSmaz" aria-label="Smazat hledání" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="g-vys" id="g-vys" hidden></div>
+
+  <div class="g-scena">
+   <button type="button" class="g-neon" data-act="vuzInfo" aria-label="Údaje vozu"><b id="g-model"></b><small id="g-rok"></small></button>
+   <div class="g-pas" id="g-pas" tabindex="0" role="group" aria-roledescription="otočný pohled na vůz" aria-label="Fotky vozu. Šipkami vlevo a vpravo vůz otáčíš.">
+    <div class="g-sc" id="g-sc">
+     <div class="g-zoom" id="g-zoom">
+     <div class="g-imgs" id="g-imgs"></div>
+     <img class="g-obrys" id="g-obrys" src="assets/holo/body.webp" alt="" draggable="false">
+     <img class="g-dil" id="g-dil" alt="" draggable="false">
+     <svg class="g-ld" viewBox="0 0 390 318" aria-hidden="true"><path id="g-ldp" d=""/><circle id="g-kr" cx="0" cy="0" r="0"/></svg>
+     <span class="g-tag" id="g-tag" data-act="detail"></span>
+     </div>
+     <svg class="g-oblouk" viewBox="0 0 390 76" aria-hidden="false"><defs><path id="g-ob" d="M 16 26 A 232 60 0 0 0 374 26"/></defs><path d="M 4 12 A 240 64 0 0 0 386 12" fill="none" stroke="rgba(255,255,255,.4)" stroke-width="1.2"/><text data-act="nav" data-nav="servis"><textPath href="#g-ob" startOffset="50%" text-anchor="middle"><tspan id="g-km"></tspan><tspan id="g-serv" dx="8"></tspan></textPath></text></svg>
+     <span class="g-neni" id="g-neni" hidden>Z tohoto úhlu není díl vidět, otoč auto</span>
+    </div>
+   </div>
+   <button type="button" class="g-sip l" data-act="otoc" data-d="-1" aria-label="Otočit doleva"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v5h5"/><path d="M5 10a8 8 0 0 1 14 3"/></svg></button>
+   <button type="button" class="g-sip r" data-act="otoc" data-d="1" aria-label="Otočit doprava"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v5h-5"/><path d="M19 10a8 8 0 0 0-14 3"/></svg></button>
+   <div class="g-tecky" id="g-tecky" role="img" aria-live="polite"></div>
+  </div>
+
+  <div class="g-zal rada" id="g-zal" role="group" aria-label="Kategorie dílů"></div>
+  <div class="g-karty rada" id="g-karty" role="group" aria-label="Díly v kategorii"></div>
+
+  <nav class="lista" aria-label="Hlavní nabídka">
+   <button type="button" class="hl" aria-current="page" data-act="nav" data-nav="vuz"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-garaz"/></svg>GARÁŽ</button>
+   <button type="button" data-act="poradna"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-poradna"/></svg>PORADNA</button>
+   <button type="button" data-act="seznam"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-nakup"/></svg>SEZNAM<b class="sz-n" hidden></b></button>
+   <button type="button" data-act="nav" data-nav="servis"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-denik"/></svg>DENÍK</button>
+  </nav>
+ </section>
+
+ <section class="view denik" id="v-servis" aria-label="Deník" hidden>
+  <header class="d-top">
+   <a class="znak" href="#vuz" aria-label="RS Garage, zpět do garáže"><img src="assets/garaz/znak.webp" alt="" width="62" height="28"><span><b>DENÍK</b><small>// servis a intervaly</small></span></a>
+  </header>
+  <div class="servis" id="servis-in"></div>
+  <nav class="lista" aria-label="Hlavní nabídka">
+   <button type="button" data-act="nav" data-nav="vuz"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-garaz"/></svg>GARÁŽ</button>
+   <button type="button" data-act="poradna"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-poradna"/></svg>PORADNA</button>
+   <button type="button" data-act="seznam"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-nakup"/></svg>SEZNAM<b class="sz-n" hidden></b></button>
+   <button type="button" class="hl" aria-current="page" data-act="nav" data-nav="servis"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-denik"/></svg>DENÍK</button>
+  </nav>
+ </section>
+ </main>
+</div>
+
+<div class="scrim" id="scrim" data-act="zavrit"></div>
+<div id="listy"></div>
+
+<div class="m3" id="m3" role="dialog" aria-modal="true" aria-label="3D model vozu" hidden>
+ <div class="m3-c" id="m3-c"></div>
+ <div class="m3-t"><b>Octavia III vRS Combi</b><span id="m3-s">Načítám 3D model…</span></div>
+ <button type="button" class="ibtn m3-x" data-act="m3Zavri" aria-label="Zavřít 3D model"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+ <div class="m3-a" role="group" aria-label="Ovládání modelu">
+  <button type="button" class="cip" data-act="m3Dil" data-co="kapota" aria-pressed="false">Kapota</button>
+  <button type="button" class="cip" data-act="m3Dil" data-co="dvere" aria-pressed="false">Dveře</button>
+  <button type="button" class="cip" data-act="m3Dil" data-co="kufr" aria-pressed="false">Kufr</button>
+  <button type="button" class="cip" data-act="m3Otacet" aria-pressed="true">Otáčení</button>
+  <button type="button" class="cip" data-act="m3Domu">Výchozí pohled</button>
+ </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="i-defs"></defs></svg>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/data.js"></script>
+<script src="js/holo.js"></script>
+<script src="js/ikony.js"></script>
+<script src="js/jadro.js"></script>
+<script src="js/garaz.js"></script>
+<script src="js/vuz.js"></script>
+<script src="js/dily.js"></script>
+<script src="js/servis.js"></script>
+<script src="js/poradna.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

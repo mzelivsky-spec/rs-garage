@@ -1,0 +1,628 @@
+/* RS GARAGE – 3D modely dílů, které nejsou vyříznuté z modelu vozu (ES modul, načítá se až při otevření dílu).
+   Každý stavitel vrací seznam částí {n, g, ex:[x,y,z], pin:[x,y,z]}: n = název do legendy (bez n = jen kontext),
+   ex = posun při rozložení, pin = kotva popisku. DRUH říká, který stavitel patří ke kterému dílu z data.js. */
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+function cvs(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
+const car = { vin: '', pr: '' };
+export const DRUH = {"rozvody":"timing","drazkovy":"belt","lambda":"sensor","spojka":"clutch","pdes":"brake","cepy":"brake","tlumice":"strut","ramena":"arm","trmeny":"brake","dpfjed":"dpf","dpfsen":"sensor","egr":"egr","olej":"oil","vzduch":"panel","palivo":"fuel","kabina":"cabin","brzdkap":"fluid","chladic":"radiator","termostat":"thermostat","ventilator":"fan","kondenzator":"radiator","kompresor":"compressor","pumpa":"thermostat","baterie":"battery","alternator":"alternator","starter":"starter","zhaveni":"glow","pdc":"pdc","zhaveniS":"glow","spz":"fog","spoiler":"spoiler","podbehy":"arch","lapace":"flap","krytmotor":"undertray","sterace":"wiper","sterz":"sensor","tesneni":"seal","loziska":"hub","stab":"arm","koberce":"mat","mrizkufr":"grille"};
+const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
+const MT={
+ steel:()=>new THREE.MeshPhysicalMaterial({color:0xc8ccd2,metalness:.9,roughness:.22,clearcoat:.2,clearcoatRoughness:.3}),
+ iron:()=>new THREE.MeshStandardMaterial({color:0x6e7279,metalness:.8,roughness:.42}),
+ dark:()=>new THREE.MeshStandardMaterial({color:0x3c3f45,metalness:.75,roughness:.36}),
+ alu:()=>new THREE.MeshStandardMaterial({color:0xd6d9dd,metalness:.85,roughness:.34}),
+ ss:()=>new THREE.MeshStandardMaterial({color:0xdde0e4,metalness:.95,roughness:.18}),
+ rubber:()=>new THREE.MeshPhysicalMaterial({color:0x17171a,metalness:0,roughness:.62,sheen:.3,sheenRoughness:.6}),
+ plastic:()=>new THREE.MeshPhysicalMaterial({color:0x1c1e21,metalness:.05,roughness:.38,clearcoat:.35,clearcoatRoughness:.25}),
+ red:()=>new THREE.MeshPhysicalMaterial({color:0xc4121b,metalness:.1,roughness:.3,clearcoat:1,clearcoatRoughness:.08}),
+ pad:()=>new THREE.MeshStandardMaterial({color:0x4b453e,metalness:.05,roughness:.95}),
+ paper:()=>new THREE.MeshStandardMaterial({color:0xe6dbbf,metalness:0,roughness:.9,side:THREE.DoubleSide}),
+ carbon:()=>new THREE.MeshStandardMaterial({color:0x34363a,metalness:0,roughness:.92,side:THREE.DoubleSide}),
+ blue:()=>new THREE.MeshStandardMaterial({color:0x2a5cc0,metalness:.45,roughness:.35}),
+ copper:()=>new THREE.MeshStandardMaterial({color:0xb87333,metalness:.9,roughness:.3}),
+ lens:()=>new THREE.MeshPhysicalMaterial({color:0xffffff,metalness:0,roughness:.05,transparent:true,opacity:.25}),
+ led:()=>new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xe8f0ff,emissiveIntensity:2})
+};
+const M3=(geo,mat)=>{const m=new THREE.Mesh(geo,mat);m.castShadow=m.receiveShadow=true;return m};
+const merge=a=>mergeGeometries(a.map(g=>g.index?g.toNonIndexed():g));
+function circlePath(x,y,r,cw){const p=new THREE.Path();p.absarc(x,y,r,0,Math.PI*2,cw);return p}
+function ring(R,r,holes,depth,segs=64){const s=new THREE.Shape();s.absarc(0,0,R,0,Math.PI*2,false);s.holes.push(circlePath(0,0,r,true));(holes||[]).forEach(([x,y,hr])=>s.holes.push(circlePath(x,y,hr,true)));return new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:false,curveSegments:segs})}
+function rrect(w,h,r){const s=new THREE.Shape(),x=-w/2,y=-h/2;s.moveTo(x+r,y);s.lineTo(x+w-r,y);s.quadraticCurveTo(x+w,y,x+w,y+r);s.lineTo(x+w,y+h-r);s.quadraticCurveTo(x+w,y+h,x+w-r,y+h);s.lineTo(x+r,y+h);s.quadraticCurveTo(x,y+h,x,y+h-r);s.lineTo(x,y+r);s.quadraticCurveTo(x,y,x+r,y);return s}
+function gear(r,teeth,depth,hole=.15){const s=new THREE.Shape(),n=teeth*4;for(let i=0;i<=n;i++){const a=i/n*Math.PI*2,k=i%4,rr=(k===1||k===2)?r:r*.9;const x=Math.cos(a)*rr,y=Math.sin(a)*rr;i?s.lineTo(x,y):s.moveTo(x,y)}if(hole)s.holes.push(circlePath(0,0,hole,true));return new THREE.ExtrudeGeometry(s,{depth,bevelEnabled:false})}
+function hexBolt(len,r,mat){const g=new THREE.Group();g.add(M3(new THREE.CylinderGeometry(r*1.8,r*1.8,r*1.2,6),mat));const t=M3(new THREE.CylinderGeometry(r,r,len,16),mat);t.position.y=-len/2-r*.6;g.add(t);
+ for(let i=0;i<Math.floor(len/(r*.9));i++){const th=M3(new THREE.TorusGeometry(r,r*.12,4,16),mat);th.rotation.x=Math.PI/2;th.position.y=-r*1.2-i*r*.9;g.add(th)}return g}
+function part(n,obj,ex,pin){return{n,g:obj,ex:ex||[0,0,0],pin:pin||[0,0,0]}}
+const zAxis=g=>{g.rotateX(Math.PI/2);return g};
+
+/* --- brzdy --- */
+function bBrake(){const parts=[];
+ const disc=new THREE.Group();const holes=[];for(let r=0;r<3;r++)for(let i=0;i<18;i++){const a=(i+r/3)/18*Math.PI*2,rr=1.12+r*.2;holes.push([Math.cos(a)*rr,Math.sin(a)*rr,.045])}
+ const st=MT.steel(),ir=MT.iron();
+ const p1=M3(ring(1.7,.95,holes,.09,72),st);p1.position.z=.06;const p2=M3(ring(1.7,.95,holes,.09,72),st);p2.position.z=-.15;disc.add(p1,p2);
+ const vanes=[];for(let i=0;i<40;i++){const a=i/40*Math.PI*2;vanes.push(new THREE.BoxGeometry(.7,.035,.12).rotateZ(a).translate(Math.cos(a)*1.33,Math.sin(a)*1.33,0))}disc.add(M3(merge(vanes),ir));
+ const hat=M3(new THREE.CylinderGeometry(.9,.9,.5,48,1,true),ir);hat.rotation.x=Math.PI/2;hat.position.z=-.4;disc.add(hat);
+ const bh=[];for(let i=0;i<5;i++){const a=i/5*Math.PI*2+Math.PI/2;bh.push([Math.cos(a)*.55,Math.sin(a)*.55,.07])}const face=M3(ring(.9,.33,bh,.07,48),ir);face.position.z=-.72;disc.add(face);
+ parts.push(part('Brzdový kotouč',disc,[0,0,0],[0,1.45,0]));
+ const padG=(lining)=>{const g=new THREE.Group();const s=rrect(.5,1.25,.14);const bp=M3(new THREE.ExtrudeGeometry(s,{depth:.05,bevelEnabled:false}),MT.dark());g.add(bp);if(lining){const f=M3(new THREE.ExtrudeGeometry(rrect(.42,1.1,.12),{depth:.12,bevelEnabled:false}),MT.pad());f.position.z=.05;g.add(f)}return g};
+ const pa=padG(true);pa.position.set(1.32,0,.17);const pb=padG(true);pb.rotation.y=Math.PI;pb.position.set(1.32,0,-.17);
+ const pads=new THREE.Group();pads.add(pa,pb);parts.push(part('Destičky',pads,[0,0,1.25],[1.32,.62,.25]));
+ const cal=new THREE.Group();const body=M3(new THREE.ExtrudeGeometry(rrect(.85,1.55,.22),{depth:.62,bevelEnabled:true,bevelSize:.06,bevelThickness:.06,bevelSegments:3}),MT.red());body.position.set(1.62,0,-.31);cal.add(body);
+ const bore=M3(new THREE.CylinderGeometry(.27,.27,.08,32),MT.dark());bore.rotation.x=Math.PI/2;bore.position.set(1.62,0,.37);cal.add(bore);
+ const nip=M3(new THREE.CylinderGeometry(.04,.05,.18,8),MT.steel());nip.position.set(1.85,.78,0);cal.add(nip);
+ parts.push(part('Třmen',cal,[0,0,2.6],[1.62,.8,.3]));
+ const pins=new THREE.Group();[-.62,.62].forEach(y=>{const b=hexBolt(.55,.05,MT.steel());b.rotation.x=-Math.PI/2;b.position.set(1.9,y,.6);pins.add(b)});parts.push(part('Vodicí čepy',pins,[0,0,3.5],[1.9,.62,.6]));
+ const bolts=new THREE.Group();[-.5,.5].forEach(y=>{const b=hexBolt(.4,.07,MT.dark());b.rotation.x=Math.PI/2;b.position.set(1.15,y,-.75);bolts.add(b)});parts.push(part('Šrouby třmenu',bolts,[0,0,-1.3],[1.15,.5,-.75]));
+ const sen=new THREE.Group();const sb=M3(new THREE.BoxGeometry(.12,.22,.1),MT.plastic());sb.position.set(1.32,.72,.3);sen.add(sb);
+ const cable=M3(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(1.32,.8,.3),V3(1.4,1.2,.35),V3(1.1,1.5,.4),V3(.8,1.6,.3)]),24,.025,6),MT.rubber());sen.add(cable);
+ parts.push(part('Čidlo opotřebení',sen,[0,.6,1.25],[.85,1.6,.3]));
+ return parts}
+
+/* --- rozvody --- */
+function bTiming(){const parts=[];
+ const pts=[[-2.3,1.2],[-1.5,2.15],[-.6,1.5],[.3,2.15],[1.2,2.1],[2.0,1.3],[1.95,.1],[1.0,-.9],[.4,-1.9],[-.5,-2.0],[-1.05,-1.2],[-1.9,-.3]].map(([x,y])=>V3(x,y,0));
+ const curve=new THREE.CatmullRomCurve3(pts,true,'catmullrom',.5);
+ const belt=new THREE.Group();
+ const bg=new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-.035,-.17),new THREE.Vector2(.035,-.17),new THREE.Vector2(.035,.17),new THREE.Vector2(-.035,.17)]),{steps:260,bevelEnabled:false,extrudePath:curve});
+ belt.add(M3(bg,MT.rubber()));
+ const tooth=new THREE.BoxGeometry(.05,.06,.32),N=150,inst=new THREE.InstancedMesh(tooth,MT.rubber(),N),d=new THREE.Object3D(),c0=V3(0,.1,0);
+ for(let i=0;i<N;i++){const t=i/N,p=curve.getPointAt(t),tg=curve.getTangentAt(t);let nrm=V3(-tg.y,tg.x,0);if(nrm.dot(c0.clone().sub(p))<0)nrm.negate();d.position.copy(p).addScaledVector(nrm,.06);d.rotation.set(0,0,Math.atan2(tg.y,tg.x));d.updateMatrix();inst.setMatrixAt(i,d.matrix)}belt.add(inst);
+ parts.push(part('Rozvodový řemen',belt,[0,0,0],[-1.5,2.15,0]));
+ const spr=new THREE.Group();[[-1.45,1.35,.8,30],[.75,1.35,.8,30],[-.05,-1.2,.72,26]].forEach(([x,y,r,t])=>{const m=M3(gear(r,t,.3,.18),MT.dark());m.position.set(x,y,-.15);spr.add(m)});parts.push(part(null,spr,[0,0,-1.2]));
+ const pulley=(r)=>{const g=new THREE.Group();const o=M3(new THREE.CylinderGeometry(r,r,.34,40),MT.steel());o.rotation.x=Math.PI/2;g.add(o);[.17,-.17].forEach(z=>{const f=M3(new THREE.CylinderGeometry(r*1.06,r*1.06,.03,40),MT.steel());f.rotation.x=Math.PI/2;f.position.z=z;g.add(f)});
+  const s=M3(ring(r*.62,r*.35,null,.36,32),MT.rubber());s.position.z=-.18;g.add(s);const h=M3(new THREE.CylinderGeometry(r*.33,r*.33,.38,24),MT.alu());h.rotation.x=Math.PI/2;g.add(h);return g};
+ const ten=pulley(.4);ten.position.set(-1.45,-.35,0);const arm=M3(new THREE.ExtrudeGeometry(rrect(.3,.7,.12),{depth:.06,bevelEnabled:false}),MT.steel());arm.position.set(-1.45,-.75,.2);ten.add(arm);arm.position.set(0,-.4,.18);
+ parts.push(part('Napínací kladka',ten,[-.6,-.4,1.3],[-1.45,.05,.2]));
+ const idl=new THREE.Group();const i1=pulley(.3);i1.position.set(-.15,1.55,0);const i2=pulley(.28);i2.position.set(1.55,-.3,0);idl.add(i1,i2);
+ parts.push(part('Vodicí kladky',idl,[0,.3,2.2],[-.15,1.85,.2]));
+ const pump=new THREE.Group();
+ const prof=[[0,0],[.42,0],[.48,.18],[.4,.5],[.3,.75],[.3,.95],[0,.95]].map(([r,y])=>new THREE.Vector2(r,y));
+ const bodyP=M3(new THREE.LatheGeometry(prof,40),MT.alu());bodyP.rotation.x=Math.PI/2;pump.add(bodyP);
+ const fs=new THREE.Shape();for(let i=0;i<=96;i++){const a=i/96*Math.PI*2,r=.55+.17*Math.pow(Math.max(0,Math.cos(a*3)),6);const x=Math.cos(a)*r,y=Math.sin(a)*r;i?fs.lineTo(x,y):fs.moveTo(x,y)}
+ for(let k=0;k<3;k++){const a=k/3*Math.PI*2;fs.holes.push(circlePath(Math.cos(a)*.64,Math.sin(a)*.64,.06,true))}
+ const fl=M3(new THREE.ExtrudeGeometry(fs,{depth:.08,bevelEnabled:false,curveSegments:24}),MT.alu());fl.position.z=-.35;pump.add(fl);
+ const sp=M3(gear(.42,22,.24,.1),MT.steel());sp.position.z=-.95;pump.add(sp);
+ const imp=new THREE.Group();imp.add(M3(new THREE.CylinderGeometry(.12,.16,.2,20).rotateX(Math.PI/2),MT.steel()));for(let i=0;i<7;i++){const a=i/7*Math.PI*2;const b=M3(new THREE.BoxGeometry(.3,.035,.18),MT.steel());b.position.set(Math.cos(a)*.22,Math.sin(a)*.22,0);b.rotation.z=a+.5;imp.add(b)}imp.position.z=.1;pump.add(imp);
+ const con=M3(new THREE.CylinderGeometry(.13,.13,.4,20),MT.alu());con.rotation.z=Math.PI/2;con.position.set(.6,-.25,-.55);pump.add(con);const plug=M3(new THREE.BoxGeometry(.16,.14,.12),MT.plastic());plug.position.set(.85,-.25,-.55);pump.add(plug);
+ pump.position.set(1.6,-.3,0);parts.push(part('Vodní pumpa',pump,[1.6,-.2,3.3],[1.6,.25,-.3]));
+ const seal=M3(new THREE.TorusGeometry(.5,.03,10,64),MT.rubber());seal.position.set(1.6,-.3,-.25);parts.push(part('Těsnění pumpy',seal,[1.6,-.2,4.3],[1.6,.2,-.25]));
+ return parts}
+
+/* --- DPF --- */
+function bDPF(){const parts=[];
+ const can=new THREE.Group();const prof=[[0,-2],[.24,-2],[.24,-1.6],[.36,-1.5],[.72,-1.1],[.72,1.1],[.36,1.5],[.24,1.6],[.24,2],[0,2]].map(([r,y])=>new THREE.Vector2(r,y));
+ const c=M3(new THREE.LatheGeometry(prof,48),MT.ss());c.rotation.z=Math.PI/2;can.add(c);
+ [-1,1].forEach(s=>{const f=M3(new THREE.CylinderGeometry(.34,.34,.08,32),MT.steel());f.rotation.z=Math.PI/2;f.position.x=s*1.95;can.add(f);[-1,1].forEach(e=>{const ear=M3(new THREE.CylinderGeometry(.08,.08,.08,16),MT.steel());ear.rotation.z=Math.PI/2;ear.position.set(s*1.95,e*.42,0);can.add(ear)})});
+ const sh=M3(new THREE.CylinderGeometry(.84,.84,2.0,48,1,true,0,Math.PI),MT.alu());sh.rotation.z=Math.PI/2;sh.rotation.y=0;can.add(sh);
+ for(let i=-4;i<=4;i++){const rr=M3(new THREE.TorusGeometry(.845,.018,6,40,Math.PI),MT.alu());rr.rotation.y=Math.PI/2;rr.position.x=i*.22;can.add(rr)}
+ parts.push(part('DPF + oxidační katalyzátor',can,[0,0,0],[0,.9,0]));
+ const ps=new THREE.Group();const pb=M3(new THREE.BoxGeometry(.42,.26,.2),MT.plastic());pb.position.set(0,1.45,0);ps.add(pb);
+ [[-.9,.72],[.9,.72]].forEach(([x])=>{ps.add(M3(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(x*.15,1.32,0),V3(x*.6,1.2,0),V3(x,.8,0)]),20,.03,6),MT.rubber()))});
+ parts.push(part('Snímač tlaku DPF',ps,[0,1.2,0],[0,1.6,0]));
+ const ts=new THREE.Group();[-1.5,1.5].forEach(x=>{const h=M3(new THREE.CylinderGeometry(.09,.09,.1,6),MT.steel());h.position.set(x,.55,0);ts.add(h);const r=M3(new THREE.CylinderGeometry(.03,.03,.35,10),MT.steel());r.position.set(x,.75,0);ts.add(r);ts.add(M3(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(x,.92,0),V3(x*1.05,1.2,.1),V3(x*1.2,1.3,.3)]),16,.022,6),MT.rubber()))});
+ parts.push(part('Snímače teploty',ts,[0,.9,.6],[1.5,.95,0]));
+ const gb=new THREE.Group();[-1,1].forEach(s=>{const g=M3(new THREE.TorusGeometry(.3,.03,8,40),MT.copper());g.rotation.y=Math.PI/2;g.position.x=s*2.25;gb.add(g);[-1,1].forEach(e=>{const b=hexBolt(.35,.05,MT.steel());b.rotation.z=s*Math.PI/2;b.position.set(s*2.5,e*.42,0);gb.add(b)})});
+ parts.push(part('Těsnění a šrouby',gb,[0,0,0],[2.25,.35,0]));
+ parts[3].ex=[0,-.2,1.2];return parts}
+
+/* --- EGR --- */
+function bEGR(){const parts=[];
+ const cool=new THREE.Group();cool.add(M3(new THREE.BoxGeometry(2,.55,.65),MT.alu()));const fins=[];for(let i=0;i<22;i++)fins.push(new THREE.BoxGeometry(.025,.72,.82).translate(-.92+i*.088,0,0));cool.add(M3(merge(fins),MT.alu()));
+ [-1,1].forEach(s=>{const p=M3(new THREE.CylinderGeometry(.18,.18,.4,24),MT.alu());p.rotation.z=Math.PI/2;p.position.set(s*1.2,.12,0);cool.add(p)});
+ parts.push(part('Chladič EGR',cool,[0,0,0],[0,.45,0]));
+ const valve=new THREE.Group();valve.add(M3(new THREE.BoxGeometry(.6,.6,.6),MT.alu()));const plate=M3(new THREE.ExtrudeGeometry(rrect(.85,.85,.15),{depth:.06,bevelEnabled:false}),MT.alu());plate.rotation.y=Math.PI/2;plate.position.x=-.33;valve.add(plate);valve.position.set(1.75,.2,0);
+ parts.push(part('EGR ventil',valve,[1.2,.1,0],[1.75,.55,0]));
+ const mot=new THREE.Group();mot.add(M3(new THREE.CylinderGeometry(.24,.24,.5,32),MT.plastic()));const cn=M3(new THREE.BoxGeometry(.2,.16,.14),MT.plastic());cn.position.set(.22,.12,0);mot.add(cn);mot.position.set(1.75,.75,0);
+ parts.push(part('Krokový motorek',mot,[1.2,1.0,0],[1.75,1.0,0]));
+ const fl=new THREE.Group();[-1.45,2.15].forEach(x=>{const f=new THREE.Shape(rrect(.7,.5,.12).getPoints());f.holes.push(circlePath(0,0,.14,true));const m=M3(new THREE.ExtrudeGeometry(f,{depth:.06,bevelEnabled:false}),MT.steel());m.rotation.y=Math.PI/2;m.position.set(x,.12,0);fl.add(m)});
+ parts.push(part('Příruby',fl,[0,0,1.1],[-1.45,.4,0]));
+ const gs=new THREE.Group();[-1.65,2.4].forEach(x=>{const g=M3(new THREE.TorusGeometry(.17,.025,8,32),MT.copper());g.rotation.y=Math.PI/2;g.position.set(x,.12,0);gs.add(g)});
+ parts.push(part('Těsnění',gs,[0,0,1.8],[2.4,.3,0]));
+ return parts}
+
+/* --- filtry a náplně --- */
+function cartridge(h,r,mat){const g=new THREE.Group();const pl=[];for(let i=0;i<44;i++){const a=i/44*Math.PI*2;pl.push(new THREE.BoxGeometry(.012,h,r*.55).rotateY(-a).translate(Math.cos(a)*r*.72,0,Math.sin(a)*r*.72))}g.add(M3(merge(pl),mat));
+ [h/2,-h/2-.04].forEach(y=>{const c=M3(ring(r,r*.38,null,.04,48),MT.dark());c.rotation.x=-Math.PI/2;c.position.y=y;g.add(c)});const t=M3(new THREE.CylinderGeometry(r*.38,r*.38,h,24,1,true),MT.steel());g.add(t);return g}
+function canister(txt){const g=new THREE.Group();const b=M3(new THREE.ExtrudeGeometry(rrect(.9,1.3,.12),{depth:.42,bevelEnabled:true,bevelSize:.04,bevelThickness:.04,bevelSegments:3}),MT.blue());b.position.z=-.21;g.add(b);
+ const[c,ctx]=cvs(256,256);ctx.fillStyle='#e9eef6';ctx.fillRect(0,0,256,256);ctx.fillStyle='#163d8a';ctx.fillRect(0,0,256,60);ctx.fillStyle='#fff';ctx.font='700 40px "Barlow Condensed",Arial';ctx.textAlign='center';ctx.fillText('LONGLIFE',128,44);ctx.fillStyle='#163d8a';ctx.font='700 64px "Barlow Condensed",Arial';ctx.fillText(txt[0],128,140);ctx.font='600 30px "Barlow Condensed",Arial';ctx.fillText(txt[1],128,190);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const l=new THREE.Mesh(new THREE.PlaneGeometry(.72,.72),new THREE.MeshStandardMaterial({map:t,roughness:.6}));l.position.set(0,-.1,.27);g.add(l);
+ const cap=M3(new THREE.CylinderGeometry(.13,.13,.16,24),MT.plastic());cap.position.set(-.22,.76,0);g.add(cap);const hd=M3(new THREE.TorusGeometry(.16,.04,8,24,Math.PI),MT.blue());hd.position.set(.18,.66,0);g.add(hd);return g}
+function bOil(){const parts=[];const f=cartridge(.95,.42,MT.paper());parts.push(part('Olejový filtr (vložka)',f,[0,0,0],[.42,.3,0]));
+ const lid=new THREE.Group();lid.add(M3(new THREE.CylinderGeometry(.5,.5,.35,6),MT.plastic()));const lc=M3(new THREE.CylinderGeometry(.46,.46,.5,40),MT.plastic());lc.position.y=-.3;lid.add(lc);lid.position.y=1.0;parts.push(part('Víko filtru',lid,[0,.8,0],[0,1.2,0]));
+ const o=M3(new THREE.TorusGeometry(.47,.03,10,48),MT.rubber());o.rotation.x=Math.PI/2;o.position.y=.55;parts.push(part('O-kroužek',o,[0,1.1,.6],[.47,.55,0]));
+ const dp=new THREE.Group();const b=hexBolt(.25,.07,MT.steel());dp.add(b);const w=M3(new THREE.TorusGeometry(.09,.025,8,24),MT.copper());w.rotation.x=Math.PI/2;w.position.y=-.1;dp.add(w);dp.position.set(1.3,-.2,0);parts.push(part('Výpustný šroub',dp,[.5,0,.4],[1.3,0,0]));
+ const can=canister(['5W-30','VW 507.00']);can.position.set(-1.5,0,0);parts.push(part('Motorový olej',can,[-.8,0,0],[-1.5,.85,0]));
+ return parts}
+function bPanel(cabin){const parts=[];const pl=new THREE.Group();const geos=[];const N=26;for(let i=0;i<N;i++){const x=-1.1+i*(2.2/N);geos.push(new THREE.BoxGeometry(.012,.32,1.3).rotateZ(i%2?.17:-.17).translate(x,0,0))}pl.add(M3(merge(geos),cabin?MT.carbon():MT.paper()));
+ parts.push(part('Filtrační vložka',pl,[0,0,0],[0,.2,0]));
+ const fr=new THREE.Shape(rrect(2.4,1.5,.08).getPoints());fr.holes.push(new THREE.Path(rrect(2.2,1.32,.04).getPoints().reverse()));const frm=M3(new THREE.ExtrudeGeometry(fr,{depth:.36,bevelEnabled:false}),MT.rubber());frm.rotation.x=-Math.PI/2;frm.position.y=-.18;frm.rotation.z=0;
+ const fg=new THREE.Group();fg.add(frm);parts.push(part('Těsnicí rám',fg,[0,-.7,0],[1.2,-.1,0]));
+ const lid=M3(new THREE.ExtrudeGeometry(rrect(2.6,1.7,.15),{depth:.12,bevelEnabled:true,bevelSize:.05,bevelThickness:.05,bevelSegments:2}),MT.plastic());lid.rotation.x=-Math.PI/2;lid.position.y=.35;
+ const lg=new THREE.Group();lg.add(lid);parts.push(part('Kryt / pouzdro',lg,[0,.9,0],[0,.55,0]));return parts}
+function bFuel(){const parts=[];const f=cartridge(1.3,.42,MT.paper());parts.push(part('Palivový filtr',f,[0,0,0],[.42,.4,0]));
+ const lid=new THREE.Group();const l=M3(new THREE.CylinderGeometry(.55,.55,.3,40),MT.plastic());lid.add(l);[[-.3,.25],[.3,.25]].forEach(([x])=>{const p=M3(new THREE.CylinderGeometry(.07,.07,.4,16),MT.plastic());p.position.set(x,.3,0);lid.add(p)});lid.position.y=.95;parts.push(part('Víko a přípojky',lid,[0,.9,0],[.3,1.45,0]));
+ const o=M3(new THREE.TorusGeometry(.5,.03,10,48),MT.rubber());o.rotation.x=Math.PI/2;o.position.y=.75;parts.push(part('O-kroužek',o,[0,1.4,.5],[.5,.75,0]));return parts}
+function bFluid(){const parts=[];const prof=[[0,0],[.42,0],[.45,.05],[.45,1.0],[.3,1.25],[.16,1.32],[.16,1.45],[0,1.45]].map(([r,y])=>new THREE.Vector2(r,y));
+ const b=M3(new THREE.LatheGeometry(prof,40),new THREE.MeshPhysicalMaterial({color:0xf2efe6,roughness:.4,transparent:true,opacity:.92}));const g=new THREE.Group();g.add(b);
+ const liq=M3(new THREE.CylinderGeometry(.41,.41,.75,40),new THREE.MeshStandardMaterial({color:0xd9a441,roughness:.2,transparent:true,opacity:.6}));liq.position.y=.4;g.add(liq);
+ parts.push(part('Brzdová kapalina DOT 4',g,[0,0,0],[.45,.7,0]));const cap=M3(new THREE.CylinderGeometry(.2,.2,.22,24),MT.plastic());cap.position.y=1.55;const cg=new THREE.Group();cg.add(cap);parts.push(part('Uzávěr',cg,[0,.5,0],[0,1.7,0]));return parts}
+
+/* --- ostatní --- */
+function bSensor(){const parts=[];const g=new THREE.Group();g.add(M3(new THREE.CylinderGeometry(.22,.22,.18,6),MT.steel()));const th=M3(new THREE.CylinderGeometry(.14,.14,.3,20),MT.steel());th.position.y=-.24;g.add(th);
+ const cap=M3(new THREE.CylinderGeometry(.1,.1,.3,16),MT.ss());cap.position.y=-.52;g.add(cap);parts.push(part('Lambda sonda',g,[0,0,0],[.22,0,0]));
+ const cab=new THREE.Group();cab.add(M3(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(0,.1,0),V3(0,.8,0),V3(.6,1.3,0),V3(1.3,1.2,0)]),40,.035,8),MT.rubber()));const con=M3(new THREE.BoxGeometry(.3,.2,.2),MT.plastic());con.position.set(1.45,1.2,0);cab.add(con);
+ parts.push(part('Kabel a konektor',cab,[.4,.3,0],[1.45,1.35,0]));const w=M3(new THREE.TorusGeometry(.17,.03,8,24),MT.copper());w.rotation.x=Math.PI/2;w.position.y=-.12;parts.push(part('Těsnicí kroužek',w,[0,-.9,.3],[.17,-.12,0]));return parts}
+class Helix extends THREE.Curve{constructor(r,h,t){super();this.r=r;this.h=h;this.t=t}getPoint(u,o=new THREE.Vector3()){const a=u*Math.PI*2*this.t;return o.set(Math.cos(a)*this.r,u*this.h-this.h/2,Math.sin(a)*this.r)}}
+function bStrut(){const parts=[];const d=new THREE.Group();d.add(M3(new THREE.CylinderGeometry(.22,.22,1.8,32),MT.dark()));const rod=M3(new THREE.CylinderGeometry(.06,.06,1.0,16),MT.ss());rod.position.y=1.3;d.add(rod);d.position.y=-.4;parts.push(part('Tlumič',d,[0,0,0],[.22,-.6,0]));
+ const sp=M3(new THREE.TubeGeometry(new Helix(.45,1.8,6),300,.055,10),MT.red());sp.position.y=.4;parts.push(part('Pružina',sp,[1.3,0,0],[.45,.6,0]));
+ const tm=new THREE.Group();tm.add(M3(new THREE.CylinderGeometry(.55,.55,.12,40),MT.steel()));const rb=M3(new THREE.CylinderGeometry(.35,.4,.25,32),MT.rubber());rb.position.y=.17;tm.add(rb);tm.position.y=1.45;parts.push(part('Horní uložení + ložisko',tm,[0,.8,0],[.55,1.5,0]));
+ const bs=M3(new THREE.CylinderGeometry(.12,.16,.35,20),MT.rubber());bs.position.y=.9;parts.push(part('Doraz a prachovka',bs,[-.9,.3,0],[.16,.9,0]));return parts}
+function bArm(){const parts=[];const s=new THREE.Shape();s.moveTo(-1.4,-.15);s.quadraticCurveTo(0,-.35,1.2,-.1);s.lineTo(1.3,.12);s.quadraticCurveTo(.2,.2,-.2,1.1);s.lineTo(-.45,1.05);s.quadraticCurveTo(-.6,.3,-1.4,.15);s.closePath();
+ const a=M3(new THREE.ExtrudeGeometry(s,{depth:.14,bevelEnabled:true,bevelSize:.03,bevelThickness:.03}),MT.dark());const ag=new THREE.Group();ag.add(a);parts.push(part('Rameno',ag,[0,0,0],[0,.3,.1]));
+ const bj=new THREE.Group();bj.add(M3(new THREE.SphereGeometry(.16,24,16),MT.steel()));const st=M3(new THREE.CylinderGeometry(.05,.07,.4,12),MT.steel());st.position.y=.25;bj.add(st);bj.position.set(1.35,.0,.07);parts.push(part('Kulový čep',bj,[.6,.3,0],[1.35,.35,.07]));
+ const bu=new THREE.Group();[[-1.45,0],[-.35,1.1]].forEach(([x,y])=>{const b=M3(new THREE.CylinderGeometry(.18,.18,.3,24),MT.rubber());b.rotation.x=Math.PI/2;b.position.set(x,y,.07);bu.add(b)});parts.push(part('Silentbloky',bu,[-.5,0,.6],[-1.45,.2,.07]));return parts}
+function bClutch(){const parts=[];const fw=new THREE.Group();fw.add(M3(new THREE.CylinderGeometry(1.4,1.4,.3,64).rotateX(Math.PI/2),MT.iron()));const rg=M3(gear(1.5,90,.12,1.2),MT.steel());rg.position.z=-.15;fw.add(rg);parts.push(part('Dvouhmotný setrvačník',fw,[0,0,0],[0,1.45,0]));
+ const cd=new THREE.Group();const fr=M3(ring(1.15,.7,null,.06,64),MT.pad());cd.add(fr);const hub=M3(new THREE.CylinderGeometry(.35,.35,.2,32).rotateX(Math.PI/2),MT.steel());cd.add(hub);for(let i=0;i<6;i++){const a=i/6*Math.PI*2;const s=M3(new THREE.CylinderGeometry(.06,.06,.25,12),MT.steel());s.position.set(Math.cos(a)*.5,Math.sin(a)*.5,0);cd.add(s)}cd.position.z=.4;
+ parts.push(part('Spojková lamela',cd,[0,0,1.0],[0,1.15,.4]));
+ const pp=new THREE.Group();pp.add(M3(ring(1.3,.9,null,.12,64),MT.steel()));const fg=[];for(let i=0;i<18;i++){const a=i/18*Math.PI*2;fg.push(new THREE.BoxGeometry(.5,.12,.03).translate(.62,0,0).rotateZ(a))}const fm=M3(merge(fg),MT.steel());fm.position.z=.1;pp.add(fm);pp.position.z=.8;
+ parts.push(part('Přítlačný talíř',pp,[0,0,2.0],[0,1.3,.8]));const rb=M3(new THREE.CylinderGeometry(.3,.3,.3,32).rotateX(Math.PI/2),MT.dark());rb.position.z=1.2;parts.push(part('Vypínací ložisko',rb,[0,0,3.0],[0,.3,1.2]));return parts}
+function bExhaust(){const parts=[];const pipe=M3(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(-2,0,0),V3(-.5,0,.2),V3(.6,0,-.2),V3(1.6,0,0)]),60,.16,20),MT.ss());parts.push(part('Výfukové potrubí',pipe,[0,0,0],[-.5,.16,.2]));
+ const tips=new THREE.Group();[-.2,.2].forEach(z=>{const t=M3(new THREE.CylinderGeometry(.22,.2,.6,32,1,true),MT.dark());t.rotation.z=Math.PI/2;t.position.set(2.0,0,z*2);tips.add(t)});parts.push(part('Koncovky',tips,[.8,0,0],[2.1,.22,0]));
+ const h=new THREE.Group();[-1.2,.9].forEach(x=>{const r=M3(new THREE.TorusGeometry(.12,.05,8,20),MT.rubber());r.position.set(x,.35,0);h.add(r)});parts.push(part('Gumové závěsy',h,[0,.6,0],[.9,.5,0]));return parts}
+function bBattery(){const parts=[];const b=new THREE.Group();b.add(M3(new THREE.BoxGeometry(2,1.3,1.1),MT.plastic()));const top=M3(new THREE.BoxGeometry(2.02,.12,1.12),MT.dark());top.position.y=.68;b.add(top);const band=M3(new THREE.BoxGeometry(2.03,.3,1.13),MT.blue());band.position.y=.35;b.add(band);
+ parts.push(part('Akumulátor',b,[0,0,0],[1,.35,0]));const t=new THREE.Group();[-.7,.7].forEach(x=>{const p=M3(new THREE.CylinderGeometry(.09,.1,.18,16),new THREE.MeshStandardMaterial({color:0x8a8d91,metalness:.6,roughness:.5}));p.position.set(x,.83,.3);t.add(p)});parts.push(part('Póly',t,[0,.5,0],[.7,.95,.3]));return parts}
+function bLight(){const parts=[];const s=new THREE.Shape();s.moveTo(-1.4,-.3);s.lineTo(1.3,-.45);s.lineTo(1.4,.25);s.lineTo(-.8,.45);s.closePath();const h=M3(new THREE.ExtrudeGeometry(s,{depth:.5,bevelEnabled:false}),MT.plastic());h.position.z=-.5;const hg=new THREE.Group();hg.add(h);
+ parts.push(part('Pouzdro světlometu',hg,[0,0,-.6],[0,.4,-.2]));const led=M3(new THREE.BoxGeometry(2.2,.05,.05),MT.led());led.position.set(0,-.25,.02);led.rotation.z=-.05;const lg=new THREE.Group();lg.add(led);parts.push(part('LED pásek',lg,[0,0,.3],[1,-.3,0]));
+ const lens=M3(new THREE.ExtrudeGeometry(s,{depth:.04,bevelEnabled:false}),MT.lens());lens.position.z=.05;const le=new THREE.Group();le.add(lens);parts.push(part('Kryt (sklo)',le,[0,0,.9],[-.5,.3,.05]));return parts}
+function bWiper(){const parts=[];const bl=M3(new THREE.BoxGeometry(2.6,.08,.12),MT.rubber());const g=new THREE.Group();g.add(bl);parts.push(part('Stírací lišta',g,[0,0,0],[1,.06,0]));const arm=M3(new THREE.BoxGeometry(2.2,.06,.08),MT.dark());arm.position.set(-.3,.35,0);arm.rotation.z=.12;const ag=new THREE.Group();ag.add(arm);parts.push(part('Rameno',ag,[0,.4,0],[-1.2,.25,0]));return parts}
+function bPlate(txt,sub){const parts=[];const[c,x]=cvs(512,160);x.fillStyle='#f4f4f0';x.fillRect(0,0,512,160);x.fillStyle='#1d4fb8';x.fillRect(0,0,40,160);x.fillStyle='#111';x.font='700 54px ui-monospace,Menlo,monospace';x.textAlign='center';x.fillText(txt,276,92,450);x.font='600 26px "Barlow Condensed",Arial';x.fillStyle='#555';x.fillText(sub,276,136);
+ const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const p=M3(new THREE.BoxGeometry(3.2,1,.06),[MT.steel(),MT.steel(),MT.steel(),MT.steel(),new THREE.MeshStandardMaterial({map:t,roughness:.5}),MT.steel()]);const g=new THREE.Group();g.add(p);parts.push(part(sub,g,[0,0,0],[1.5,.5,0]));return parts}
+function bEngine(){const parts=[];const b=new THREE.Group();b.add(M3(new THREE.BoxGeometry(2.4,1.4,1.2),MT.alu()));parts.push(part('Blok motoru',b,[0,0,0],[1.2,0,0]));
+ const cv=M3(new THREE.ExtrudeGeometry(rrect(2.3,1.0,.2),{depth:.3,bevelEnabled:true,bevelSize:.06,bevelThickness:.06}),MT.plastic());cv.rotation.x=-Math.PI/2;cv.position.y=.75;const cg=new THREE.Group();cg.add(cv);parts.push(part('Kryt motoru '+(car.motor||''),cg,[0,.7,0],[0,1.15,0]));return parts}
+/* --- nové díly: karoserie, sklo, světla, chlazení, elektro --- */
+const G=(...m)=>{const g=new THREE.Group();m.forEach(x=>g.add(x));return g};
+const at=(m,x,y,z,rx,ry,rz)=>{m.position.set(x||0,y||0,z||0);m.rotation.set(rx||0,ry||0,rz||0);return m};
+const MX={
+ paint:()=>new THREE.MeshPhysicalMaterial({color:0x0c0d10,metalness:.6,roughness:.28,clearcoat:1,clearcoatRoughness:.05}),
+ glass:()=>new THREE.MeshPhysicalMaterial({color:0x8fa6b8,metalness:0,roughness:.04,transparent:true,opacity:.42,side:THREE.DoubleSide}),
+ tint:()=>new THREE.MeshPhysicalMaterial({color:0x1d2228,metalness:.1,roughness:.08,transparent:true,opacity:.75,side:THREE.DoubleSide}),
+ redlens:()=>new THREE.MeshPhysicalMaterial({color:0xb0101a,metalness:0,roughness:.1,transparent:true,opacity:.82,emissive:0x400004}),
+ redled:()=>new THREE.MeshStandardMaterial({color:0xff2a2a,emissive:0xff1a1a,emissiveIntensity:1.6}),
+ orange:()=>new THREE.MeshStandardMaterial({color:0xff8a00,emissive:0xff6a00,emissiveIntensity:1.2}),
+ fin:()=>new THREE.MeshStandardMaterial({color:0xb8bcc2,metalness:.85,roughness:.4,side:THREE.DoubleSide}),
+ matte:()=>new THREE.MeshStandardMaterial({color:0x202226,metalness:0,roughness:.85}),
+ tex:()=>new THREE.MeshStandardMaterial({color:0x2a2c30,metalness:0,roughness:.95}),
+ brass:()=>new THREE.MeshStandardMaterial({color:0xc9a14a,metalness:.9,roughness:.3})
+};
+function shapeXY(pts){const s=new THREE.Shape();pts.forEach(([x,y],i)=>i?s.lineTo(x,y):s.moveTo(x,y));s.closePath();return s}
+function ex(pts,d,bev=.04){return new THREE.ExtrudeGeometry(shapeXY(pts),{depth:d,bevelEnabled:true,bevelThickness:bev,bevelSize:bev,bevelSegments:3,curveSegments:16})}
+function bentPanel(w,h,curve,mat,seg=24){const g=new THREE.PlaneGeometry(w,h,seg,6);const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i);p.setZ(i,-curve*(x/(w/2))**2)}g.computeVertexNormals();return M3(g,mat)}
+function finCore(w,h,d,frame){const g=new THREE.Group();g.add(M3(new THREE.BoxGeometry(w,h,d),MX.fin()));for(let i=0;i<Math.floor(h/.07);i++){const l=M3(new THREE.BoxGeometry(w*1.001,.012,d*1.02),MT.iron());l.position.y=-h/2+.035+i*.07;g.add(l)}
+ const fm=frame||MT.plastic();const t=M3(new THREE.BoxGeometry(w+.1,.1,d+.06),fm);t.position.y=h/2+.05;const b=t.clone();b.position.y=-h/2-.05;g.add(t,b);return g}
+
+function bRadiator(){const parts=[];const core=finCore(2.6,1.5,.16);parts.push(part('Jádro chladiče',core,[0,0,0],[0,.2,.1]));
+ const tl=M3(new THREE.BoxGeometry(.18,1.7,.3),MT.plastic());const tr=tl.clone();const L=G(tl);L.position.x=-1.39;const R=G(tr);R.position.x=1.39;
+ const n1=M3(new THREE.CylinderGeometry(.08,.08,.35,24),MT.plastic());at(n1,0,.5,.2,Math.PI/2);L.add(n1);const n2=n1.clone();n2.position.y=-.5;R.add(n2);
+ parts.push(part('Boční nádrž L',L,[-.6,0,0],[-1.39,.6,.15]));parts.push(part('Boční nádrž P',R,[.6,0,0],[1.39,-.6,.15]));
+ const hose=M3(new THREE.TorusGeometry(.35,.07,12,32,Math.PI),MT.rubber());at(hose,-1.9,.5,.3,0,Math.PI/2);parts.push(part('Hadice chladiče',G(hose),[-.5,.3,.3],[-1.9,.85,.3]));
+ const cl=M3(new THREE.TorusGeometry(.09,.02,8,24),MT.steel());at(cl,-1.6,.5,.2,0,Math.PI/2);parts.push(part('Spona',G(cl),[-.4,.6,.4],[-1.6,.6,.2]));return parts}
+function bFan(){const parts=[];const sh=new THREE.Group();const fr=M3(new THREE.BoxGeometry(2.4,1.6,.12),MT.plastic());sh.add(fr);const hole=M3(new THREE.TorusGeometry(.7,.06,10,48),MT.dark());hole.position.z=.08;sh.add(hole);parts.push(part('Kryt ventilátoru',sh,[0,0,-.4],[1,.7,0]));
+ const rot=new THREE.Group();for(let i=0;i<7;i++){const b=M3(new THREE.BoxGeometry(.6,.2,.03),MT.plastic());b.position.set(Math.cos(i/7*6.283)*.38,Math.sin(i/7*6.283)*.38,0);b.rotation.set(.4,0,i/7*6.283);rot.add(b)}
+ rot.add(M3(zAxis(new THREE.CylinderGeometry(.16,.16,.14,24)),MT.dark()));parts.push(part('Oběžné kolo',rot,[0,0,.5],[0,.55,.1]));
+ const mot=M3(zAxis(new THREE.CylinderGeometry(.24,.24,.35,32)),MT.iron());mot.position.z=-.25;parts.push(part('Elektromotor',G(mot),[0,0,-1],[0,0,-.4]));return parts}
+function bThermostat(){const parts=[];const hs=M3(new THREE.CylinderGeometry(.5,.55,.5,32),MT.plastic());const n=M3(new THREE.CylinderGeometry(.18,.18,.8,24),MT.plastic());at(n,.55,0,0,0,0,Math.PI/2);parts.push(part('Těleso termostatu',G(hs,n),[0,.6,0],[0,.3,0]));
+ const v=new THREE.Group();v.add(M3(new THREE.CylinderGeometry(.35,.35,.05,32),MX.brass()));const sp=M3(new THREE.TorusGeometry(.18,.02,6,20),MT.steel());for(let i=0;i<5;i++){const s=sp.clone();s.rotation.x=Math.PI/2;s.position.y=-.1-i*.07;v.add(s)}v.position.y=-.2;parts.push(part('Termostatová vložka',v,[0,-.5,0],[0,-.3,0]));
+ const o=M3(new THREE.TorusGeometry(.42,.035,8,40),MT.rubber());o.rotation.x=Math.PI/2;o.position.y=-.27;parts.push(part('Těsnění',G(o),[0,-1,0],[.42,-.27,0]));return parts}
+function bCompressor(){const parts=[];const body=M3(zAxis(new THREE.CylinderGeometry(.55,.55,1.5,40)),MT.alu());parts.push(part('Těleso kompresoru',G(body),[0,0,0],[0,.55,0]));
+ const pul=M3(zAxis(new THREE.CylinderGeometry(.6,.6,.25,40)),MT.dark());pul.position.z=.9;parts.push(part('Řemenice s el.mag. spojkou',G(pul),[0,0,.8],[0,.6,.9]));
+ const port=M3(new THREE.CylinderGeometry(.1,.1,.3,16),MT.steel());port.position.set(-.3,.65,-.3);const port2=port.clone();port2.position.x=.3;parts.push(part('Přípojky chladiva',G(port,port2),[0,.5,0],[0,.8,-.3]));return parts}
+function bAlternator(){const parts=[];const body=M3(zAxis(new THREE.CylinderGeometry(.6,.6,1.1,40)),MT.alu());const g=G(body);for(let i=0;i<12;i++){const s=M3(new THREE.BoxGeometry(.04,.5,.06),MT.dark());s.position.set(Math.cos(i/12*6.283)*.62,Math.sin(i/12*6.283)*.62,0);s.rotation.z=i/12*6.283;g.add(s)}parts.push(part('Stator / tělo',g,[0,0,0],[0,.62,0]));
+ const pul=M3(zAxis(new THREE.CylinderGeometry(.22,.22,.3,32)),MT.steel());pul.position.z=.75;parts.push(part('Volnoběžka',G(pul),[0,0,.8],[0,.22,.75]));
+ const reg=M3(new THREE.BoxGeometry(.5,.35,.2),MT.plastic());reg.position.z=-.65;parts.push(part('Regulátor napětí',G(reg),[0,0,-.8],[0,.2,-.65]));
+ const b=M3(new THREE.CylinderGeometry(.06,.06,.3,12),MT.copper());b.position.set(.3,.4,-.6);parts.push(part('Svorka B+',G(b),[.4,.4,-.6],[.3,.6,-.6]));return parts}
+function bStarter(){const parts=[];const m=M3(zAxis(new THREE.CylinderGeometry(.42,.42,1.3,36)),MT.dark());parts.push(part('Motor startéru',G(m),[0,0,-.4],[0,.42,0]));
+ const sol=M3(zAxis(new THREE.CylinderGeometry(.22,.22,.9,24)),MT.steel());sol.position.set(0,.6,.2);parts.push(part('Solenoid',G(sol),[0,.6,0],[0,.82,.2]));
+ const pin=M3(zAxis(gear(.18,10,.2,0)),MT.steel());pin.position.z=1;const fl=M3(zAxis(new THREE.CylinderGeometry(.55,.55,.12,6)),MT.alu());fl.position.z=.72;parts.push(part('Pastorek',G(pin),[0,0,.6],[0,.18,1]));parts.push(part('Příruba',G(fl),[0,0,.25],[.5,0,.72]));return parts}
+function bGlow(){const parts=[];for(let i=0;i<4;i++){const g=new THREE.Group();g.add(M3(new THREE.CylinderGeometry(.07,.07,1,16),MT.steel()));const h=M3(new THREE.CylinderGeometry(.13,.13,.15,6),MT.iron());h.position.y=.4;g.add(h);const t=M3(new THREE.CylinderGeometry(.04,.025,.3,12),MT.dark());t.position.y=-.62;g.add(t);g.position.x=(i-1.5)*.5;parts.push(part('Žhavicí svíčka '+(i+1),g,[0,i%2?.3:-.3,0],[(i-1.5)*.5,.5,0]))}return parts}
+function bPDC(){const parts=[];const head=M3(zAxis(new THREE.CylinderGeometry(.3,.3,.12,32)),MX.paint());head.position.z=.3;parts.push(part('Čelo senzoru (lakované)',G(head),[0,0,.6],[0,.3,.3]));
+ const body=M3(zAxis(new THREE.CylinderGeometry(.24,.24,.6,24)),MT.plastic());parts.push(part('Tělo senzoru',G(body),[0,0,0],[0,.24,0]));
+ const con=M3(new THREE.BoxGeometry(.3,.25,.4),MT.dark());con.position.set(0,-.1,-.45);parts.push(part('Konektor',G(con),[0,0,-.6],[0,0,-.5]));
+ const hold=M3(new THREE.TorusGeometry(.36,.05,8,32),MT.plastic());hold.position.z=.2;parts.push(part('Držák v nárazníku',G(hold),[0,0,.3],[.36,0,.2]));return parts}
+function headlamp(mirror){const parts=[];const pts=[[-1.5,-.35],[1.3,-.5],[1.5,.0],[1.35,.3],[-.9,.5],[-1.5,.2]];
+ const hous=M3(ex(pts,.5),MT.plastic());hous.position.z=-.55;parts.push(part('Těleso světlometu',G(hous),[0,0,-.6],[-1,.3,-.3]));
+ const lens=M3(ex(pts,.04,.02),MT.lens());lens.position.z=.05;parts.push(part('Kryt (plexi)',G(lens),[0,0,.8],[.6,.2,.08]));
+ const inner=new THREE.Group();const blk=M3(ex(pts.map(([x,y])=>[x*.92,y*.85]),.05,.01),MT.dark());blk.position.z=-.08;inner.add(blk);
+ for(let i=0;i<3;i++){const p=M3(new THREE.BoxGeometry(.32,.22,.1),MT.alu());p.position.set(-.7+i*.42,0,0);inner.add(p);const l=M3(new THREE.BoxGeometry(.2,.1,.02),MT.led());l.position.set(-.7+i*.42,0,.06);inner.add(l)}
+ const drl=M3(new THREE.BoxGeometry(2.2,.04,.03),MT.led());drl.position.set(-.1,-.28,.02);drl.rotation.z=-.06;inner.add(drl);const blink=M3(new THREE.BoxGeometry(.4,.05,.03),MX.orange());blink.position.set(1.05,.18,.02);inner.add(blink);
+ parts.push(part('LED modul + denní svícení',inner,[0,0,.3],[-.3,0,.05]));
+ const ecu=M3(new THREE.BoxGeometry(.6,.4,.12),MT.dark());ecu.position.set(0,-.1,-.7);parts.push(part('Řídicí jednotka LED',G(ecu),[0,-.4,-1.1],[0,-.1,-.75]));
+ const hs=new THREE.Group();for(let i=0;i<8;i++){const f=M3(new THREE.BoxGeometry(.03,.4,.3),MT.alu());f.position.x=-.6+i*.08;hs.add(f)}hs.position.set(-.5,.1,-.75);parts.push(part('Chladič LED',hs,[-.4,.4,-1],[-.5,.3,-.8]));
+ if(mirror)parts.forEach(p=>p.g.scale.x=-1);return parts}
+function bLightNew(){return headlamp(false)}
+function bFog(){const parts=[];const h=M3(new THREE.BoxGeometry(1.4,.4,.4),MT.plastic());h.position.z=-.25;parts.push(part('Těleso',G(h),[0,0,-.5],[-.5,.2,-.2]));
+ const l=M3(new THREE.BoxGeometry(1.2,.22,.04),MT.led());parts.push(part('LED pás',G(l),[0,0,.1],[0,.1,0]));const c=M3(new THREE.BoxGeometry(1.35,.35,.03),MT.lens());c.position.z=.05;parts.push(part('Krytka',G(c),[0,0,.5],[.5,.18,.05]));return parts}
+function bTail(){const parts=[];const pts=[[-1.2,-.35],[1.1,-.3],[1.2,.35],[-.9,.4]];const h=M3(ex(pts,.35),MT.plastic());h.position.z=-.4;parts.push(part('Těleso světla',G(h),[0,0,-.5],[-.8,.3,-.2]));
+ const lens=M3(ex(pts,.03,.02),MX.redlens());lens.position.z=.02;parts.push(part('Červené sklo',G(lens),[0,0,.7],[.7,.3,.05]));
+ const led=new THREE.Group();const c1=M3(new THREE.TorusGeometry(.18,.025,8,4,Math.PI*1.4),MX.redled());c1.position.set(-.5,0,0);c1.rotation.z=.7;led.add(c1);const c2=c1.clone();c2.position.x=.1;led.add(c2);const bar=M3(new THREE.BoxGeometry(1.6,.03,.02),MX.redled());bar.position.y=-.2;led.add(bar);
+ parts.push(part('LED obrys „C“',led,[0,0,.3],[-.5,.18,0]));const con=M3(new THREE.BoxGeometry(.3,.2,.2),MT.dark());con.position.set(.6,0,-.65);parts.push(part('Konektor + matice',G(con),[.3,0,-.8],[.6,0,-.7]));return parts}
+function bBumper(rear){const parts=[];const cov=bentPanel(4,1,.6,MX.paint(),32);parts.push(part(rear?'Kryt nárazníku':'Kryt nárazníku RS',G(cov),[0,0,.3],[1.2,.35,-.3]));
+ const low=new THREE.Group();const lip=bentPanel(3.6,.22,.55,MX.matte(),32);lip.position.set(0,-.55,.05);low.add(lip);
+ if(rear){for(let i=0;i<5;i++){const f=M3(new THREE.BoxGeometry(.04,.22,.3),MX.matte());f.position.set(-.6+i*.3,-.55,.1);low.add(f)}const t1=M3(new THREE.BoxGeometry(.55,.16,.1),MT.ss());t1.position.set(-1.25,-.5,-.08);const t2=t1.clone();t2.position.x=1.25;low.add(t1,t2)}
+ parts.push(part(rear?'Difuzor + koncovky':'Spoiler nárazníku',low,[0,-.4,.4],[0,-.6,.05]));
+ const gr=new THREE.Group();if(!rear){const m=M3(new THREE.BoxGeometry(2.2,.28,.05),MX.tex());m.position.set(0,-.2,.0);gr.add(m);for(let i=0;i<2;i++){const s=M3(new THREE.BoxGeometry(.5,.18,.05),MX.tex());s.position.set(i?1.55:-1.55,-.25,-.25);s.rotation.y=i?-.5:.5;gr.add(s)}}
+ else{const r=M3(new THREE.BoxGeometry(.18,.05,.04),MX.redlens());r.position.set(-1.7,-.25,-.4);const r2=r.clone();r2.position.x=1.7;gr.add(r,r2)}
+ parts.push(part(rear?'Odrazky':'Mřížky nárazníku',gr,[0,0,.6],[0,-.2,.05]));
+ const beam=M3(new THREE.BoxGeometry(3.4,.25,.25),MT.alu());beam.position.z=-.6;parts.push(part('Výztuha nárazníku',G(beam),[0,0,-.7],[1.4,.15,-.6]));
+ const pd=new THREE.Group();for(let i=0;i<4;i++){const c=M3(zAxis(new THREE.CylinderGeometry(.06,.06,.08,16)),MX.paint());c.position.set(-1.1+i*.73,-.25,-.35+Math.abs(i-1.5)*-.05);pd.add(c)}parts.push(part('Parkovací senzory',pd,[0,.1,.6],[-.37,-.25,-.3]));return parts}
+function bGrille(){const parts=[];const fr=new THREE.Group();const o=M3(ex([[-1.3,-.45],[1.3,-.45],[1.45,.4],[-1.45,.4]],.08),MX.paint());fr.add(o);parts.push(part('Rám masky',fr,[0,0,-.3],[1.2,.35,.1]));
+ const hon=new THREE.Group();for(let r=0;r<5;r++)for(let c=0;c<14;c++){const h=M3(new THREE.CylinderGeometry(.08,.08,.06,6),MX.matte());h.rotation.x=Math.PI/2;h.position.set(-1.2+c*.185+(r%2)*.09,-.33+r*.16,.12);hon.add(h)}parts.push(part('Voštinová mřížka',hon,[0,0,.4],[0,0,.15]));
+ const logo=M3(new THREE.BoxGeometry(.5,.12,.04),MT.steel());logo.position.set(0,.5,.12);parts.push(part('Znak Škoda / vRS',G(logo),[0,.5,.4],[0,.5,.15]));return parts}
+function bFender(){const parts=[];const s=new THREE.Shape();s.moveTo(-1.6,-.6);s.lineTo(-1.1,-.6);s.absarc(0,-.6,1.05,Math.PI,0,true);s.lineTo(1.4,-.6);s.lineTo(1.6,.5);s.lineTo(-1.5,.6);s.closePath();
+ parts.push(part('Blatník',G(M3(new THREE.ExtrudeGeometry(s,{depth:.06,bevelEnabled:true,bevelThickness:.03,bevelSize:.03,bevelSegments:3,curveSegments:32}),MX.paint())),[0,0,0],[1,.2,.05]));
+ const arch=M3(new THREE.TorusGeometry(1.0,.07,8,40,Math.PI),MX.matte());arch.position.set(0,-.6,-.1);parts.push(part('Podběh (plast)',G(arch),[0,0,-.6],[0,.4,-.1]));
+ const ind=M3(new THREE.BoxGeometry(.25,.07,.04),MX.orange());ind.position.set(-1.1,.1,.1);parts.push(part('Boční blinkr',G(ind),[0,0,.4],[-1.1,.1,.1]));return parts}
+function bHood(){const parts=[];const h=bentPanel(3,2.4,.25,MX.paint(),24);h.rotation.x=-Math.PI/2+.12;parts.push(part('Kapota',G(h),[0,.4,0],[.8,.2,.3]));
+ const ins=M3(new THREE.BoxGeometry(2.6,.04,2),MX.tex());ins.position.y=-.2;parts.push(part('Izolace kapoty',G(ins),[0,-.4,0],[.8,-.2,.3]));
+ const lt=M3(new THREE.CylinderGeometry(.04,.04,.4,12),MT.steel());lt.position.set(0,-.25,-1);parts.push(part('Zámek kapoty',G(lt),[0,-.6,-.6],[0,-.3,-1]));return parts}
+function bDoor(){const parts=[];const s=shapeXY([[-1.5,-.9],[1.4,-.9],[1.5,.25],[1.2,1.25],[-.9,1.3],[-1.5,.3]]);
+ const sk=M3(new THREE.ExtrudeGeometry(s,{depth:.08,bevelEnabled:true,bevelThickness:.03,bevelSize:.03,bevelSegments:3}),MX.paint());parts.push(part('Plech dveří',G(sk),[0,0,0],[.8,-.3,.1]));
+ const gl=M3(new THREE.ExtrudeGeometry(shapeXY([[-1.3,.35],[1.35,.3],[1.1,1.15],[-.8,1.2]]),{depth:.01,bevelEnabled:false}),MX.tint());gl.position.z=.12;parts.push(part('Okno dveří',G(gl),[0,.4,.3],[.2,.8,.12]));
+ const tr=M3(new THREE.BoxGeometry(2.7,1,.1),MX.tex());tr.position.set(0,-.35,-.25);parts.push(part('Čalounění',G(tr),[0,0,-.8],[-.6,-.3,-.3]));
+ const hd=M3(new THREE.BoxGeometry(.45,.08,.08),MT.steel());hd.position.set(.9,.15,.15);parts.push(part('Klika',G(hd),[.3,0,.4],[.9,.15,.15]));return parts}
+function bTailgate(){const parts=[];const sk=M3(new THREE.ExtrudeGeometry(shapeXY([[-1.6,-1],[1.6,-1],[1.5,.4],[1.2,1.2],[-1.2,1.2],[-1.5,.4]]),{depth:.08,bevelEnabled:true,bevelThickness:.03,bevelSize:.03,bevelSegments:3}),MX.paint());parts.push(part('Plech 5. dveří',G(sk),[0,0,0],[1.2,-.5,.1]));
+ const gl=M3(new THREE.ExtrudeGeometry(shapeXY([[-1.35,.35],[1.35,.35],[1.1,1.05],[-1.1,1.05]]),{depth:.01,bevelEnabled:false}),MX.tint());gl.position.z=.12;parts.push(part('Zadní sklo',G(gl),[0,.3,.4],[0,.7,.12]));
+ const sp=M3(new THREE.BoxGeometry(2.4,.1,.35),MX.paint());sp.position.set(0,1.25,.1);sp.rotation.x=-.25;parts.push(part('Spoiler',G(sp),[0,.5,.2],[0,1.3,.1]));
+ const st=M3(new THREE.CylinderGeometry(.04,.04,1.4,12),MT.steel());st.position.set(1.5,0,-.3);st.rotation.z=.15;const st2=st.clone();st2.position.x=-1.5;st2.rotation.z=-.15;parts.push(part('Plynové vzpěry',G(st,st2),[0,0,-.6],[1.5,.2,-.3]));
+ const l=M3(new THREE.BoxGeometry(.9,.25,.06),MX.redlens());l.position.set(-1,-.1,.12);const l2=l.clone();l2.position.x=1;parts.push(part('Vnitřní světla',G(l,l2),[0,0,.5],[-1,-.1,.12]));return parts}
+function bMirror(){const parts=[];const cap=M3(new THREE.SphereGeometry(.6,32,16,0,Math.PI*2,0,Math.PI/2),MX.paint());cap.scale.set(1.4,.9,.7);cap.rotation.x=-Math.PI/2;parts.push(part('Kryt zrcátka',G(cap),[0,0,-.5],[0,.4,-.2]));
+ const gl=M3(new THREE.CircleGeometry(.58,32),MT.ss());gl.scale.set(1.35,.85,1);gl.position.z=.02;parts.push(part('Sklo zrcátka (vyhřívané)',G(gl),[0,0,.6],[.3,.2,.03]));
+ const bl=M3(new THREE.BoxGeometry(.8,.04,.04),MX.orange());bl.position.set(0,-.48,-.25);parts.push(part('Blinkr v zrcátku',G(bl),[0,-.4,0],[0,-.5,-.25]));
+ const ar=M3(new THREE.BoxGeometry(.3,.25,.6),MT.plastic());ar.position.set(-.9,-.1,-.4);parts.push(part('Patka + motorek sklápění',G(ar),[-.6,0,0],[-.9,0,-.4]));return parts}
+function bSpoiler(){const parts=[];const s=M3(ex([[-1.6,0],[1.6,0],[1.4,.25],[-1.4,.25]],.5),MX.paint());s.rotation.x=-.2;parts.push(part('Spoiler RS',G(s),[0,.3,0],[1,.2,.25]));
+ const l=M3(new THREE.BoxGeometry(.6,.05,.04),MX.redled());l.position.set(0,.05,.55);parts.push(part('3. brzdové světlo',G(l),[0,-.2,.4],[0,.05,.55]));return parts}
+function bArch(){const parts=[];const a=M3(new THREE.CylinderGeometry(1,1,.8,40,1,true,-Math.PI/2,Math.PI),MX.tex());a.rotation.x=Math.PI/2;a.rotation.y=Math.PI/2;parts.push(part('Podběh',G(a),[0,0,0],[0,1,0]));
+ const c=new THREE.Group();for(let i=0;i<4;i++){const x=M3(new THREE.CylinderGeometry(.05,.05,.12,10),MT.dark());x.position.set(Math.cos(i*.8)*1.05,Math.sin(i*.8)*1.05,0);c.add(x)}parts.push(part('Příchytky',c,[0,0,.6],[1,0,0]));return parts}
+function bFlap(){const parts=[];const f=M3(ex([[-.45,-.6],[.45,-.6],[.5,.5],[-.5,.6]],.04),MX.matte());parts.push(part('Lapač nečistot',G(f),[0,0,0],[0,0,.05]));const s=new THREE.Group();for(let i=0;i<2;i++){const b=hexBolt(.2,.05,MT.steel());b.position.set(i?.3:-.3,.5,.1);b.rotation.x=-Math.PI/2;s.add(b)}parts.push(part('Šrouby',s,[0,0,.5],[.3,.5,.1]));return parts}
+function bUndertray(){const parts=[];const p=bentPanel(3.4,2.4,.15,MX.tex(),12);p.rotation.x=-Math.PI/2;parts.push(part('Kryt pod motorem',G(p),[0,-.3,0],[.8,0,.3]));
+ const v=new THREE.Group();for(let i=0;i<6;i++){const s=M3(new THREE.BoxGeometry(.4,.02,.05),MT.dark());s.position.set(-.6+(i%3)*.6,.03,.3+Math.floor(i/3)*.2);v.add(s)}parts.push(part('Větrací štěrbiny',v,[0,.3,0],[0,.05,.4]));
+ const cl=new THREE.Group();[[-1.5,-1],[1.5,-1],[-1.5,1],[1.5,1]].forEach(([x,z])=>{const c=M3(new THREE.CylinderGeometry(.06,.06,.1,10),MT.steel());c.position.set(x,.05,z);cl.add(c)});parts.push(part('Šrouby a příchytky',cl,[0,.6,0],[1.5,.05,1]));return parts}
+function glassPart(pts,curve,name,extra){const parts=[];const g=new THREE.ExtrudeGeometry(shapeXY(pts),{depth:.02,bevelEnabled:false,curveSegments:8});const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i);p.setZ(i,p.getZ(i)-curve*x*x)}g.computeVertexNormals();
+ parts.push(part(name,G(M3(g,MX.glass())),[0,0,0],[.6,.3,0]));const fr=new THREE.Group();const cv=new THREE.CatmullRomCurve3(pts.map(([x,y])=>new THREE.Vector3(x,y,-curve*x*x-.01)),true,'catmullrom',.05);fr.add(M3(new THREE.TubeGeometry(cv,80,.04,6,true),MT.rubber()));
+ parts.push(part('Lepení / těsnění',fr,[0,0,-.5],[pts[0][0],pts[0][1],0]));(extra||[]).forEach(x=>parts.push(x));return parts}
+function bWindshield(){const sens=M3(new THREE.BoxGeometry(.35,.25,.08),MT.dark());sens.position.set(0,.85,-.08);const mir=M3(new THREE.BoxGeometry(.5,.15,.05),MT.plastic());mir.position.set(0,.7,-.25);
+ return glassPart([[-1.8,-1],[1.8,-1],[1.4,1],[-1.4,1]],.06,'Čelní sklo',[part('Senzor deště + kamera',G(sens),[0,.2,-.6],[0,.85,-.1]),part('Vnitřní zrcátko',G(mir),[0,0,-1],[0,.7,-.25])])}
+function bRearGlass(){const h=new THREE.Group();for(let i=0;i<8;i++){const l=M3(new THREE.BoxGeometry(2.2,.01,.01),MT.copper());l.position.set(0,-.55+i*.15,-.03);h.add(l)}return glassPart([[-1.35,-.7],[1.35,-.7],[1.1,.6],[-1.1,.6]],.04,'Zadní sklo',[part('Vyhřívání (topné dráty)',h,[0,0,-.4],[1,.0,-.03])])}
+function bSideGlass(){return glassPart([[-1.3,-.6],[1.35,-.6],[1.1,.55],[-.8,.6]],.02,'Boční sklo',[part('Vodicí lišta',G(at(M3(new THREE.BoxGeometry(2.6,.06,.06),MT.rubber()),0,-.7,0)),[0,-.4,0],[0,-.7,0])])}
+function bSeal(){const parts=[];const c=new THREE.CatmullRomCurve3([[-1.5,-.9],[1.4,-.9],[1.5,.25],[1.2,1.25],[-.9,1.3],[-1.5,.3]].map(([x,y])=>new THREE.Vector3(x,y,0)),true);
+ parts.push(part('Těsnění dveří',G(M3(new THREE.TubeGeometry(c,160,.07,10,true),MT.rubber())),[0,0,0],[1.5,.25,0]));const k=new THREE.Group();for(let i=0;i<6;i++){const x=M3(new THREE.SphereGeometry(.05,8,6),MT.plastic());const p=c.getPoint(i/6);x.position.copy(p);k.add(x)}parts.push(part('Příchytky těsnění',k,[0,0,.4],[-1.5,-.9,0]));return parts}
+function bTire(){const parts=[];const t=M3(new THREE.TorusGeometry(1,.32,24,64),MT.rubber());t.scale.z=1.25;const tg=G(t);for(let i=0;i<48;i++){const b=M3(new THREE.BoxGeometry(.06,.06,.75),MT.rubber());const a=i/48*6.283;b.position.set(Math.cos(a)*1.32,Math.sin(a)*1.32,0);b.rotation.z=a;tg.add(b)}parts.push(part('Pneumatika 225/35 R19',tg,[0,0,0],[0,1.33,0]));
+ const rim=new THREE.Group();rim.add(M3(zAxis(new THREE.CylinderGeometry(.78,.78,.5,48,1,true)),MT.dark()));for(let i=0;i<12;i++){const s=M3(new THREE.BoxGeometry(.06,.7,.06),MT.alu());const a=i/12*6.283;s.position.set(Math.cos(a)*.38,Math.sin(a)*.38,.22);s.rotation.z=a-Math.PI/2;rim.add(s)}rim.add(at(M3(zAxis(new THREE.CylinderGeometry(.15,.15,.1,24)),MT.dark()),0,0,.24));parts.push(part('Disk 19"',rim,[0,0,.9],[.5,.3,.25]));
+ const v=M3(new THREE.CylinderGeometry(.03,.03,.15,8),MT.steel());v.position.set(.75,0,.15);v.rotation.z=Math.PI/2;parts.push(part('Ventilek / TPMS',G(v),[.3,0,1.4],[.78,0,.15]));return parts}
+function bHub(){const parts=[];const h=M3(zAxis(new THREE.CylinderGeometry(.6,.6,.2,40)),MT.iron());const g=G(h);for(let i=0;i<5;i++){const s=M3(zAxis(new THREE.CylinderGeometry(.06,.06,.3,12)),MT.steel());s.position.set(Math.cos(i/5*6.283)*.4,Math.sin(i/5*6.283)*.4,.1);g.add(s)}parts.push(part('Náboj kola',g,[0,0,.5],[.4,.4,.1]));
+ const b=M3(zAxis(new THREE.CylinderGeometry(.4,.4,.45,36)),MT.steel());b.position.z=-.3;parts.push(part('Ložisko (jednotka)',G(b),[0,0,-.3],[0,.4,-.3]));const r=M3(zAxis(gear(.3,30,.05,.2)),MT.dark());r.position.z=-.55;parts.push(part('ABS kroužek',G(r),[0,0,-.8],[0,.3,-.55]));return parts}
+function bMat(){const parts=[];const m=M3(ex([[-1,-1.2],[1,-1.2],[1.1,1],[-.6,1.2],[-1,.8]],.04),MX.matte());m.rotation.x=-Math.PI/2;const g=G(m);for(let i=0;i<7;i++){const r=M3(new THREE.BoxGeometry(1.6,.03,.06),MT.rubber());r.position.set(0,.06,-.9+i*.3);g.add(r)}parts.push(part('Rohož',g,[0,0,0],[.5,.06,.5]));
+ const c=M3(new THREE.CylinderGeometry(.08,.08,.05,16),MT.dark());c.position.set(-.7,.06,-.8);parts.push(part('Uchycení',G(c),[0,.4,0],[-.7,.06,-.8]));return parts}
+/* --- přesnější: světlomet FL, zadní světlo C, nárazník RS, maska --- */
+function pathXY(pts){const p=new THREE.Path();pts.forEach(([x,y],i)=>i?p.lineTo(x,y):p.moveTo(x,y));p.closePath();return p}
+function smoothPts(pts,n){const c=new THREE.SplineCurve(pts.map(([x,y])=>new THREE.Vector2(x,y)).concat([new THREE.Vector2(pts[0][0],pts[0][1])]));return c.getPoints(n||64).slice(0,-1).map(v=>[v.x,v.y])}
+function bendGeo(g,f){const p=g.attributes.position;for(let i=0;i<p.count;i++)p.setZ(i,p.getZ(i)+f(p.getX(i),p.getY(i)));g.computeVertexNormals();return g}
+function exS(pts,d,holes,bev){const s=shapeXY(pts);(holes||[]).forEach(h=>s.holes.push(pathXY(h)));return new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:bev!==0,bevelThickness:bev||.025,bevelSize:bev||.025,bevelSegments:2,curveSegments:12})}
+function tube(pts,r,mat,closed,f){const c=new THREE.CatmullRomCurve3(pts.map(([x,y,z])=>new THREE.Vector3(x,y,z!=null?z:(f?f(x,y):0))),!!closed,'catmullrom',.3);return M3(new THREE.TubeGeometry(c,Math.max(40,pts.length*16),r,8,!!closed),mat)}
+function inPoly(x,y,P){let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[xi,yi]=P[i],[xj,yj]=P[j];if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/(yj-yi)+xi))c=!c}return c}
+function honey(P,r,mat,f,zo){const g=new THREE.Group();const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);const geo=new THREE.CylinderGeometry(r,r,.05,6,1,true);
+ for(let row=0,y=Math.min(...ys)+r;y<Math.max(...ys);y+=r*1.5,row++)for(let x=Math.min(...xs)+r+(row%2)*r*.87;x<Math.max(...xs);x+=r*1.74){if(!inPoly(x,y,P))continue;const h=M3(geo,mat);h.rotation.x=Math.PI/2;h.rotation.y=Math.PI/6;h.position.set(x,y,(f?f(x,y):0)+(zo||0));g.add(h)}return g}
+/* světlomet Octavia 3 FL (levý, pohled zepředu; +x = k blatníku) */
+const HL_OUT=[[-1.55,-.12],[-.6,-.3],[.6,-.38],[1.25,-.36],[1.5,-.18],[1.58,.1],[1.35,.3],[.2,.4],[-.9,.3],[-1.45,.06]];
+const hlBend=(x,y)=>-.42*Math.max(0,(x-.5)/1.1)**2-.05*(x/1.6)**2;
+function headlampFL(){const parts=[];const O=smoothPts(HL_OUT,90);
+ const hous=M3(bendGeo(exS(O.map(([x,y])=>[x*.98,y*.96]),.55,null,.04),hlBend),MT.plastic());hous.position.z=-.62;parts.push(part('Těleso světlometu',G(hous),[0,0,-.7],[-1.1,.25,-.4]));
+ const lensG=bendGeo(exS(O,.035,null,.015),hlBend);const lens=M3(lensG,MT.lens());lens.position.z=.03;parts.push(part('Kryt (plexi)',G(lens),[0,0,.9],[.9,.3,.05]));
+ const inn=new THREE.Group();const back=M3(bendGeo(exS(O.map(([x,y])=>[x*.93,y*.86]),.03,null,0),hlBend),MX.matte());back.position.z=-.12;inn.add(back);
+ /* dělicí hrana „split“ */
+ inn.add(tube([[-.25,.36],[-.12,0],[-.02,-.32]],.025,MT.dark(),false,(x,y)=>hlBend(x,y)-.02));
+ /* projektory */
+ [[-.85,.05,.19],[.45,.03,.23]].forEach(([x,y,r])=>{const z=hlBend(x,y)-.06;const cup=M3(zAxis(new THREE.CylinderGeometry(r*1.35,r*1.2,.16,40,1,true)),MT.alu());cup.position.set(x,y,z-.06);inn.add(cup);
+  const rim=M3(new THREE.TorusGeometry(r*1.05,.018,8,40),MT.dark());rim.position.set(x,y,z+.02);inn.add(rim);
+  const gl=M3(new THREE.SphereGeometry(r,32,16,0,Math.PI*2,0,Math.PI/2),MT.lens());gl.rotation.x=Math.PI/2;gl.position.set(x,y,z-.02);inn.add(gl);
+  const led=M3(new THREE.CircleGeometry(r*.45,24),MT.led());led.position.set(x,y,z-.05);inn.add(led)});
+ const hb=M3(new THREE.BoxGeometry(.32,.16,.08),MT.alu());hb.position.set(1.02,.06,hlBend(1.02,.06)-.08);inn.add(hb);const hbl=M3(new THREE.BoxGeometry(.24,.08,.02),MT.led());hbl.position.set(1.02,.06,hlBend(1.02,.06)-.03);inn.add(hbl);
+ parts.push(part('LED moduly (potkávací / dálková)',inn,[0,0,.35],[.45,.03,0]));
+ /* denní svícení – linka podél spodní hrany */
+ const drl=tube([[-1.42,-.06],[-.6,-.22],[.6,-.3],[1.22,-.28],[1.44,-.13],[1.5,.06]],.028,MT.led(),false,(x,y)=>hlBend(x,y)-.03);
+ parts.push(part('Denní svícení LED (DRL)',G(drl),[0,-.25,.5],[0,-.26,0]));
+ const ecu=M3(new THREE.BoxGeometry(.6,.36,.12),MT.dark());ecu.position.set(0,-.12,-.78);parts.push(part('Řídicí jednotka LED',G(ecu),[0,-.45,-1.1],[0,-.12,-.82]));
+ const hs=new THREE.Group();for(let i=0;i<9;i++){const f=M3(new THREE.BoxGeometry(.03,.38,.3),MT.alu());f.position.x=-.32+i*.08;hs.add(f)}hs.position.set(.45,.08,-.82);parts.push(part('Chladič LED',hs,[.3,.45,-1.1],[.45,.27,-.85]));
+ const adj=M3(new THREE.CylinderGeometry(.05,.05,.18,12),MT.dark());adj.position.set(-1.0,.32,-.5);parts.push(part('Seřizovací šroub',G(adj),[0,.5,-.4],[-1,.4,-.5]));return parts}
+/* zadní světlo Combi FL (vnější, pohled zezadu; +x = k boku) */
+const TL_OUT=[[-1.3,.06],[-.9,-.2],[.6,-.3],[1.25,-.2],[1.42,.05],[1.3,.3],[.2,.36],[-.8,.24]];
+const tlBend=(x,y)=>-.4*Math.max(0,(x-.7)/.8)**2;
+function bTailFL(){const parts=[];const O=smoothPts(TL_OUT,80);
+ const h=M3(bendGeo(exS(O.map(([x,y])=>[x*.97,y*.94]),.4,null,.03),tlBend),MT.plastic());h.position.z=-.45;parts.push(part('Těleso světla',G(h),[0,0,-.6],[-.9,.25,-.3]));
+ const lens=M3(bendGeo(exS(O,.03,null,.012),tlBend),MX.redlens());lens.position.z=.02;parts.push(part('Kryt světla (červený)',G(lens),[0,0,.8],[.95,.3,.05]));
+ const led=new THREE.Group();const cx=.62,cy=.02,R=.24,cp=[];for(let i=0;i<=16;i++){const a=-2.3+i/16*4.6;cp.push([cx+Math.cos(a)*R,cy+Math.sin(a)*R*1.05])}
+ led.add(tube(cp,.03,MX.redled(),false,(x,y)=>tlBend(x,y)-.04));
+ const top=cp[cp.length-1],bot=cp[0];led.add(tube([top,[-.1,.2],[-1.05,.1]],.024,MX.redled(),false,(x,y)=>tlBend(x,y)-.04));led.add(tube([bot,[-.1,-.17],[-.75,-.13]],.024,MX.redled(),false,(x,y)=>tlBend(x,y)-.04));
+ const bk=M3(bendGeo(exS(O.map(([x,y])=>[x*.9,y*.8]),.02,null,0),tlBend),MX.matte());bk.position.z=-.12;led.add(bk);
+ parts.push(part('LED podpis „C“',led,[0,0,.35],[cx+R,cy,0]));
+ const rev=M3(new THREE.BoxGeometry(.34,.08,.02),MT.lens());rev.position.set(-.35,-.02,-.06);const blk=M3(new THREE.BoxGeometry(.4,.05,.02),MX.orange());blk.position.set(.1,.27,-.06);parts.push(part('Couvací + blinkr',G(rev,blk),[0,.2,.5],[-.35,-.02,0]));
+ const con=M3(new THREE.BoxGeometry(.3,.2,.2),MT.dark());con.position.set(.6,0,-.72);parts.push(part('Konektor + matice',G(con),[.3,0,-.9],[.6,0,-.78]));return parts}
+/* přední nárazník Octavia 3 RS FL */
+const BU_OUT=[[-2,-.5],[2,-.5],[2.05,.1],[1.9,.5],[-1.9,.5],[-2.05,.1]];
+const BU_MID=[[-1.15,-.38],[1.15,-.38],[1.0,.08],[-1.0,.08]],BU_R=[[1.32,-.38],[1.85,-.3],[1.82,.12],[1.42,.02]],BU_L=BU_R.map(([x,y])=>[-x,y]).reverse();
+const buBend=(x,y)=>-.6*(x/2)**2-.12*Math.max(0,-y-.2);
+function bBumperRS(){const parts=[];
+ const cov=M3(bendGeo(exS(BU_OUT,.05,[BU_MID,BU_R,BU_L],.03),buBend),MX.paint());parts.push(part('Kryt nárazníku RS',G(cov),[0,0,.35],[1.5,.35,-.3]));
+ const mesh=new THREE.Group();[BU_MID,BU_R,BU_L].forEach(P=>mesh.add(honey(P,.065,MX.matte(),buBend,-.08)));parts.push(part('Mřížky nárazníku',mesh,[0,0,.75],[0,-.15,-.05]));
+ const lip=tube([[-1.9,-.52],[-1,-.56],[0,-.57],[1,-.56],[1.9,-.52]],.035,MX.matte(),false,(x,y)=>buBend(x,y)+.06);const lip2=M3(bendGeo(exS([[-1.95,-.62],[1.95,-.62],[1.9,-.52],[-1.9,-.52]],.05,null,.01),buBend),MX.matte());
+ parts.push(part('Spoiler nárazníku',G(lip,lip2),[0,-.45,.45],[1.6,-.58,-.2]));
+ const plate=M3(new THREE.BoxGeometry(1.1,.24,.02),MT.ss());plate.position.set(0,.25,.06);parts.push(part('Držák SPZ',G(plate),[0,.4,.5],[0,.25,.07]));
+ const beam=M3(new THREE.BoxGeometry(3.4,.25,.25),MT.alu());beam.position.z=-.75;parts.push(part('Výztuha nárazníku',G(beam),[0,0,-.7],[1.4,.15,-.75]));
+ const pd=new THREE.Group();[-1.6,-.55,.55,1.6].forEach(x=>{const c=M3(zAxis(new THREE.CylinderGeometry(.055,.055,.08,16)),MX.paint());c.position.set(x,.3,buBend(x,.3)+.02);pd.add(c)});parts.push(part('Parkovací senzory',pd,[0,.3,.6],[-.55,.3,0]));return parts}
+/* maska Škoda – svislá dvojitá žebra */
+const GR_OUT=[[-1.45,.42],[1.45,.42],[1.38,.2],[1.18,-.38],[-1.18,-.38],[-1.38,.2]];
+function bGrilleRS(){const parts=[];const O=smoothPts(GR_OUT,60);const inner=O.map(([x,y])=>[x*.93,y*.88]);
+ parts.push(part('Rám masky',G(M3(bendGeo(exS(O,.08,[inner],.02),(x)=>-.15*(x/1.5)**2),MX.paint())),[0,0,-.3],[1.3,.35,.05]));
+ const rib=new THREE.Group();for(let i=-11;i<=11;i++){const x=i*.115;if(!inPoly(x,0,inner))continue;let lo=-.38,hi=.42;for(let y=-.38;y<.42;y+=.01){if(inPoly(x,y,inner)){lo=y;break}}for(let y=.42;y>-.38;y-=.01){if(inPoly(x,y,inner)){hi=y;break}}
+  [-0.018,0.018].forEach(o=>{const r=M3(new THREE.BoxGeometry(.024,hi-lo,.09),MX.paint());r.position.set(x+o,(hi+lo)/2,-.15*(x/1.5)**2+.02);rib.add(r)})}
+ const back=M3(exS(inner,.02,null,0),MX.matte());back.position.z=-.12;rib.add(back);parts.push(part('Žebra masky (černá lesklá)',rib,[0,0,.35],[.3,0,.05]));
+ const logo=new THREE.Group();logo.add(M3(new THREE.TorusGeometry(.17,.02,10,40),MT.ss()));const disc=M3(new THREE.CircleGeometry(.16,40),MX.paint());logo.add(disc);const ar=M3(ex([[-.1,-.02],[.08,.06],[.11,-.01],[-.05,-.07]],.01,.004),MT.ss());logo.add(ar);logo.position.set(0,.62,.05);
+ parts.push(part('Znak Škoda',logo,[0,.4,.4],[0,.62,.05]));
+ const vrs=M3(new THREE.BoxGeometry(.3,.08,.02),MX.redlens());vrs.position.set(-.85,-.25,.08);parts.push(part('Znak vRS',G(vrs),[-.2,-.2,.4],[-.85,-.25,.09]));return parts}
+const B3={tail:bTailFL,bumper:bBumperRS,grille:bGrilleRS,radiator:bRadiator,fan:bFan,thermostat:bThermostat,compressor:bCompressor,alternator:bAlternator,starter:bStarter,glow:bGlow,pdc:bPDC,fog:bFog,bumperR:()=>bBumper(true),fender:bFender,hood:bHood,door:bDoor,tailgate:bTailgate,mirror:bMirror,spoiler:bSpoiler,arch:bArch,flap:bFlap,undertray:bUndertray,windshield:bWindshield,rearglass:bRearGlass,sideglass:bSideGlass,seal:bSeal,tire:bTire,hub:bHub,mat:bMat,brake:bBrake,timing:bTiming,dpf:bDPF,egr:bEGR,oil:bOil,panel:()=>bPanel(false),cabin:()=>bPanel(true),fuel:bFuel,fluid:bFluid,sensor:bSensor,strut:bStrut,arm:bArm,clutch:bClutch,exhaust:bExhaust,battery:bBattery,light:headlampFL,wiper:bWiper,
+ vin:()=>bPlate(car.vin||'VIN','VIN vozu'),pr:()=>bPlate((car.pr||'PR').replace(/\s/g,''),'PR kódy (štítek v kufru)'),engine:bEngine,
+ belt:()=>{const p=bTiming();return[p[0],p[2]].map((x,i)=>({...x,n:i?'Napínák':'Drážkový řemen'}))}};
+/* ===== samostatné modely (dřív si je díly půjčovaly od jiných) ===== */
+const cyl=(r1,r2,h,seg,mat)=>M3(new THREE.CylinderGeometry(r1,r2,h,seg||32),mat);
+const box=(w,h,d,mat)=>M3(new THREE.BoxGeometry(w,h,d),mat);
+/* brzdové destičky: nosný plech s úchyty, obložení se sražením a drážkou, plechy proti pískání, čidlo */
+function bPads(){const parts=[];
+ const plech=()=>{const pts=[[-1.05,-.42],[1.05,-.42],[1.18,-.2],[1.18,.2],[1.3,.2],[1.3,.42],[.95,.42],[.8,.5],[-.8,.5],[-.95,.42],[-1.3,.42],[-1.3,.2],[-1.18,.2],[-1.18,-.2]];return M3(ex(pts,.07,.012),MT.dark())};
+ const oblozeni=()=>{const g=new THREE.Group();[-1,1].forEach(k=>{const pts=[[.04,-.36],[.9,-.36],[1.0,-.2],[1.0,.3],[.86,.42],[.04,.42]].map(([x,y])=>[x*k,y]);if(k<0)pts.reverse();const m=M3(ex(pts,.16,.03),MT.pad());g.add(m)});return g};
+ const jedna=(z,oto)=>{const g=new THREE.Group();const p=plech();g.add(p);const o=oblozeni();o.position.z=.07;g.add(o);g.position.z=z;if(oto)g.rotation.y=Math.PI;return g};
+ parts.push(part('Vnější destička',jedna(.35,false),[0,0,.55],[.9,.5,.45]));
+ parts.push(part('Vnitřní destička',jedna(-.35,true),[0,0,-.55],[-.9,.5,-.45]));
+ const shim=()=>M3(ex([[-.95,-.34],[.95,-.34],[1.02,.3],[-1.02,.3]],.015,.004),MT.ss());
+ const sh=G(at(shim(),0,0,.3),at(shim(),0,0,-.33));parts.push(part('Plechy proti pískání',sh,[0,-1.1,0],[.9,-.3,.33]));
+ const kl=new THREE.Group();[-1,1].forEach(k=>{const c=M3(new THREE.TorusGeometry(.13,.02,8,20,Math.PI*1.3),MT.ss());c.position.set(k*1.24,.31,0);c.rotation.set(Math.PI/2,0,k>0?0:Math.PI);kl.add(c)});parts.push(part('Pružné spony',kl,[0,1,0],[1.24,.45,0]));
+ const sen=new THREE.Group();sen.add(at(box(.14,.16,.12,MT.plastic()),.55,.5,-.3));sen.add(tube([[.55,.58,-.3],[.6,.95,-.25],[.3,1.2,-.1],[-.3,1.3,0],[-.8,1.25,.1]],.022,MT.rubber()));sen.add(at(box(.26,.14,.16,MT.plastic()),-.92,1.25,.1));
+ parts.push(part('Čidlo opotřebení',sen,[0,.7,-.6],[-.92,1.35,.1]));return parts}
+/* vodicí čepy: čep s šestihranem a broušeným dříkem, prachovka (měch), šroub třmenu */
+function bPins(){const parts=[];
+ const cep=()=>{const g=new THREE.Group();g.add(at(cyl(.2,.2,.14,6,MT.steel()),0,.95,0));g.add(at(cyl(.16,.16,.1,24,MT.steel()),0,.83,0));g.add(at(cyl(.115,.115,1.25,24,MT.ss()),0,.16,0));g.add(at(cyl(.09,.09,.1,24,MT.dark()),0,-.3,0));g.add(at(cyl(.1,.06,.12,24,MT.ss()),0,-.52,0));return g};
+ const c=G(at(cep(),-.55,0,0),at(cep(),.55,0,0));parts.push(part('Vodicí čepy',c,[0,.9,0],[.55,.95,0]));
+ const mech=()=>{const g=new THREE.Group();for(let i=0;i<5;i++){const t=M3(new THREE.TorusGeometry(.17-(i%2)*.03,.045,10,28),MT.rubber());t.rotation.x=Math.PI/2;t.position.y=.1+i*.085;g.add(t)}g.add(at(cyl(.2,.2,.07,28,MT.rubber()),0,.02,0));return g};
+ parts.push(part('Prachové manžety',G(at(mech(),-.55,-.1,0),at(mech(),.55,-.1,0)),[0,-.35,0],[.75,.1,0]));
+ const sr=()=>{const b=hexBolt(.5,.07,MT.dark());return b};
+ parts.push(part('Šrouby třmenu',G(at(sr(),-.55,-1.05,0,0,0,Math.PI),at(sr(),.55,-1.05,0,0,0,Math.PI)),[0,-1.1,0],[.55,-1.1,0]));
+ const tuba=new THREE.Group();tuba.add(at(cyl(.13,.13,.7,20,MX.matte()),1.5,-.1,0,0,0,.3));tuba.add(at(cyl(.06,.1,.14,16,MT.red()),1.38,.29,0,0,0,.3));parts.push(part('Mazivo na čepy',tuba,[.6,0,0],[1.5,.1,.13]));return parts}
+/* plovoucí jednopístkový třmen: těleso, píst s manžetou, držák, odvzdušnění */
+function bCaliper(){const parts=[];
+ const prof=[[-.95,-.75],[.95,-.75],[1.05,-.55],[1.05,.2],[.7,.75],[-.7,.75],[-1.05,.2],[-1.05,-.55]];
+ const okno=[[-.6,.05],[.6,.05],[.45,.5],[-.45,.5]];
+ const tel=new THREE.Group();tel.add(at(M3(exS(prof,.5,[okno],.05),MT.red()),0,0,-.25));
+ tel.add(at(M3(zAxis(new THREE.CylinderGeometry(.5,.55,.55,36)),MT.red()),0,-.25,-.55));
+ [-1,1].forEach(k=>tel.add(at(M3(zAxis(new THREE.CylinderGeometry(.16,.16,.3,20)),MT.red()),k*1.02,-.2,-.35)));
+ [-1,1].forEach(k=>tel.add(at(box(.34,.5,.18,MT.red()),k*.6,.45,.42)));
+ parts.push(part('Těleso třmenu',tel,[0,0,-.5],[.9,.5,-.2]));
+ const pist=new THREE.Group();pist.add(M3(zAxis(new THREE.CylinderGeometry(.38,.38,.5,40,1,true)),MT.ss()));pist.add(at(M3(zAxis(new THREE.CylinderGeometry(.38,.38,.04,40)),MT.ss()),0,0,-.23));pist.position.set(0,-.25,.25);
+ parts.push(part('Píst Ø 60 mm',pist,[0,0,.75],[.3,.05,.45]));
+ const man=M3(new THREE.TorusGeometry(.42,.06,10,36),MT.rubber());man.position.set(0,-.25,.1);parts.push(part('Manžeta a těsnění pístu',G(man),[0,0,.35],[.42,-.25,.1]));
+ const drz=new THREE.Group();const dp=[[-1.5,-.9],[-1.15,-.9],[-1.15,.3],[1.15,.3],[1.15,-.9],[1.5,-.9],[1.5,.6],[-1.5,.6]];drz.add(at(M3(ex(dp,.3,.04),MT.iron()),0,.2,.75));
+ [-1,1].forEach(k=>drz.add(at(M3(zAxis(new THREE.CylinderGeometry(.17,.17,.55,20)),MT.iron()),k*1.32,-.55,.7)));
+ parts.push(part('Držák třmenu',drz,[0,0,1.5],[1.4,.8,.9]));
+ const odv=new THREE.Group();odv.add(at(cyl(.07,.07,.12,6,MT.steel()),.35,.2,-.85,Math.PI/2));odv.add(at(cyl(.04,.05,.22,12,MT.steel()),.35,.2,-1,Math.PI/2));odv.add(at(cyl(.06,.06,.1,12,MT.rubber()),.35,.2,-1.13,Math.PI/2));
+ parts.push(part('Odvzdušňovací šroub',odv,[.5,.5,-.9],[.35,.28,-1.1]));return parts}
+/* snímač rozdílu tlaku DPF: krabička se dvěma vývody, konektor, hadičky */
+function bDpfSensor(){const parts=[];
+ const t=new THREE.Group();t.add(M3(new THREE.ExtrudeGeometry(rrect(1.1,.8,.12),{depth:.42,bevelEnabled:true,bevelSize:.03,bevelThickness:.03,bevelSegments:3}),MT.plastic()));
+ t.add(at(M3(new THREE.ExtrudeGeometry(rrect(.9,.6,.08),{depth:.04,bevelEnabled:false}),MT.dark()),0,0,.44));
+ const ucho=M3(exS([[-.22,-.2],[.22,-.2],[.22,.2],[-.22,.2]],.1,[[[-.08,-.08],[.08,-.08],[.08,.08],[-.08,.08]]],.02),MT.plastic());t.add(at(ucho,-.75,0,.1));
+ [-.28,.28].forEach((x,i)=>{t.add(at(cyl(.085,.085,.4,20,MT.plastic()),x,-.6,.21));t.add(at(cyl(.11,.085,.08,20,MT.plastic()),x,-.76,.21))});
+ parts.push(part('Tělo snímače',t,[0,0,0],[0,.45,.4]));
+ const k=new THREE.Group();k.add(at(M3(new THREE.ExtrudeGeometry(rrect(.5,.36,.06),{depth:.45,bevelEnabled:false}),MT.dark()),.8,.1,-.02,0,Math.PI/2));k.add(at(box(.2,.1,.22,MT.plastic()),1.02,.33,.2));
+ parts.push(part('Konektor (3 piny)',k,[.6,0,0],[1.05,.38,.2]));
+ const h=new THREE.Group();h.add(tube([[-.28,-.78,.21],[-.3,-1.2,.25],[-.6,-1.6,.3],[-1.2,-1.75,.2]],.075,MT.rubber()));h.add(tube([[.28,-.78,.21],[.3,-1.25,.2],[.7,-1.6,.1],[1.3,-1.7,0]],.075,MT.rubber()));
+ parts.push(part('Tlakové hadičky (před / za DPF)',h,[0,-.7,0],[-.6,-1.6,.38]));
+ const sp=new THREE.Group();[-.28,.28].forEach(x=>{const r=M3(new THREE.TorusGeometry(.1,.02,8,20),MT.ss());r.rotation.x=Math.PI/2;r.position.set(x,-.95,.21);sp.add(r)});parts.push(part('Spony hadiček',sp,[.9,-.2,.5],[.38,-.95,.21]));return parts}
+/* vodní pumpa: těleso s přírubou, oběžné kolo se zahnutými lopatkami, ozubená řemenice, těsnění */
+function bWaterPump(){const parts=[];
+ const dry=[];for(let i=0;i<5;i++){const a=i/5*Math.PI*2+.3;dry.push([Math.cos(a)*.88,Math.sin(a)*.88,.07])}
+ const tel=new THREE.Group();tel.add(M3(ring(1.02,.3,dry,.16,60),MT.alu()));tel.add(at(M3(zAxis(new THREE.CylinderGeometry(.5,.62,.5,40)),MT.alu()),0,0,.4));tel.add(at(M3(zAxis(new THREE.CylinderGeometry(.34,.4,.3,32)),MT.alu()),0,0,.78));
+ parts.push(part('Těleso pumpy',tel,[0,0,0],[.75,.75,.16]));
+ const kolo=new THREE.Group();kolo.add(M3(zAxis(new THREE.CylinderGeometry(.72,.72,.05,48)),MT.plastic()));kolo.add(at(M3(zAxis(new THREE.CylinderGeometry(.2,.26,.3,24)),MT.plastic()),0,0,-.15));
+ for(let i=0;i<7;i++){const a=i/7*Math.PI*2;const sh=new THREE.Shape();sh.moveTo(.22,0);sh.quadraticCurveTo(.5,.18,.72,.02);sh.lineTo(.72,-.04);sh.quadraticCurveTo(.5,.1,.22,-.06);sh.closePath();const l=M3(new THREE.ExtrudeGeometry(sh,{depth:.24,bevelEnabled:false,curveSegments:10}),MT.plastic());l.rotation.z=a;l.position.z=-.27;kolo.add(l)}
+ kolo.position.z=-.2;parts.push(part('Oběžné kolo',kolo,[0,0,-.9],[.6,.4,-.35]));
+ const rem=new THREE.Group();rem.add(M3(gear(.62,26,.5,.12),MT.iron()));[0,.5].forEach(z=>rem.add(at(M3(ring(.7,.5,[],.03,48),MT.iron()),0,0,z-.015)));rem.position.z=1.05;
+ parts.push(part('Řemenice (pohon rozvodovým řemenem)',rem,[0,0,.9],[.6,.4,1.4]));
+ const hr=M3(zAxis(new THREE.CylinderGeometry(.1,.1,1.5,20)),MT.ss());hr.position.z=.45;parts.push(part('Hřídel s ložiskem',G(hr),[0,-1.2,0],[.1,0,.9]));
+ const tes=M3(new THREE.TorusGeometry(.8,.035,8,60),MT.rubber());tes.position.z=-.03;parts.push(part('Těsnění',G(tes),[0,0,-.4],[0,.8,-.03]));return parts}
+/* kondenzátor klimatizace: tenké jádro, sběrné trubky, vysoušeč po straně, přípojky potrubí */
+function bCondenser(){const parts=[];
+ const j=finCore(2.9,1.6,.07);parts.push(part('Jádro kondenzátoru',j,[0,0,0],[0,.3,.06]));
+ const tr=G(at(cyl(.07,.07,1.7,16,MT.alu()),-1.5,0,0),at(cyl(.07,.07,1.7,16,MT.alu()),1.5,0,0));parts.push(part('Sběrné trubky',tr,[0,0,.5],[1.5,.7,.07]));
+ const v=new THREE.Group();v.add(cyl(.13,.13,1.45,24,MT.alu()));v.add(at(cyl(.14,.14,.08,24,MT.dark()),0,-.76,0));v.position.set(1.78,-.05,0);parts.push(part('Vysoušeč (filtr-dehydrátor)',v,[.7,0,0],[1.78,.5,.13]));
+ const pr=new THREE.Group();pr.add(at(box(.36,.26,.2,MT.alu()),-1.5,.55,.2));pr.add(tube([[-1.5,.6,.3],[-1.5,.7,.6],[-1.2,.9,.8]],.06,MT.alu()));pr.add(tube([[-1.5,.5,.3],[-1.6,.3,.65],[-1.9,.2,.8]],.045,MT.alu()));
+ parts.push(part('Přípojky potrubí',pr,[-.5,.3,.5],[-1.5,.7,.32]));
+ const o=new THREE.Group();[.6,.5].forEach((y,i)=>{const r=M3(new THREE.TorusGeometry(.06-i*.012,.016,8,20),new THREE.MeshStandardMaterial({color:0x2c8a4b,roughness:.6}));r.position.set(-1.5,y,.31);o.add(r)});parts.push(part('O-kroužky',o,[-1,.9,.9],[-1.44,.6,.31]));
+ const dr=new THREE.Group();[[-1.2,.86],[1.2,.86],[-1.2,-.86],[1.2,-.86]].forEach(([x,y])=>dr.add(at(box(.22,.12,.1,MT.plastic()),x,y,0)));parts.push(part('Úchyty',dr,[0,0,-.5],[1.2,.92,0]));return parts}
+/* dělicí mříž kufru: trubkový rám, drátěná síť, uchycení do stropu a podlahy */
+function bCargoGuard(){const parts=[];
+ const ram=tube([[-1.5,-.8,0],[1.5,-.8,0],[1.6,-.6,0],[1.45,.75,0],[1.2,.9,0],[-1.2,.9,0],[-1.45,.75,0],[-1.6,-.6,0]],.045,MT.dark(),true);parts.push(part('Trubkový rám',G(ram),[0,0,0],[1.45,.8,0]));
+ const dr=[];for(let i=0;i<19;i++){const x=-1.35+i*.15;dr.push(new THREE.CylinderGeometry(.012,.012,1.62,6).translate(x,.03,0))}for(let i=0;i<10;i++){const y=-.72+i*.165;dr.push(new THREE.CylinderGeometry(.012,.012,2.85,6).rotateZ(Math.PI/2).translate(0,y,0))}
+ parts.push(part('Drátěná síť',G(M3(merge(dr),MT.dark())),[0,0,.6],[.6,.3,.02]));
+ const h=new THREE.Group();[-1.1,1.1].forEach(x=>{h.add(at(cyl(.035,.035,.3,12,MT.steel()),x,1.05,0));h.add(at(cyl(.09,.09,.06,20,MT.rubber()),x,1.22,0))});parts.push(part('Horní opěry (strop)',h,[0,.5,0],[1.1,1.25,0]));
+ const d=new THREE.Group();[-1.2,1.2].forEach(x=>{d.add(at(box(.3,.08,.22,MT.dark()),x,-.86,0));d.add(at(hexBolt(.2,.04,MT.steel()),x,-.76,0))});parts.push(part('Spodní úchyty (oka v kufru)',d,[0,-.5,0],[1.2,-.9,.12]));return parts}
+/* osvětlení SPZ: pouzdro s pružnými sponami, LED čip, čočka, konektor */
+function bPlateLight(){const parts=[];
+ const p=new THREE.Group();p.add(M3(new THREE.ExtrudeGeometry(rrect(1.7,.62,.2),{depth:.4,bevelEnabled:true,bevelSize:.03,bevelThickness:.03,bevelSegments:3}),MT.plastic()));
+ [-1,1].forEach(k=>{const s=M3(ex([[0,0],[.28,.1],[.3,.16],[.05,.12]],.3,.008),MT.ss());s.position.set(k*.86,-.1,.05);if(k<0)s.scale.x=-1;p.add(s)});
+ parts.push(part('Pouzdro se sponami',p,[0,0,0],[.6,.33,.2]));
+ const led=new THREE.Group();led.add(at(box(1.2,.3,.03,new THREE.MeshStandardMaterial({color:0x1f5c36,roughness:.7})),0,0,.47));[-.4,0,.4].forEach(x=>led.add(at(box(.1,.1,.04,MT.led()),x,0,.5)));
+ parts.push(part('LED modul',led,[0,0,.5],[0,.17,.5]));
+ const c=M3(new THREE.ExtrudeGeometry(rrect(1.5,.46,.16),{depth:.08,bevelEnabled:true,bevelSize:.02,bevelThickness:.02,bevelSegments:2}),MT.lens());c.position.z=.56;parts.push(part('Čočka',G(c),[0,0,1.1],[.55,.25,.62]));
+ const tes=M3(new THREE.ExtrudeGeometry((()=>{const s=rrect(1.62,.56,.18);s.holes.push(rrect(1.46,.4,.12));return s})(),{depth:.03,bevelEnabled:false}),MT.rubber());tes.position.z=.5;parts.push(part('Těsnění',G(tes),[0,-.7,.8],[.7,-.28,.52]));
+ const k=new THREE.Group();k.add(at(box(.36,.26,.3,MT.dark()),0,0,-.2));k.add(tube([[0,0,-.35],[.1,.1,-.8],[.5,.2,-1.1]],.03,MT.rubber()));parts.push(part('Konektor',k,[0,0,-.6],[.18,.14,-.25]));return parts}
+/* tyčka stabilizátoru: tyč, dva kulové čepy s manžetou, matice */
+function bStabLink(){const parts=[];
+ const tyc=new THREE.Group();tyc.add(cyl(.07,.07,2.2,20,MT.dark()));[-1,1].forEach(k=>{const o=M3(new THREE.SphereGeometry(.2,24,16),MT.dark());o.position.y=k*1.1;o.scale.set(1,.8,1);tyc.add(o)});
+ parts.push(part('Tyčka',tyc,[0,0,0],[.07,0,0]));
+ const cep=k=>{const g=new THREE.Group();g.add(M3(new THREE.SphereGeometry(.12,20,14),MT.ss()));g.add(at(M3(zAxis(new THREE.CylinderGeometry(.065,.065,.55,16)),MT.steel()),0,0,.35));g.add(at(M3(zAxis(new THREE.CylinderGeometry(.1,.14,.16,20)),MT.rubber()),0,0,.15));g.position.y=k*1.1;return g};
+ parts.push(part('Kulové čepy s manžetou',G(cep(1),cep(-1)),[0,0,.55],[0,1.1,.4]));
+ const mat=k=>{const g=new THREE.Group();g.add(M3(zAxis(new THREE.CylinderGeometry(.13,.13,.1,6)),MT.steel()));g.add(at(M3(zAxis(new THREE.CylinderGeometry(.11,.11,.04,20)),new THREE.MeshStandardMaterial({color:0x2a5cc0,roughness:.5})),0,0,.07));g.position.set(0,k*1.1,.5);return g};
+ parts.push(part('Samojistné matice',G(mat(1),mat(-1)),[0,0,1.3],[.13,1.1,.5]));return parts}
+/* zadní stěrač Combi: raménko s krytkou, stírací lišta, matice */
+function bRearWiper(){const parts=[];
+ const r=new THREE.Group();r.add(at(M3(ex([[-.16,-.12],[.3,-.1],[1.9,-.035],[1.9,.035],[.3,.1],[-.16,.12]],.07,.02),MT.plastic()),0,0,0));r.add(at(cyl(.2,.22,.16,28,MT.plastic()),0,0,.06,Math.PI/2));
+ parts.push(part('Raménko',r,[0,0,0],[.9,.1,.07]));
+ const l=new THREE.Group();l.add(at(box(2.1,.05,.06,MT.dark()),0,0,0));l.add(at(M3(ex([[-1.05,0],[1.05,0],[1.05,-.11],[-1.05,-.11]],.012,0),MT.rubber()),0,-.02,-.006));l.add(at(box(.24,.1,.1,MT.plastic()),0,.04,.02));l.position.set(1.8,-.02,.09);l.rotation.z=-.1;
+ parts.push(part('Stírací lišta (cca 360 mm)',l,[0,-.7,.2],[1.8,-.02,.15]));
+ const k=at(cyl(.15,.17,.1,24,MT.plastic()),0,0,.2,Math.PI/2);parts.push(part('Krytka matice',G(k),[0,0,.7],[0,.15,.25]));
+ const m=at(cyl(.09,.09,.08,6,MT.steel()),0,0,.12,Math.PI/2);parts.push(part('Matice',G(m),[0,0,.35],[.09,0,.14]));
+ const t=new THREE.Group();t.add(at(cyl(.035,.035,.14,10,MT.rubber()),.5,.14,.05));t.add(tube([[.5,.14,.05],[.3,.2,-.1],[0,.2,-.4]],.02,MT.rubber()));parts.push(part('Tryska ostřikovače',t,[0,.5,0],[.5,.22,.05]));return parts}
+/* žhavicí svíčka se snímačem tlaku: delší tělo s elektronikou a konektorem */
+function bGlowSensor(){const parts=[];
+ const s=new THREE.Group();s.add(at(cyl(.2,.2,.5,24,MT.dark()),0,1.15,0));s.add(at(cyl(.15,.15,.2,6,MT.steel()),0,.8,0));s.add(at(cyl(.11,.11,.9,20,MT.steel()),0,.25,0));
+ for(let i=0;i<6;i++){const z=M3(new THREE.TorusGeometry(.11,.012,6,20),MT.steel());z.rotation.x=Math.PI/2;z.position.y=.5-i*.07;s.add(z)}
+ s.add(at(cyl(.07,.07,.8,16,MT.ss()),0,-.6,0));s.add(at(cyl(.055,.03,.35,16,MX.orange()),0,-1.17,0));
+ parts.push(part('Žhavicí svíčka se snímačem',s,[0,0,0],[.2,1.1,0]));
+ const k=new THREE.Group();k.add(at(M3(new THREE.ExtrudeGeometry(rrect(.44,.34,.06),{depth:.4,bevelEnabled:false}),MT.plastic()),0,1.75,-.2,Math.PI/2));k.add(tube([[0,1.85,0],[.1,2.2,0],[.6,2.4,.1],[1.2,2.3,.2]],.035,MT.rubber()));
+ parts.push(part('Konektor (napájení + signál tlaku)',k,[0,.6,0],[.22,1.8,0]));
+ const m=M3(new THREE.TorusGeometry(.13,.03,8,24),MT.copper());m.rotation.x=Math.PI/2;m.position.y=.68;parts.push(part('Těsnicí sedlo',G(m),[.8,0,0],[.13,.68,0]));return parts}
+Object.assign(B3,{pads:bPads,pins:bPins,caliper:bCaliper,dpfsensor:bDpfSensor,waterpump:bWaterPump,condenser:bCondenser,cargoguard:bCargoGuard,platelight:bPlateLight,stablink:bStabLink,rearwiper:bRearWiper,glowsensor:bGlowSensor});
+Object.assign(DRUH,{pdes:'pads',cepy:'pins',trmeny:'caliper',dpfsen:'dpfsensor',pumpa:'waterpump',kondenzator:'condenser',mrizkufr:'cargoguard',spz:'platelight',stab:'stablink',sterz:'rearwiper',zhaveniS:'glowsensor'});
+
+/* ===== druhá várka: zpřesněné modely podle Octavie III RS (MQB, 2.0 TDI) ===== */
+const lathe=(pts,mat,seg)=>M3(new THREE.LatheGeometry(pts.map(([r,y])=>new THREE.Vector2(r,y)),seg||40),mat);
+const latheZ=(pts,mat,seg)=>M3(zAxis(new THREE.LatheGeometry(pts.map(([r,y])=>new THREE.Vector2(r,y)),seg||40)),mat);
+const cz=(r1,r2,h,seg,mat)=>M3(zAxis(new THREE.CylinderGeometry(r1,r2,h,seg||32)),mat);
+const dvoj=m=>{m.side=THREE.DoubleSide;return m};
+class Spirala extends THREE.Curve{constructor(r0,r1,h,t){super();this.r0=r0;this.r1=r1;this.h=h;this.t=t}
+ getPoint(u,o=new THREE.Vector3()){const a=u*Math.PI*2*this.t,r=this.r0+(this.r1-this.r0)*u,y=this.h*(u-.55*Math.sin(2*Math.PI*u)/(2*Math.PI))-this.h/2;return o.set(Math.cos(a)*r,y,Math.sin(a)*r)}}
+/* přední vzpěra McPherson: plášť se dole zasouvá do těhlice (svěrný spoj), miska pružiny, držák tyčky stabilizátoru */
+function bStrutMQB(){const parts=[];
+ const t=new THREE.Group();t.add(at(cyl(.2,.2,1.75,32,MT.dark()),0,-.75,0));t.add(at(cyl(.212,.212,.45,32,MT.iron()),0,-1.4,0));t.add(at(cyl(.15,.2,.08,32,MT.dark()),0,.16,0));
+ const miska=new THREE.Group();miska.add(lathe([[.2,-.1],[.3,-.08],[.5,.0],[.62,.02],[.66,.1],[.63,.1],[.6,.05],[.5,.03],[.2,.03]],dvoj(MT.dark()),48));at(miska,.05,-.3,0,0,0,-.09);t.add(miska);
+ t.add(at(box(.16,.36,.07,MT.dark()),.27,-.78,0));t.add(at(M3(new THREE.TorusGeometry(.065,.028,8,20),MT.steel()),.3,-.78,.04));
+ t.add(at(box(.05,.14,.24,MT.dark()),-.23,-1.0,0));
+ t.add(at(cyl(.055,.055,1.3,16,MT.ss()),0,.82,0));t.add(at(cyl(.04,.04,.2,12,MT.steel()),0,1.56,0));
+ parts.push(part('Tlumič (plášť a pístnice)',t,[0,0,0],[.2,-1.2,0]));
+ const pr=M3(new THREE.TubeGeometry(new Spirala(.5,.42,1.5,5.2),420,.06,10),new THREE.MeshStandardMaterial({color:0x2c2e33,metalness:.6,roughness:.45}));pr.position.set(.03,.5,0);
+ parts.push(part('Pružina',G(pr),[1.35,0,0],[.5,.3,0]));
+ const mech=[];for(let i=0;i<=14;i++)mech.push([i%2?.2:.26,.2+i*.05]);
+ const dor=new THREE.Group();dor.add(lathe(mech,dvoj(MT.rubber()),32));const pu=new THREE.MeshStandardMaterial({color:0xd8b86a,metalness:0,roughness:.9});[0,1,2].forEach(i=>dor.add(at(cyl(.11+i*.012,.15+i*.012,.11,24,pu),0,1.2-i*.11,0)));
+ parts.push(part('Prachovka a doraz',dor,[-1.1,.15,0],[-.2,.6,0]));
+ const loz=new THREE.Group();loz.add(M3(zAxis(ring(.46,.3,[],.08,48)).rotateX(Math.PI),MT.plastic()));loz.add(at(M3(new THREE.TorusGeometry(.38,.03,8,40),MT.steel()),0,.0,0,Math.PI/2));loz.position.y=1.32;
+ parts.push(part('Axiální ložisko',loz,[0,.5,0],[.46,1.3,0]));
+ const ul=new THREE.Group();ul.add(lathe([[.1,0],[.5,0],[.52,.05],[.44,.1],[.3,.28],[.12,.3],[.1,.3]],MT.rubber(),48));ul.add(at(cyl(.56,.56,.035,48,MT.steel()),0,.1,0));ul.add(at(cyl(.11,.11,.34,24,MT.steel()),0,.16,0));
+ for(let i=0;i<3;i++){const a=i/3*Math.PI*2+.5;ul.add(at(cyl(.05,.05,.07,6,MT.steel()),Math.cos(a)*.46,.15,Math.sin(a)*.46))}ul.position.y=1.45;
+ parts.push(part('Horní uložení',ul,[0,1.05,0],[.56,1.55,0]));
+ const mat=G(at(cyl(.09,.09,.09,6,MT.steel()),0,1.83,0),at(cyl(.11,.11,.025,20,MT.steel()),0,1.78,0));
+ parts.push(part('Matice pístnice',mat,[0,1.6,0],[.09,1.83,0]));return parts}
+/* přední spodní rameno MQB: lisovaný plech, vpředu vodorovné pouzdro, vzadu velké svislé, kulový čep na třech šroubech */
+function bArmMQB(){const parts=[];const s=new THREE.Shape();
+ s.moveTo(1.58,.3);s.quadraticCurveTo(.3,.56,-.95,.56);s.quadraticCurveTo(-1.22,.5,-1.2,.15);s.quadraticCurveTo(-1.12,-.5,-1.3,-.95);s.quadraticCurveTo(-1.38,-1.55,-.85,-1.55);s.quadraticCurveTo(-.42,-1.52,-.4,-1.1);s.quadraticCurveTo(-.3,-.4,.5,-.22);s.quadraticCurveTo(1.2,-.18,1.58,-.3);s.closePath();
+ const obrys=s.getPoints(14);
+ s.holes.push(circlePath(-.85,-1.1,.3,true));const el=new THREE.Path();el.absellipse(-.62,-.05,.3,.2,0,Math.PI*2,true,.5);s.holes.push(el);
+ const sr=[[1.16,.13],[1.16,-.13],[1.42,0]];sr.forEach(([x,y])=>s.holes.push(circlePath(x,y,.045,true)));
+ const lak=()=>new THREE.MeshStandardMaterial({color:0x26282c,metalness:.55,roughness:.5});
+ const ram=new THREE.Group();ram.add(M3(new THREE.ExtrudeGeometry(s,{depth:.07,bevelEnabled:true,bevelSize:.02,bevelThickness:.02,bevelSegments:2,curveSegments:14}),lak()));
+ ram.add(at(tube(obrys.map(p=>[p.x*.985,p.y*.985,0]),.045,lak(),true),0,0,-.03));
+ ram.add(at(M3(ring(.36,.3,[],.3,48),lak()),-.85,-1.1,-.12));
+ ram.add(at(cyl(.21,.21,.44,32,lak()),-1.13,.36,.03));
+ parts.push(part('Rameno (lisovaný plech)',ram,[0,0,0],[.3,.3,.09]));
+ const pp=new THREE.Group();pp.add(cyl(.165,.165,.5,28,MT.rubber()));pp.add(cyl(.085,.085,.6,20,MT.steel()));pp.position.set(-1.13,.36,.03);
+ parts.push(part('Přední silentblok',pp,[-.75,.45,0],[-1.13,.66,.03]));
+ const zp=new THREE.Group();zp.add(cz(.3,.3,.34,40,MT.alu()));zp.add(cz(.25,.25,.38,40,MT.rubber()));zp.add(cz(.1,.1,.46,24,MT.steel()));[0,1,2,3].forEach(i=>{const a=i*Math.PI/2+.8;zp.add(at(cz(.045,.045,.4,12,new THREE.MeshStandardMaterial({color:0x050506,roughness:1})),Math.cos(a)*.17,Math.sin(a)*.17,0))});zp.position.set(-.85,-1.1,.03);
+ parts.push(part('Zadní silentblok',zp,[-.35,-.35,.95],[-.6,-1.1,.2]));
+ const kc=new THREE.Group();kc.add(at(M3(exS([[1.02,.24],[1.3,.2],[1.56,.0],[1.3,-.2],[1.02,-.24]],.06,sr.map(([x,y])=>{const o=[];for(let i=0;i<10;i++){const a=-i/10*Math.PI*2;o.push([x+Math.cos(a)*.045,y+Math.sin(a)*.045])}return o}),.012),MT.steel()),0,0,-.11));
+ kc.add(at(cz(.17,.14,.2,28,MT.steel()),1.74,0,-.04));kc.add(at(box(.3,.26,.06,MT.steel()),1.6,0,-.08));
+ kc.add(at(latheZ([[.15,0],[.17,.05],[.12,.12],[.07,.16]],MT.rubber(),28),1.74,0,.06));
+ kc.add(at(cz(.045,.06,.2,16,MT.ss()),1.74,0,.3));kc.add(at(cz(.04,.04,.14,12,MT.steel()),1.74,0,.46));
+ parts.push(part('Kulový čep',kc,[.55,0,.6],[1.74,.1,.4]));
+ const sg=new THREE.Group();sr.forEach(([x,y])=>{sg.add(at(cz(.075,.075,.06,6,MT.steel()),x,y,.13));sg.add(at(cz(.04,.04,.3,12,MT.steel()),x,y,0))});
+ parts.push(part('Šrouby čepu (3×)',sg,[.2,.2,1.35],[1.16,.2,.16]));return parts}
+/* alternátor: dvě hliníková víka s oky, svazek statoru, volnoběžná řemenice, zadní kryt s regulátorem */
+function okna(g,n,r,z,sklon,mat){for(let i=0;i<n;i++){const a=i/n*Math.PI*2,b=box(.2,.085,.05,mat);b.position.set(Math.cos(a)*r,Math.sin(a)*r,z);b.rotation.set(0,0,a);b.rotateY(sklon);g.add(b)}}
+function oko(x,y,z,len,mat){const g=new THREE.Group(),d=Math.hypot(x,y),L=d-.6,rc=.5+L/2;g.add(at(M3(ring(.15,.065,[],len,24),mat),x,y,0));g.add(at(box(L,.26,len,mat),x/d*rc,y/d*rc,len/2,0,0,Math.atan2(y,x)));g.position.z=z-len;return g}
+function bAlternatorMQB(){const parts=[];const tma=new THREE.MeshStandardMaterial({color:0x08080a,roughness:1});
+ const pv=new THREE.Group();pv.add(latheZ([[.2,.3],[.3,.3],[.56,.14],[.64,.04],[.64,-.18],[.6,-.18]],dvoj(MT.alu()),56));okna(pv,10,.47,.215,-.55,tma);pv.add(oko(0,.82,.06,.24,MT.alu()));pv.add(oko(.25,-.8,.06,.24,MT.alu()));pv.position.z=.33;
+ parts.push(part('Přední víko s oky',pv,[0,0,.55],[.45,.45,.55]));
+ const st=new THREE.Group();st.add(cz(.615,.615,.3,56,MT.iron()));for(let i=0;i<7;i++)st.add(at(M3(new THREE.TorusGeometry(.617,.006,4,56),MT.dark()),0,0,-.13+i*.043));st.add(cz(.5,.5,.34,40,MT.copper()));
+ for(let i=0;i<4;i++){const a=i/4*Math.PI*2+.8;st.add(at(cz(.028,.028,.95,10,MT.steel()),Math.cos(a)*.665,Math.sin(a)*.665,-.02));st.add(at(cz(.05,.05,.04,6,MT.steel()),Math.cos(a)*.665,Math.sin(a)*.665,.46))}
+ parts.push(part('Stator (svazek plechů)',st,[0,0,0],[0,.62,0]));
+ const zv=new THREE.Group();zv.add(latheZ([[.6,.18],[.64,.18],[.64,-.1],[.58,-.22],[.3,-.26],[.2,-.26]],dvoj(MT.alu()),56));okna(zv,10,.6,-.17,.5,tma);zv.add(oko(.25,-.8,.2,.26,MT.alu()));zv.position.z=-.33;
+ parts.push(part('Zadní víko',zv,[0,0,-.5],[.5,.4,-.4]));
+ const rm=new THREE.Group();rm.add(cz(.25,.25,.36,36,MT.dark()));for(let i=0;i<7;i++)rm.add(at(M3(new THREE.TorusGeometry(.262,.018,6,36),MT.dark()),0,0,-.15+i*.05));rm.add(at(cz(.17,.19,.05,28,MT.plastic()),0,0,.2));rm.add(at(cz(.07,.07,.3,16,MT.steel()),0,0,-.3));rm.position.z=.86;
+ parts.push(part('Volnoběžná řemenice (6 drážek)',rm,[0,0,1.25],[0,.27,.86]));
+ const kr=new THREE.Group();kr.add(latheZ([[0,-.2],[.42,-.2],[.56,-.14],[.58,.0],[.56,.0]],dvoj(MT.plastic()),48));kr.add(at(box(.34,.22,.14,MT.plastic()),-.3,-.42,-.08,0,0,.6));kr.position.z=-.62;
+ parts.push(part('Kryt s regulátorem a usměrňovačem',kr,[0,0,-1.15],[0,.5,-.7]));
+ const sv=new THREE.Group();sv.add(at(cz(.035,.035,.24,12,MT.copper()),.34,.3,-.9));sv.add(at(cz(.07,.07,.05,6,MT.steel()),.34,.3,-.86));sv.add(at(box(.24,.16,.2,new THREE.MeshStandardMaterial({color:0x33363b,roughness:.6})),-.36,.26,-.9));
+ parts.push(part('Svorka B+ a konektor',sv,[.3,.5,-1.5],[.34,.36,-.98]));return parts}
+/* startér s planetovou převodovkou: motor, převod, čelo s přírubou, pastorek, solenoid nahoře */
+function bStarterMQB(){const parts=[];
+ const mo=new THREE.Group();mo.add(cz(.4,.4,.95,40,MT.dark()));mo.add(at(cz(.36,.41,.12,40,MT.alu()),0,0,-.53));mo.add(at(cz(.12,.12,.06,20,MT.alu()),0,0,-.61));
+ [-1,1].forEach(k=>{mo.add(at(cz(.022,.022,1.2,8,MT.steel()),k*.3,-.3,-.02));mo.add(at(cz(.04,.04,.04,6,MT.steel()),k*.3,-.3,-.61))});mo.position.z=-.55;
+ parts.push(part('Elektromotor',mo,[0,0,-.7],[.4,0,-.6]));
+ const pr=new THREE.Group();pr.add(cz(.42,.42,.2,40,MT.iron()));pr.add(at(M3(gear(.2,12,.1,0),MT.steel()),0,0,.1));pr.position.z=.05;
+ parts.push(part('Planetová převodovka',pr,[0,0,-.1],[0,-.42,.05]));
+ const ce=new THREE.Group();const R=.47;const pf=[];for(let i=0;i<=24;i++){const a=-.9+i/24*(Math.PI+1.8);pf.push([Math.cos(a)*R,Math.sin(a)*R])}
+ const pl=[[-.95,-.25],[-.7,-.52],[.0,-.6],[.7,-.52],[.95,-.25],[.9,.1],[.45,.5],[.3,1.0],[-.3,1.0],[-.45,.5],[-.9,.1]];const kr=(x,y,r)=>{const o=[];for(let i=0;i<14;i++){const a=-i/14*Math.PI*2;o.push([x+Math.cos(a)*r,y+Math.sin(a)*r])}return o};
+ ce.add(at(M3(exS(pl,.1,[kr(-.76,-.18,.075),kr(.76,-.18,.075),kr(0,0,.3),kr(0,.62,.2)],.02),MT.alu()),0,0,.2));
+ ce.add(at(M3(zAxis(new THREE.CylinderGeometry(.4,.44,.55,40,1,true,.9,Math.PI*2-1.8)),dvoj(MT.alu())),0,0,.6));ce.add(at(cz(.2,.3,.16,28,MT.alu()),0,0,.95));ce.add(at(cz(.14,.14,.1,24,MT.alu()),0,0,1.07));
+ parts.push(part('Čelo s přírubou',ce,[0,0,.45],[.76,-.1,.32]));
+ const pa=new THREE.Group();pa.add(at(M3(gear(.17,10,.22,0),MT.steel()),0,0,.62));pa.add(at(cz(.22,.22,.2,28,MT.iron()),0,0,.48));pa.add(at(cz(.06,.06,.75,14,MT.ss()),0,0,.7));
+ parts.push(part('Pastorek s volnoběžkou',pa,[0,-.95,.45],[.17,-.1,.75]));
+ const so=new THREE.Group();so.add(cz(.23,.23,.72,32,new THREE.MeshStandardMaterial({color:0xb9b28f,metalness:.8,roughness:.4})));so.add(at(cz(.21,.23,.12,32,MT.plastic()),0,0,-.42));so.add(at(cz(.25,.25,.05,32,MT.alu()),0,0,.38));so.position.set(0,.64,-.15);
+ parts.push(part('Solenoid (spínač)',so,[0,.75,-.3],[.23,.7,-.15]));
+ const sv=new THREE.Group();[-.1,.1].forEach(x=>{sv.add(at(cz(.035,.035,.18,12,MT.copper()),x,.66,-.7));sv.add(at(cz(.06,.06,.04,6,MT.copper()),x,.66,-.68))});sv.add(at(box(.05,.1,.14,MT.brass?MX.brass():MT.copper()),0,.84,-.66));
+ sv.add(tube([[.1,.66,-.76],[.14,.5,-.86],[.2,.3,-.9],[.3,.12,-.86]],.03,MT.copper()));
+ parts.push(part('Svorky 30 a 50',sv,[.2,1.1,-.9],[0,.86,-.72]));return parts}
+/* kompresor klimatizace: hlavy a blok stažené šrouby, tři oka, řemenice s unášečem, regulační ventil, příruba potrubí */
+function bCompressorMQB(){const parts=[];
+ const te=new THREE.Group();te.add(cz(.52,.52,.8,48,MT.alu()));te.add(at(cz(.57,.57,.22,48,MT.alu()),0,0,.5));te.add(at(latheZ([[0,-.3],[.44,-.3],[.57,-.2],[.57,.0],[.52,.0]],dvoj(MT.alu()),48),0,0,-.4));
+ for(let i=0;i<6;i++){const a=i/6*Math.PI*2+.26;te.add(at(cz(.03,.03,1.3,8,MT.steel()),Math.cos(a)*.49,Math.sin(a)*.49,-.02));te.add(at(cz(.055,.055,.05,6,MT.steel()),Math.cos(a)*.49,Math.sin(a)*.49,.63))}
+ [[-.62,.42],[.62,.42],[-.25,-.72]].forEach(([x,y])=>{te.add(oko(x,y,.61,.22,MT.alu()));te.add(oko(x,y,-.38,.22,MT.alu()))});
+ te.add(at(box(.5,.14,.42,MT.alu()),0,.56,-.4));
+ parts.push(part('Těleso kompresoru',te,[0,0,0],[.5,-.2,0]));
+ const re=new THREE.Group();re.add(M3(ring(.6,.4,[],.3,56).translate(0,0,-.15),MT.dark()));for(let i=0;i<7;i++)re.add(at(M3(new THREE.TorusGeometry(.607,.018,6,56),MT.dark()),0,0,-.13+i*.043));re.add(at(cz(.4,.4,.06,40,MT.iron()),0,0,.05));re.position.z=.83;
+ parts.push(part('Řemenice (6 drážek)',re,[0,0,.75],[0,.62,.83]));
+ const un=new THREE.Group();un.add(cz(.36,.36,.04,40,MT.steel()));for(let i=0;i<3;i++){const a=i/3*Math.PI*2;un.add(at(cz(.07,.07,.08,16,MT.rubber()),Math.cos(a)*.24,Math.sin(a)*.24,0))}un.add(at(cz(.09,.09,.1,6,MT.steel()),0,0,.05));un.position.z=1.02;
+ parts.push(part('Unášeč s ochranou proti přetížení',un,[0,0,1.45],[.3,.2,1.04]));
+ const ve=new THREE.Group();ve.add(at(cz(.11,.11,.3,20,MT.steel()),.3,-.3,-.82));ve.add(at(box(.2,.16,.2,MT.plastic()),.3,-.3,-1.04));
+ parts.push(part('Regulační ventil',ve,[.4,-.4,-.75],[.3,-.2,-1.0]));
+ const pp=new THREE.Group();pp.add(at(box(.56,.1,.3,MT.alu()),0,.68,-.4));pp.add(at(cyl(.11,.11,.16,20,MT.alu()),-.14,.8,-.4));pp.add(at(cyl(.075,.075,.16,20,MT.alu()),.16,.8,-.4));pp.add(at(cyl(.035,.035,.1,6,MT.steel()),.02,.76,-.28));
+ [[-.14,.12,0xe0b23a],[.16,.085,0xc23a3a]].forEach(([x,r,c])=>pp.add(at(cyl(r,r,.05,20,new THREE.MeshStandardMaterial({color:c,roughness:.6})),x,.9,-.4)));
+ parts.push(part('Příruba sání a výtlaku',pp,[0,.75,0],[0,.9,-.4]));return parts}
+/* autobaterie AGM v rozměru 278 × 175 × 190 mm: víko se zapuštěnými póly na jedné straně, patky pro upnutí, madla */
+function bBatteryAGM(){const parts=[];const W=2.78,H=1.9,D=1.75;
+ const[c,x]=cvs(1024,512);x.fillStyle='#17191c';x.fillRect(0,0,1024,512);x.fillStyle='#d9dde2';x.fillRect(60,90,904,300);x.fillStyle='#111';x.textAlign='left';x.font='800 150px Arial,Helvetica,sans-serif';x.fillText('AGM',100,250);x.font='700 64px Arial,Helvetica,sans-serif';x.fillText('68 Ah · 380 A',480,180);x.font='600 46px Arial,Helvetica,sans-serif';x.fillText('12 V · Start-Stop',480,250);x.fillStyle='#ff5500';x.fillRect(100,300,824,22);
+ const tx=new THREE.CanvasTexture(c);tx.colorSpace=THREE.SRGBColorSpace;const pl=()=>new THREE.MeshStandardMaterial({color:0x17191c,metalness:0,roughness:.55});
+ const b=new THREE.Group();b.add(M3(new THREE.BoxGeometry(W,H-.3,D),[pl(),pl(),pl(),pl(),new THREE.MeshStandardMaterial({map:tx,roughness:.55}),pl()]));
+ b.add(at(box(W+.04,.1,D+.14,pl()),0,-(H-.3)/2+.05,0));
+ const vi=new THREE.Group();vi.add(box(W+.03,.2,D+.03,pl()));vi.add(at(box(W-.9,.12,D-.5,pl()),0,.14,-.2));[-1,1].forEach(k=>vi.add(at(box(.5,.04,.3,new THREE.MeshStandardMaterial({color:0x08080a,roughness:1})),k*(W/2-.36),.101,D/2-.3)));
+ [-1,1].forEach(k=>vi.add(at(tube([[-.45,0,0],[-.45,.04,.1],[.45,.04,.1],[.45,0,0]],.03,MT.plastic()),k*.0,.22,k*(D/2-.42)-.2+(k>0?.0:.0))));vi.position.y=(H-.3)/2+.1;b.add(vi);
+ b.add(at(cz(.035,.035,.06,12,MT.plastic()),-W/2-.02,(H-.3)/2+.08,-.2,0,Math.PI/2));
+ parts.push(part('Akumulátor AGM 68 Ah',b,[0,0,0],[.9,.2,D/2]));
+ const olovo=()=>new THREE.MeshStandardMaterial({color:0x8d9095,metalness:.65,roughness:.45});const po=new THREE.Group();[[-1,.085,.095],[1,.095,.105]].forEach(([k,r1,r2])=>po.add(at(cyl(r1,r2,.2,20,olovo()),k*(W/2-.36),H/2+.13,D/2-.3)));
+ parts.push(part('Póly (plus vpravo, silnější)',po,[0,.55,0],[W/2-.36,H/2+.25,D/2-.3]));
+ const kp=at(box(.44,.22,.3,new THREE.MeshStandardMaterial({color:0xc4121b,roughness:.5})),W/2-.36,H/2+.16,D/2-.3);
+ parts.push(part('Krytka plus pólu',G(kp),[.35,1.1,.3],[W/2-.3,H/2+.28,D/2-.2]));return parts}
+/* přední plastový podběh: skořepina podle oblouku blatníku, lem k hraně blatníku, šrouby a příchytky */
+function bArchMQB(){const parts=[];const NU=64,NV=[[-.5,-.24],[-.46,-.05],[-.3,0],[0,.015],[.34,0],[.42,.0],[.45,.05],[.45,.16]];
+ const pos=[],idx=[];const bod=u=>{const a=(-28+u*236)*Math.PI/180;let R=1;const k=Math.max(0,(u-.78)/.22);R+=.22*k*k;const f=Math.max(0,(.1-u)/.1);R+=.1*f*f;return[a,R]};
+ for(let i=0;i<=NU;i++){const[a,R]=bod(i/NU);NV.forEach(([z,dr])=>{const r=R+dr;pos.push(Math.cos(a)*r,Math.sin(a)*r,z)})}
+ const n=NV.length;for(let i=0;i<NU;i++)for(let j=0;j<n-1;j++){const p=i*n+j;idx.push(p,p+n,p+1,p+1,p+n,p+n+1)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();
+ const pm=()=>new THREE.MeshStandardMaterial({color:0x2c2e32,metalness:0,roughness:.9,side:THREE.DoubleSide});
+ const sk=new THREE.Group();sk.add(M3(g,pm()));
+ [-.2,.15].forEach(z=>{const pts=[];for(let i=4;i<=NU-4;i+=2){const[a,R]=bod(i/NU);pts.push([Math.cos(a)*(R-.012),Math.sin(a)*(R-.012),z])}sk.add(tube(pts,.025,pm()))});
+ const[a0,R0]=bod(0);sk.add(at(box(.5,.03,.9,pm()),Math.cos(a0)*R0+.2,Math.sin(a0)*R0-.05,-.02,0,0,-.5));
+ const[a1,R1]=bod(1);sk.add(at(box(.03,.5,.92,pm()),Math.cos(a1)*R1-.02,Math.sin(a1)*R1-.2,-.02,0,0,.12));
+ parts.push(part('Podběh (plast)',sk,[0,0,0],[0,1.02,0]));
+ const sr=new THREE.Group();[.08,.26,.44,.62,.8,.95].forEach(u=>{const[a,R]=bod(u);const x=Math.cos(a)*(R+.11),y=Math.sin(a)*(R+.11);sr.add(at(cz(.07,.07,.015,20,MT.steel()),x,y,.46));sr.add(at(cz(.04,.04,.04,6,MT.dark()),x,y,.485))});
+ parts.push(part('Šrouby Torx na hraně blatníku',sr,[0,0,.8],[Math.cos(bod(.44)[0])*1.11,Math.sin(bod(.44)[0])*1.11,.5]));
+ const pc=new THREE.Group();[.2,.5,.72].forEach(u=>{const[a,R]=bod(u);const r=R-.24;pc.add(at(cz(.07,.07,.02,20,MT.plastic()),Math.cos(a)*r,Math.sin(a)*r,-.52));pc.add(at(cz(.03,.02,.12,10,MT.plastic()),Math.cos(a)*r,Math.sin(a)*r,-.58))});
+ parts.push(part('Rozpěrné příchytky',pc,[0,0,-.75],[Math.cos(bod(.5)[0])*.76,Math.sin(bod(.5)[0])*.76,-.55]));return parts}
+Object.assign(B3,{strut:bStrutMQB,arm:bArmMQB,alternator:bAlternatorMQB,starter:bStarterMQB,compressor:bCompressorMQB,battery:bBatteryAGM,arch:bArchMQB});
+
+export function stavba(id) { return (B3[DRUH[id]] || bSensor)(); }
