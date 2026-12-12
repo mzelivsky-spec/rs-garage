@@ -89,3 +89,6 @@ AKCE.appka = el => {
   if (d.app && d.app.dock) { const u = await ikonaAppky(); if (u) d.app.dock.setIcon(u).catch(() => { }); return; }
   if (d.install) { try { plochaTlacitko(await d.install.state()); } catch (e) { } }
 })();
+
+/* samostatná appka: poradna potřebuje Clauda, proto tlačítko otevře verzi appky v Claudovi */
+AKCE.poradna = () => { toast('Poradna se otevírá v Claudovi'); window.open('https://claude.ai/artifact/CYAx8W5ghr7w8uYZLT9MaW', '_blank', 'noopener'); };

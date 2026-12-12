@@ -670,6 +670,6 @@ button.por-st::after{content:"";width:6px;height:6px;margin:0 0 3px 8px;display:
 
 .uvod-app{width:100%;min-height:48px;margin-top:10px;font-size:15px;letter-spacing:.06em}
 
-/* samostatná appka mimo Clauda: poradna a instalace z Clauda tu nejsou, VIN se ukáže, až ho majitel zadá */
-.samostatna [data-act="poradna"],.samostatna #uvod-app{display:none!important}
+/* samostatná appka mimo Clauda: poradna se otevírá ve verzi v Claudovi, instalace z Clauda tu není, VIN se ukáže, až ho majitel zadá */
+.samostatna #uvod-app{display:none!important}
 .uvod-vin:has(#uvod-vin:empty){visibility:hidden}
