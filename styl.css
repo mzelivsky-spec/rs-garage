@@ -670,6 +670,14 @@ button.por-st::after{content:"";width:6px;height:6px;margin:0 0 3px 8px;display:
 
 .uvod-app{width:100%;min-height:48px;margin-top:10px;font-size:15px;letter-spacing:.06em}
 
+/* celá obrazovka: tlačítko nahoře vedle 3D modelu; je vidět jen tam, kde to prohlížeč dovolí */
+.g-fs{display:grid;place-items:center;flex:none;width:44px;height:44px;margin-left:auto;border-radius:10px}
+.g-fs:active{background:rgba(52,56,66,.6)}
+.g-fs .i{width:19px;height:19px;color:var(--ink)}
+.g-fs .fs-b,.g-fs[aria-pressed=true] .fs-a{display:none}
+.g-fs[aria-pressed=true] .fs-b{display:inline}
+.g-fs[aria-pressed=true] .i{color:var(--acc)}
+
 /* samostatná appka mimo Clauda: poradna se otevírá ve verzi v Claudovi, instalace z Clauda tu není, VIN se ukáže, až ho majitel zadá */
 .samostatna #uvod-app{display:none!important}
 .uvod-vin:has(#uvod-vin:empty){visibility:hidden}

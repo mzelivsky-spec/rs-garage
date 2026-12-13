@@ -90,5 +90,25 @@ AKCE.appka = el => {
   if (d.install) { try { plochaTlacitko(await d.install.state()); } catch (e) { } }
 })();
 
+/* ---------- celá obrazovka ----------
+   Tlačítko nahoře schová lišty prohlížeče. Na telefonu se to stane samo při prvním ťuknutí po otevření
+   (prohlížeč to bez dotyku nedovolí); kdo si celou obrazovku tlačítkem vypne, tomu se už sama nezapíná.
+   V nainstalované appce a tam, kde to prohlížeč nepovolí, se tlačítko neukazuje. */
+const fsUz = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
+const fsJde = () => !!(document.fullscreenEnabled && document.documentElement.requestFullscreen) && !fsUz();
+function fsZap() { try { const p = document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
+function kresliFs() {
+  const on = !!document.fullscreenElement;
+  $$('.g-fs').forEach(b => { b.hidden = !(fsJde() || on); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Zmenšit z celé obrazovky' : 'Celá obrazovka'); });
+}
+AKCE.cela = () => { if (document.fullscreenElement) { LS.set('fs.ne', true); document.exitFullscreen(); } else { LS.set('fs.ne', false); fsZap(); } };
+document.addEventListener('fullscreenchange', kresliFs);
+document.addEventListener('pointerup', function prvni(e) {
+  document.removeEventListener('pointerup', prvni, true);
+  if (e.target.closest && e.target.closest('.g-fs')) return;
+  if (fsJde() && !document.fullscreenElement && !LS.get('fs.ne', false) && matchMedia('(pointer: coarse)').matches) fsZap();
+}, true);
+kresliFs();
+
 /* samostatná appka: poradna potřebuje Clauda, proto tlačítko otevře verzi appky v Claudovi */
 AKCE.poradna = () => { toast('Poradna se otevírá v Claudovi'); window.open('https://claude.ai/artifact/CYAx8W5ghr7w8uYZLT9MaW', '_blank', 'noopener'); };
