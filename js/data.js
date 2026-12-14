@@ -27,6 +27,7 @@ const VUZ = {
   vin: 'TMBJK7NE9J0225711',
   motor: 'CUNA',
   pr: '1LG, 1KU, 7MM, G1C',
+  ladeni: 'Stage 1',
   fakta: [['Motor', '2.0 TDI'], ['Výkon', '157 kW · 450 N·m', 'chip; sériově 135 kW · 380 N·m'], ['Převodovka', '6st. manuál'], ['Emise', 'Euro 6 plus']],
   prPopis: { '1LG': 'v ETKA patří k červeným předním brzdám 340 mm (615-040); tvoje kotouče 312×25 odpovídají PR 1ZA (ETKA 615-025)', '1ZA': 'přední brzdy 312×25, jednopístkový třmen (ETKA 615-025)', '1KT': 'zadní brzdy 272×10, červené třmeny (ETKA 615-062)', '1KU': 'zadní brzdy 272×10 mm – potvrzeno díly 7/2025', '7MM': 'Euro 6 plus', 'G1C': '' }
 };

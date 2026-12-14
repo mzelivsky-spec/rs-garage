@@ -504,13 +504,17 @@ h2,h3,.sh-h h2{font-family:var(--fd);text-transform:uppercase;letter-spacing:.3p
 
 /* ---------- neon se jménem vozu a údaje na točně ---------- */
 .g-top .g-3d{position:static;height:44px}
-.g-neon{position:absolute;left:50%;top:2px;z-index:3;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;min-height:56px;padding:4px 18px;white-space:nowrap}
-.g-neon::before,.g-neon::after{content:"";position:absolute;top:-8px;width:2px;height:12px;background:#555}
-.g-neon::before{left:22%}.g-neon::after{right:22%}
-.g-neon b{font:700 31px/1 var(--fd);letter-spacing:2px;color:#fff;text-shadow:0 0 6px #fff,0 0 16px var(--acc),0 0 34px var(--acc),0 0 60px rgba(255,138,31,.7)}
-.g-neon small{margin-top:6px;font:700 13px/1 var(--fd);letter-spacing:5px;text-transform:uppercase;color:var(--acc-t);text-shadow:0 0 10px rgba(255,138,31,.9)}
+.g-neon{position:absolute;left:50%;top:0;z-index:3;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:7px;width:max-content;max-width:100%;padding:2px 8px 4px;white-space:nowrap}
+.g-podt{font:600 11px/1 var(--fd);letter-spacing:2.6px;text-transform:uppercase;color:rgba(255,255,255,.55)}
+.g-podt i{display:inline-block;width:4px;height:4px;margin:0 8px 2px;border-radius:50%;background:var(--acc);vertical-align:middle}
+.g-nazev{display:flex;align-items:center;gap:12px}
+.g-neon b{font:800 40px/1 var(--fd);letter-spacing:3px;color:#fff;text-shadow:0 0 4px #fff,0 0 14px rgba(255,170,90,.9),0 0 32px var(--acc),0 0 60px rgba(255,138,31,.55)}
+.g-nazev img{height:38px;width:auto;filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 10px var(--acc)) drop-shadow(0 0 24px rgba(255,138,31,.8))}
+.g-fakta{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;margin-top:1px}
+.g-fakta span{display:inline-flex;align-items:center;gap:4px;height:25px;padding:0 7px;border-radius:7px;background:rgba(14,14,18,.72);border:1px solid rgba(255,255,255,.13);font:600 11px/1 var(--f);color:#e9e9ec;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.g-fakta em{font-style:normal;color:#ff9a3c}
 .g-neon:active b{color:var(--acc-t)}
-@media (prefers-reduced-motion:no-preference){.g-neon b{animation:neon 5s linear infinite}}
+@media (prefers-reduced-motion:no-preference){.g-neon b,.g-nazev img{animation:neon 5s linear infinite}}
 @keyframes neon{0%,91%,94%,97%,100%{opacity:1}92.5%{opacity:.55}95.5%{opacity:.8}}
 .g-pas{margin-top:34px}
 .g-zoom{position:absolute;inset:0;transform-origin:195px 232px}

@@ -36,8 +36,11 @@ function postavGaraz() {
   setTimeout(() => gObr.forEach((im, i) => gNacti(i)), 600);
   $('#g-tecky').innerHTML = G_UHLY.map((n, i) => `<button type="button" data-act="uhel" data-i="${i}" aria-label="${esc(n)}"><i></i></button>`).join('');
   const [rok] = String(VUZ.popis).match(/\d{4}/) || [''];
-  $('#g-rok').textContent = ('Combi ' + (VUZ.fakta[0] ? VUZ.fakta[0][1] : '')).trim();
-  $('#g-model').textContent = 'OCTAVIA vRS';
+  /* záhlaví: Škoda · Combi · rok · facelift, neonová OCTAVIA se znakem RS a štítky s údaji vozu */
+  const fakt = n => (VUZ.fakta.find(f => f[0] === n) || [])[1] || '', vykon = fakt('Výkon'), kw = +(vykon.match(/(\d+)\s*kW/) || [])[1], nm = (vykon.match(/(\d+)\s*N·m/) || [])[1];
+  $('#g-podt').innerHTML = ['Škoda', /Combi/.test(VUZ.model) ? 'Combi' : '', rok, /facelift/i.test(VUZ.popis) ? 'facelift' : ''].filter(Boolean).map(esc).join('<i aria-hidden="true"></i>');
+  $('#g-model').textContent = 'OCTAVIA';
+  $('#g-fakta').innerHTML = [fakt('Motor') ? `${esc(fakt('Motor'))} <em>${esc(VUZ.motor)}</em>` : '', VUZ.ladeni ? `<em>${esc(VUZ.ladeni)}</em>` : '', kw ? `${kw} kW / ${Math.round(kw * 1.35962)} k` : '', nm ? nm + ' N·m' : '', VUZ.spz ? `SPZ <em>${esc(VUZ.spz)}</em>` : ''].filter(Boolean).map(t => `<span>${t}</span>`).join('');
   meritko();
 }
 function natoc(i) {
