@@ -136,7 +136,9 @@ function kresliHledani() {
   const q = $('#q').value.trim(), box = $('#g-vys'), hity = hledej(q);
   $('#q-x').hidden = !q; box.hidden = !hity;
   if (!hity) { box.innerHTML = ''; return; }
-  box.innerHTML = hity.length ? `<ul class="rows">${hity.map(x => radekDilu(x.a, x.proc)).join('')}</ul>` : `<p class="prazdno">Nic takového v katalogu není. Zkus název dílu, číslo (5Q0 615 301), kód chyby (P2452) nebo příznak (píská, klepe).</p>`;
+  const pr = hledaniPrirucka(q);
+  box.innerHTML = (hity.length ? `${pr ? '<h3 class="vys-h">Díly</h3>' : ''}<ul class="rows">${hity.map(x => radekDilu(x.a, x.proc)).join('')}</ul>` : '') + pr
+    || `<p class="prazdno">Nic takového v katalogu ani v příručce není. Zkus název dílu, číslo (5Q0 615 301), kód chyby (P2452), příznak (píská, klepe) nebo součástku (J519).</p>`;
 }
 VSTUP.q = () => kresliHledani();
 AKCE.qSmaz = () => { const q = $('#q'); q.value = ''; kresliHledani(); q.focus(); };

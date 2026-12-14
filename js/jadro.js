@@ -29,10 +29,10 @@ const LS = {
 /* ---------- data appky ----------
    D = dokumenty (vůz, výběr variant, seznam, vlastní ceny, balíčky, fotky), H = historie servisů (id → záznam).
    Stejné dokumenty se ukládají do účtu, takže jsou stejné na mobilu i PC. */
-const ZAKLAD = ['car', 'sel', 'list', 'shop', 'bun', 'fot'];
+const ZAKLAD = ['car', 'sel', 'list', 'shop', 'bun', 'fot', 'zav'];
 const VYCHOZI = {
   car: () => ({ vin: VUZ.vin, pr: VUZ.pr, motor: VUZ.motor, odo: null, odoD: null }),
-  sel: () => ({}), list: () => ({ items: [] }), shop: () => ({}), bun: () => ({}), fot: () => ({ slots: {}, dily: {} })
+  sel: () => ({}), zav: () => ({}), list: () => ({ items: [] }), shop: () => ({}), bun: () => ({}), fot: () => ({ slots: {}, dily: {} })
 };
 function norm(k, v) {
   const o = Object.assign(VYCHOZI[k](), v && typeof v === 'object' && !Array.isArray(v) ? v : {});

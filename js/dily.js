@@ -217,7 +217,9 @@ function panelInfo(a) {
   if (r) R.push(['Naposledy', [r.d ? datum(r.d) : '', r.km != null ? 'při ' + fmt(r.km) + ' km' : ''].filter(Boolean).join(' ')]);
   if (a.dtc.length) R.push(['Kódy chyb', a.dtc.map(c => `<code>${esc(c)}</code>`).join(' ')]);
   if (a.symptoms.length) R.push(['Příznaky', `<ul class="priz">${a.symptoms.map(c => `<li>${esc(c)}</li>`).join('')}</ul>`]);
+  const zz = zavadyDilu(a.id);
   return `${R.length ? `<dl class="info">${R.map(x => `<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl>` : '<p class="note">K tomuhle dílu zatím nejsou další údaje.</p>'}
+  ${zz.length ? `<section class="blok"><h3>Známé závady</h3><ul class="zv-l">${zz.map(z => zavRadek(z)).join('')}</ul></section>` : ''}
   <section class="blok"><h3>Vlastní fotka</h3><p class="note">Hodí se třeba fotka štítku nebo starého dílu s číslem.</p><div class="radek"><button type="button" class="btn" data-act="dilFoto">${ui('foto')}${f ? 'Nahradit fotku' : 'Nahrát fotku'}</button>${f ? `<button type="button" class="btn" data-act="dilFotoPryc">Odebrat</button>` : ''}</div></section>`;
 }
 

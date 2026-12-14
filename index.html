@@ -75,10 +75,32 @@
   <div class="g-karty rada" id="g-karty" role="group" aria-label="Díly v kategorii"></div>
 
   <nav class="lista" aria-label="Hlavní nabídka">
-   <button type="button" class="hl" aria-current="page" data-act="nav" data-nav="vuz"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-garaz"/></svg>GARÁŽ</button>
-   <button type="button" data-act="poradna"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-poradna"/></svg>PORADNA</button>
-   <button type="button" data-act="seznam"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-nakup"/></svg>SEZNAM<b class="sz-n" hidden></b></button>
-   <button type="button" data-act="nav" data-nav="servis"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-denik"/></svg>DENÍK</button>
+   <button type="button" class="hl" aria-current="page" data-act="nav" data-nav="vuz"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-garaz"/></svg><span>GARÁŽ</span></button>
+   <button type="button" data-act="nav" data-nav="manual"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-prirucka"/></svg><span>PŘÍRUČKA</span></button>
+   <button type="button" data-act="poradna"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-poradna"/></svg><span>PORADNA</span></button>
+   <button type="button" data-act="seznam"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-nakup"/></svg><span>SEZNAM</span><b class="sz-n" hidden></b></button>
+   <button type="button" data-act="nav" data-nav="servis"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-denik"/></svg><span>DENÍK</span></button>
+  </nav>
+ </section>
+
+ <section class="view denik manual" id="v-manual" aria-label="Příručka" hidden>
+  <header class="d-top">
+   <a class="znak" href="#vuz" aria-label="RS Garage, zpět do garáže"><img src="assets/garaz/znak.webp" alt="" width="62" height="28"><span><b>PŘÍRUČKA</b><small>// závady, schémata, pojistky</small></span></a>
+   <button type="button" class="g-fs sklo" data-act="cela" aria-label="Celá obrazovka" aria-pressed="false" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path class="fs-a" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="fs-b" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button>
+  </header>
+  <div class="g-hled sklo m-hled">
+   <svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+   <label class="sr" for="mq">Hledat v příručce</label>
+   <input id="mq" type="search" data-in="mq" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Závada, kód chyby, součástka, pojistka…">
+   <button type="button" class="ibtn" id="mq-x" data-act="mqSmaz" aria-label="Smazat hledání" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  </div>
+  <div class="servis m-in" id="m-in"></div>
+  <nav class="lista" aria-label="Hlavní nabídka">
+   <button type="button" data-act="nav" data-nav="vuz"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-garaz"/></svg><span>GARÁŽ</span></button>
+   <button type="button" class="hl" aria-current="page" data-act="nav" data-nav="manual"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-prirucka"/></svg><span>PŘÍRUČKA</span></button>
+   <button type="button" data-act="poradna"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-poradna"/></svg><span>PORADNA</span></button>
+   <button type="button" data-act="seznam"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-nakup"/></svg><span>SEZNAM</span><b class="sz-n" hidden></b></button>
+   <button type="button" data-act="nav" data-nav="servis"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-denik"/></svg><span>DENÍK</span></button>
   </nav>
  </section>
 
@@ -89,10 +111,11 @@
   </header>
   <div class="servis" id="servis-in"></div>
   <nav class="lista" aria-label="Hlavní nabídka">
-   <button type="button" data-act="nav" data-nav="vuz"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-garaz"/></svg>GARÁŽ</button>
-   <button type="button" data-act="poradna"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-poradna"/></svg>PORADNA</button>
-   <button type="button" data-act="seznam"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-nakup"/></svg>SEZNAM<b class="sz-n" hidden></b></button>
-   <button type="button" class="hl" aria-current="page" data-act="nav" data-nav="servis"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-denik"/></svg>DENÍK</button>
+   <button type="button" data-act="nav" data-nav="vuz"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-garaz"/></svg><span>GARÁŽ</span></button>
+   <button type="button" data-act="nav" data-nav="manual"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-prirucka"/></svg><span>PŘÍRUČKA</span></button>
+   <button type="button" data-act="poradna"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-poradna"/></svg><span>PORADNA</span></button>
+   <button type="button" data-act="seznam"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-nakup"/></svg><span>SEZNAM</span><b class="sz-n" hidden></b></button>
+   <button type="button" class="hl" aria-current="page" data-act="nav" data-nav="servis"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-denik"/></svg><span>DENÍK</span></button>
   </nav>
  </section>
  </main>
@@ -125,6 +148,8 @@
 <script src="js/vuz.js"></script>
 <script src="js/dily.js"></script>
 <script src="js/servis.js"></script>
+<script src="js/zavady.js"></script>
+<script src="js/prirucka.js"></script>
 <script src="js/poradna.js"></script>
 <script src="js/app.js"></script>
 </body>

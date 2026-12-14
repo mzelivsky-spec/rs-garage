@@ -2,6 +2,9 @@
    Jedna rodina čárových ikon. Ovládací (UI) na mřížce 24, díly na mřížce 48.
    U dílů je hlavní tvar bílý a jeden detail oranžový (třída .a) – ať je na první pohled vidět, o co jde. */
 const UI = {
+  prirucka: '<path d="M12 6.5C10 5 7 4.6 3.5 5.1v12.8c3.5-.5 6.5-.1 8.5 1.4 2-1.5 5-1.9 8.5-1.4V5.1C17 4.6 14 5 12 6.5z"/><path d="M12 6.5v12.8"/><path class="a" d="m16.6 8.6-1.8 3.1h2.4l-1.8 3.1"/>',
+  blesk: '<path d="M13 3 5.5 13.5H12L11 21l7.5-10.5H12z"/>',
+  roztahnout: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   kotouc: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M18 6l-1.6 1.6M7.6 16.4 6 18"/>',
   nakup: '<path d="M8 4.5H6.5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-12a2 2 0 0 0-2-2H16"/><rect x="8" y="3" width="8" height="3.4" rx="1.2"/><path d="m8 11.2 1.4 1.4 2.4-2.6M14 11.5h2.5M8 16.2l1.4 1.4 2.4-2.6M14 16.5h2.5"/>',
   denik: '<path d="M5 5.5A2.5 2.5 0 0 1 7.5 3H19v15H7.5A2.5 2.5 0 0 0 5 20.5z"/><path d="M5 20.500A2.5 2.5 0 0 0 7.5 23H19v-5"/><path d="M14.8 7.2a2.6 2.6 0 0 0-3.4 3.2l-2.6 2.6a1.1 1.1 0 0 0 1.6 1.6l2.6-2.6a2.6 2.6 0 0 0 3.2-3.4l-1.6 1.6-1.4-.4-.4-1.4z" stroke-width="1.4"/>',

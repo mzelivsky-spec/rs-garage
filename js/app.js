@@ -2,9 +2,9 @@
    Přepínání Garáž / Deník, adresa (#vuz, #servis, #dil-<id>) a spuštění appky. */
 'use strict';
 
-const POHLEDY = ['vuz', 'servis'], skrol = {};
+const POHLEDY = ['vuz', 'manual', 'servis'], skrol = {};
 let pohled = 'vuz';
-const kresli = p => { if (p === 'vuz') kresliGaraz(); else kresliServis(); };
+const kresli = p => { if (p === 'vuz') kresliGaraz(); else if (p === 'manual') kresliPrirucku(); else kresliServis(); };
 function kresliHlavu() {
   const s = soucetSeznamu(); $$('.sz-n').forEach(b => { b.textContent = s.n; b.hidden = !s.n; });
 }
@@ -37,7 +37,7 @@ AKCE.nav = el => jdi(el.dataset.nav);
 {
   const h = location.hash.slice(1), hloubka = h.startsWith('dil-') && ASM[h.slice(4)];
   if (!(U.cat >= 0 && U.cat < CATS.length)) U.cat = 0;
-  $('#i-defs').innerHTML = ['kotouc', 'nakup', 'denik', 'poradna', 'garaz', 'zpet'].map(n => `<symbol id="i-${n}" viewBox="0 0 24 24">${UI[n] || ''}</symbol>`).join('');
+  $('#i-defs').innerHTML = ['kotouc', 'nakup', 'denik', 'poradna', 'garaz', 'zpet', 'prirucka'].map(n => `<symbol id="i-${n}" viewBox="0 0 24 24">${UI[n] || ''}</symbol>`).join('');
   $('#uvod-vin').textContent = D.car.vin || '';
   postavGaraz();
   ukaz(POHLEDY.includes(h) ? h : 'vuz');
