@@ -20,22 +20,19 @@ document.addEventListener('submit', e => {
   else if (FORMULARE[f.dataset.form]) FORMULARE[f.dataset.form](f);
 });
 const FORMULARE = {};
-function intervalMalyHTML(x) {
-  const it = x.it, s = x.s;
-  return `<button type="button" class="ivm ${s.c}" data-act="jdi" data-kam="servis"><span class="ivm-n">${esc(it.n)}</span><span class="ivm-s"><i class="tecka" aria-hidden="true"></i>${esc(s.txt)}</span><span class="bar" aria-hidden="true"><i style="width:${Math.max(3, Math.min(100, (s.u || 0) * 100)).toFixed(0)}%"></i></span></button>`;
-}
 function vinHTML(v) { return `<span class="vin" aria-label="VIN ${esc(v)}">${esc(v).split('').map((ch, i) => `<i class="${i < 3 ? 'w' : i === 9 ? 'y' : i >= 11 ? 's' : ''}">${ch}</i>`).join('')}</span>`; }
 function kresliVuz() {
-  const c = D.car, S = intervalyPodleNutnosti().filter(x => x.s.u != null), top = S.slice(0, 3), sz = soucetSeznamu();
-  const pr = String(c.pr || '').split(/[,\s]+/).filter(Boolean);
+  const c = D.car, S = intervalyPodleNutnosti(), sz = soucetSeznamu(), vyk = vykonHTML();
+  const pr = String(c.pr || '').split(/[,\s]+/).filter(Boolean), fakta = VUZ.fakta.filter(f => !(vyk && f[0] === 'Výkon'));
   const box = $('#vuz-info'); if (!box) return;
   box.innerHTML = `
   ${najezdHTML()}
-  <section class="blok"><div class="blok-h"><h2>Nejbližší servis</h2><button type="button" class="lnk" data-act="jdi" data-kam="servis">Všechny intervaly${ui('dal')}</button></div>
-   ${top.length ? `<div class="ivms">${top.map(intervalMalyHTML).join('')}</div>` : `<p class="prazdno">Zatím není co hlídat. ${c.odo == null ? 'Zadej nájezd a pak' : 'Teď'} v Servisu zapiš poslední výměny – appka ohlídá, co kdy přijde.</p>`}</section>
+  ${vyk}
+  <section class="blok vz-b"><div class="blok-h"><h2>Kondice vozu</h2><button type="button" class="lnk" data-act="jdi" data-kam="servis">Deník${ui('dal')}</button></div>
+   ${S.some(x => x.s.u != null) ? `${kondiceHTML()}<p class="kd-leg" aria-hidden="true"><i></i>kolik zbývá do výměny<i class="na"></i>nezapsáno</p>${pristiHTML(S)}` : `<p class="prazdno">Zatím není co hlídat. ${c.odo == null ? 'Zadej nájezd a pak' : 'Teď'} v Deníku zapiš poslední výměny – appka ohlídá, co kdy přijde.</p>`}</section>
   ${sz.n ? `<button type="button" class="pruh" data-act="seznam">${ui('seznam')}<span><b>Seznam k nákupu</b><small>${sz.n} ${sklon(sz.n, 'položka', 'položky', 'položek')}${sz.kc ? ' · ' + cena(sz.kc) : ''}</small></span>${ui('dal')}</button>` : ''}
-  <section class="blok"><div class="blok-h"><h2>Vůz</h2><button type="button" class="lnk" data-act="udaje">Upravit údaje${ui('dal')}</button></div>
-   <dl class="fakta">${VUZ.fakta.map(f => `<div><dt>${esc(f[0])}</dt><dd>${esc(f[1])}${f[0] === 'Motor' && c.motor ? ' ' + esc(c.motor) : ''}${f[2] ? `<small>${esc(f[2])}</small>` : ''}</dd></div>`).join('')}<div><dt>SPZ</dt><dd>${esc(VUZ.spz)}</dd></div></dl>
+  <section class="blok vz-b"><div class="blok-h"><h2>Vůz</h2><button type="button" class="lnk" data-act="udaje">Upravit údaje${ui('dal')}</button></div>
+   <dl class="vz-f">${fakta.map(f => `<div><dt>${esc(f[0])}</dt><dd>${esc(f[1])}${f[0] === 'Motor' && c.motor ? ' ' + esc(c.motor) : ''}${f[2] ? `<small>${esc(f[2])}</small>` : ''}</dd></div>`).join('')}<div><dt>SPZ</dt><dd>${esc(VUZ.spz)}</dd></div></dl>
    <div class="vinr"><span class="vinr-l">VIN</span>${vinHTML(c.vin || '—')}<button type="button" class="ibtn" data-act="kopie" data-t="${esc(c.vin || '')}" aria-label="Zkopírovat VIN">${ui('kopie')}</button></div>
    ${pr.length ? `<ul class="prl">${pr.map(k => `<li><code>${esc(k)}</code><span>${esc(VUZ.prPopis[k] || '')}</span></li>`).join('')}</ul>` : ''}</section>
   <section class="blok"><div class="menu"><button type="button" data-act="zaloha">${ui('stahnout')}<span>Záloha a data</span>${ui('dal')}</button>${sdileni ? `<button type="button" data-act="sdilet">${ui('ven')}<span>Sdílet appku${sdileni.description ? `<small>${esc(sdileni.description)}</small>` : ''}</span>${ui('dal')}</button>` : ''}</div>

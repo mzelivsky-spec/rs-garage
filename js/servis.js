@@ -69,7 +69,32 @@ function pristiHTML(S) {
    ${ivDilky(s, 20, 'velka')}
    <span class="ivn-f"><span>zbývá <b>${Math.round(ivZbyvaPodil(s) * 100)} %</b> · interval ${esc(popisIntervalu(it))}</span>${ivNaposledy(s.r) ? `<span>naposledy ${esc(ivNaposledy(s.r))}</span>` : ''}</span></button>`;
 }
-AKCE.ivNa = el => { const id = el.dataset.id; ivOtv = id; kresliServis(); const b = $(`.iv-h[data-id="${CSS.escape(id)}"]`); if (b) { b.closest('.iv').scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); b.focus({ preventScroll: true }); } };
+/* ťuknutí na Příští servis: otevře Deník (i z listu Vůz) a rozbalí řádek intervalu */
+AKCE.ivNa = el => {
+  const id = el.dataset.id, jinde = pohled !== 'servis'; ivOtv = id;
+  if (jinde) jdi('servis'); else kresliServis();
+  const b = $(`.iv-h[data-id="${CSS.escape(id)}"]`); if (!b) return;
+  b.closest('.iv').scrollIntoView({ block: 'center', behavior: jinde || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); b.focus({ preventScroll: true });
+};
+/* kondice vozu: „pavouk“ z intervalů – každý klín = jeden interval, plný klín = celý interval, barevná část = kolik zbývá.
+   Pořadí paprsků je pevné (PORADI): krátké názvy po stranách, dlouhé nahoře/dole a na úhlopříčkách, ať se popisky vejdou. */
+function kondiceHTML() {
+  const PORADI = ['olej', 'brzdkap', 'stk', 'rozvody', 'kabina', 'palivo', 'sterace', 'vzduch'], poz = it => { const i = PORADI.indexOf(it.id); return i < 0 ? 99 : i; };
+  const L = INTERVALY.slice().sort((a, b) => poz(a) - poz(b)).map(it => ({ it: ivEff(it), s: stavIntervalu(it) })), n = L.length, cx = 195, cy = 146, R = 100, pul = 180 / n - 3.5;
+  const p = (a, r) => { const t = (a - 90) * Math.PI / 180; return [+(cx + r * Math.cos(t)).toFixed(1), +(cy + r * Math.sin(t)).toFixed(1)]; };
+  const klin = (a, r) => { const q0 = p(a - pul, r), q1 = p(a + pul, r); return `M${cx} ${cy}L${q0[0]} ${q0[1]}A${r} ${r} 0 0 1 ${q1[0]} ${q1[1]}Z`; };
+  let sit = '', kl = '', pop = ''; const sr = [];
+  [.25, .5, .75, 1].forEach(k => { sit += `<polygon class="kd-sit${k === 1 ? ' v' : ''}" points="${L.map((_, i) => p(i * 360 / n, R * k).join(',')).join(' ')}"/>`; });
+  L.forEach((x, i) => {
+    const a = i * 360 / n, s = x.s, zn = s.u != null, po = zn && s.c === 'over', lv = !zn ? 'na' : (po ? 'over ' : '') + ivUroven(s), zb = zn ? ivZbyvaPodil(s) : 0;
+    const q = p(a, R); sit += `<line class="kd-pa" x1="${cx}" y1="${cy}" x2="${q[0]}" y2="${q[1]}"/>`;
+    kl += `<g class="kd-k ${lv}"><path class="kd-bg" d="${klin(a, R)}"/>${zn ? `<path class="kd-f" d="${klin(a, Math.max(6, zb * R))}"/>` : ''}</g>`;
+    const t = p(a, R + 18), sn = Math.sin(a * Math.PI / 180), up = Math.cos(a * Math.PI / 180), anch = Math.abs(sn) < .3 ? 'middle' : sn > 0 ? 'start' : 'end', y = +(t[1] - 2 - up * 9).toFixed(1);
+    pop += `<text class="kd-t ${lv}" x="${t[0]}" y="${y}" text-anchor="${anch}"><tspan class="kd-n">${esc(x.it.kr || x.it.n)}</tspan><tspan class="kd-v" x="${t[0]}" dy="15">${!zn ? '?' : po ? 'PO TERMÍNU' : Math.round(zb * 100) + ' %'}</tspan></text>`;
+    sr.push(x.it.n + ': ' + (!zn ? 'nezapsáno' : po ? 'po termínu' : 'zbývá ' + Math.round(zb * 100) + ' %'));
+  });
+  return `<button type="button" class="kd" data-act="jdi" data-kam="servis" aria-label="Kondice vozu. ${esc(sr.join(', '))}. Otevřít Deník."><svg viewBox="0 0 390 292" aria-hidden="true">${sit}${kl}<circle class="kd-hub" cx="${cx}" cy="${cy}" r="4"/>${pop}</svg></button>`;
+}
 /* karta výkonu: Stage 1 proti sériovému stavu (čísla z VUZ.fakta, nic dalšího se nedopočítává) */
 function vykonHTML() {
   const fakt = n => (VUZ.fakta.find(f => f[0] === n) || []), f = fakt('Výkon');
