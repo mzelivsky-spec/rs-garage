@@ -1,5 +1,5 @@
 /* RS GARAGE: nejdřív síť (ať je vždy čerstvá verze), bez signálu poslední uložená kopie */
-const KES = 'rsg-1797285122';
+const KES = 'rsg-1797286452';
 self.addEventListener('install', e => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== KES).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {

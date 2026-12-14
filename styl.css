@@ -985,41 +985,95 @@ button.por-st::after{content:"";width:6px;height:6px;margin:0 0 3px 8px;display:
 .cst-b .btn.on{border-color:var(--acc);background:var(--acc-soft);color:#ffb066}
 
 
-/* ===== servisní intervaly: panel s pruhovanými lištami ===== */
-.ivp{margin-top:18px;padding:14px 14px 4px;border-radius:16px;border:1px solid rgba(255,138,31,.22);background:linear-gradient(180deg,rgba(255,138,31,.07),rgba(255,255,255,.015) 38%);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
-.ivp-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--line)}
-.ivp-h h2{margin:0;font:700 19px/1.1 var(--fd);letter-spacing:.8px;text-transform:uppercase;color:#ff9a3c}
-.ivp .dn-odo .odo-b{font-size:13.5px}
-.ivp .dn-odo .odo-b b{font:700 16px/1 var(--fd);letter-spacing:.4px}
-.ivp .dn-odo .odo-b .i{width:17px;height:17px}
-.ivp-h .odo:has(.odo-f){flex-basis:100%}
-.ivp .iv:last-child{border-bottom:0}
-.ivr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"h r" "b r";column-gap:12px;align-items:center;padding:12px 0 13px}
-.ivr .iv-h{grid-area:h;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;min-height:0;padding:0 0 8px;text-align:left}
-.ivr .iv-n{display:flex;align-items:baseline;gap:8px;min-width:0}
-.ivr .iv-n b{display:inline;font-size:15px}
-.ivr .iv-n small{display:inline;font-size:12px}
-.iv-v{margin-left:auto;font-size:12.5px;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
-.iv-v b{font-weight:700;color:var(--lv,var(--ink))}
-.iv-v em{font-style:normal;font-weight:600;color:var(--lv,var(--dim))}
-.ivr .iv-reset{grid-area:r;align-self:center}
-.ivr .iv-pil{font-size:12px;padding:4px 9px}
-.ivbar{grid-area:b;position:relative;display:block;height:11px;border-radius:6px;background:rgba(255,255,255,.06);box-shadow:inset 0 1px 2px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.04);overflow:hidden}
-.ivbar i{display:block;height:100%;border-radius:6px;background:repeating-linear-gradient(-45deg,rgba(255,255,255,.22) 0 5px,transparent 5px 11px),linear-gradient(90deg,var(--lv2),var(--lv));box-shadow:0 0 12px var(--lvg)}
-.iv.l1{--lv:#4fdc8b;--lv2:#1f9c5a;--lvg:rgba(79,220,139,.45)}
-.iv.l2{--lv:#3cc9ec;--lv2:#1b7fa6;--lvg:rgba(60,201,236,.45)}
-.iv.l3{--lv:#ff9a3c;--lv2:#d9600f;--lvg:rgba(255,138,31,.5)}
-.iv.l4{--lv:#ff6b6b;--lv2:#c22f2f;--lvg:rgba(255,107,107,.5)}
-@media (prefers-reduced-motion:no-preference){.ivbar i{background-size:15.5px 15.5px,100% 100%;animation:ivpruh 1.6s linear infinite}@keyframes ivpruh{to{background-position:15.5px 0,0 0}}}
-.ivp-h .odo{flex:none;margin:0 0 0 auto}
-.ivp-h .odo .odo-b{margin:0 -6px 0 0}
-.ivp-h{flex-wrap:nowrap}
-.ivp-h h2{flex:1 1 auto;min-width:0;width:auto}
+/* ===== servisní intervaly: styl závodní hry (výkon Stage 1, příští servis, dílkové lišty) ===== */
+.iv.l1,.ivn.l1{--lv:#4fdc8b;--lv2:#1f9c5a;--lvg:rgba(79,220,139,.5)}
+.iv.l2,.ivn.l2{--lv:#3cc9ec;--lv2:#1b7fa6;--lvg:rgba(60,201,236,.5)}
+.iv.l3,.ivn.l3{--lv:#ff9a3c;--lv2:#d9600f;--lvg:rgba(255,138,31,.55)}
+.iv.l4,.ivn.l4{--lv:#ffc27a;--lv2:#ff8a1f;--lvg:rgba(255,160,60,.7)}
+
+/* karta výkonu */
+.vyk{position:relative;margin-top:18px;padding:14px 14px 12px 15px;background:linear-gradient(115deg,rgba(255,138,31,.16),rgba(255,138,31,0) 46%),linear-gradient(180deg,#1b1d23,#131419);clip-path:polygon(0 0,calc(100% - 22px) 0,100% 22px,100% 100%,0 100%);box-shadow:inset 3px 0 0 var(--acc)}
+.vyk-t{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:4px}
+.vyk-cls{display:inline-flex;height:30px;font:700 15px/30px var(--fd);font-style:italic;letter-spacing:.6px;white-space:nowrap}
+.vyk-cls b{padding:0 12px 0 10px;background:var(--acc);color:var(--acc-ink);clip-path:polygon(0 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+.vyk-cls span{margin-left:-6px;padding:0 12px 0 14px;background:#fff;color:#111;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+.vyk-car{font:600 13px/1.2 var(--f);color:var(--dim)}
+.vyk-st{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"l v" "b b";gap:6px 10px;align-items:end;margin-top:10px}
+.vyk-l{grid-area:l;font:700 13px/1 var(--fd);letter-spacing:1px;text-transform:uppercase;color:var(--mute)}
+.vyk-v{grid-area:v;justify-self:end;font:700 26px/.9 var(--fd);font-style:italic;color:#fff;font-variant-numeric:tabular-nums}
+.vyk-v small{margin-left:3px;font-size:13px;color:var(--dim)}
+.vyk-v em{margin-left:8px;font-size:15px;color:var(--acc-t)}
+.vyk-bar{grid-area:b;position:relative;height:9px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 calc(10% - 2px),transparent calc(10% - 2px) 10%)}
+.vyk-bar i{position:absolute;top:0;bottom:0;left:0}
+.vyk-bar .s{background:#e9e9ec}
+.vyk-bar .g{background:linear-gradient(90deg,#ffb066,var(--acc));box-shadow:0 0 12px rgba(255,138,31,.75)}
+.vyk-bar .g::after{content:"";position:absolute;right:-2px;top:-4px;bottom:-4px;width:2px;background:#fff;box-shadow:0 0 6px #fff}
+.vyk-leg{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:12px;font:500 12px/1.2 var(--f);color:var(--dim)}
+.vyk-leg i{width:12px;height:6px;background:#e9e9ec}
+.vyk-leg i.g{margin-left:10px;background:var(--acc)}
+
+/* hlavička: šikmý proužek + nájezd */
+.ivp{margin-top:22px}
+.ivp-h{display:flex;align-items:center;gap:10px;flex-wrap:nowrap;margin:0 0 12px;padding:0 0 0 2px;border:0}
 .ivp-h:has(.odo-f){flex-wrap:wrap}
-.ivp-h h2{font-size:16.5px;letter-spacing:.5px;white-space:nowrap}
-.ivp .dn-odo .odo-b{font-size:12.5px}
-.ivp .dn-odo .odo-b b{font-size:15px}
-.ivp .dn-odo .odo-b .i{width:15px;height:15px;margin-left:5px}
+.ivp-h h2{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:10px;margin:0;font:700 clamp(17px,5.1vw,21px)/1 var(--fd);font-style:italic;letter-spacing:.5px;text-transform:uppercase;color:#fff;white-space:nowrap}
+.ivp-h h2::before{content:"";flex:none;width:7px;height:22px;background:var(--acc);transform:skewX(-14deg);box-shadow:0 0 14px rgba(255,138,31,.7)}
+.ivp-h .odo{flex:none;margin:0 0 0 auto}
+.ivp-h .odo:has(.odo-f){flex-basis:100%;margin:6px 0 0}
+.ivp .dn-odo .odo-b{position:relative;isolation:isolate;min-height:36px;margin:0;padding:0 12px 0 14px;border-radius:0;color:#fff}
+.ivp .dn-odo .odo-b::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--s2);transform:skewX(-14deg)}
+.ivp .dn-odo .odo-b:hover{background:none}
+.ivp .dn-odo .odo-b:hover::before{background:var(--s3)}
+.ivp .dn-odo .dn-l{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.ivp .dn-odo .odo-b b{font:700 17px/1 var(--fd);font-style:italic;letter-spacing:.6px;color:#fff}
+.ivp .dn-odo .odo-b .i{width:14px;height:14px;margin-left:7px;color:var(--dim)}
+
+/* dlaždice Příští servis */
+.ivn{position:relative;isolation:isolate;display:block;width:100%;margin-bottom:6px;padding:14px 14px 12px 15px;text-align:left}
+.ivn::before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(120% 90% at 100% 0,color-mix(in srgb,var(--lv) 16%,transparent),transparent 60%),#17191e;clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%);box-shadow:inset 3px 0 0 var(--lv);transition:background-color .15s}
+.ivn:hover::before{background-color:#1c1e24}
+.ivn-l{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+.ivn-tag{padding:4px 10px;background:var(--lv);color:#111;font:700 12px/1 var(--fd);font-style:italic;letter-spacing:1px;text-transform:uppercase;clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+.ivn-kdy{font:600 12.5px/1.2 var(--f);color:var(--dim);text-align:right}
+.ivn-m{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:10px}
+.ivn-m>b{min-width:0;font:700 19px/1.1 var(--fd);letter-spacing:.3px;color:#fff}
+.ivn-big{flex:none;white-space:nowrap;font:700 15px/1 var(--fd);font-style:italic;color:var(--dim);text-transform:uppercase}
+.ivn-big b{margin-right:5px;font-size:44px;line-height:.8;color:var(--lv);text-shadow:0 0 18px var(--lvg)}
+.ivn-f{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-top:9px;font:500 12.5px/1.25 var(--f);color:var(--dim)}
+.ivn-f b{font-weight:700;color:var(--lv)}
+
+/* dílková lišta: plné dílky = kolik zbývá */
+.ivseg{display:grid;grid-template-columns:repeat(var(--n,12),1fr);gap:4px;height:12px;padding:0 3px}
+.ivseg i{transform:skewX(-22deg);background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.04)}
+.ivseg i.on{background:linear-gradient(180deg,var(--lv),var(--lv2));box-shadow:0 0 9px var(--lvg)}
+.ivseg i.k{background:linear-gradient(180deg,#fff,var(--lv))}
+.ivseg.velka{height:16px;gap:3px}
+.over .ivseg i{box-shadow:inset 0 0 0 1px rgba(255,170,80,.55)}
+.na .ivseg i{background:transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+@media (prefers-reduced-motion:no-preference){.over .ivseg i{animation:ivblik 1.3s ease-in-out infinite}@keyframes ivblik{50%{box-shadow:inset 0 0 0 1px rgba(255,170,80,.12)}}}
+
+/* řádek intervalu */
+.ivp .iv:last-child{border-bottom:0}
+.ivr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"h h" "g r" "z r";gap:7px 14px;align-items:center;padding:13px 2px 12px}
+.ivr .iv-h{grid-area:h;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;min-height:0;padding:0;text-align:left}
+.ivr .iv-n{display:flex;align-items:baseline;gap:8px;min-width:0;max-width:100%}
+.ivr .iv-n b{display:inline;flex:none;font-size:15px}
+.ivr .iv-n small{display:inline;min-width:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.iv-v{margin-left:auto;white-space:nowrap;font:700 12px/1 var(--fd);font-style:italic;letter-spacing:.6px;text-transform:uppercase;color:var(--dim);font-variant-numeric:tabular-nums}
+.iv-v b{margin-right:2px;font-size:22px;line-height:.8;color:var(--lv,var(--ink))}
+.iv-po{display:inline-block;margin-right:7px;padding:3px 8px;background:var(--acc);color:var(--acc-ink);font:700 11px/1 var(--fd);font-style:italic;letter-spacing:.8px;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%);vertical-align:3px}
+.iv-nez{font:500 12.5px/1.2 var(--f);font-style:normal;letter-spacing:0;text-transform:none;color:var(--dim)}
+.ivr .ivseg{grid-area:g}
+.iv-pod{grid-area:z;font:500 12px/1.3 var(--f);color:var(--dim)}
+.iv-pod b{font-weight:700;color:var(--lv)}
+.ivr .iv-reset{grid-area:r;position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;justify-self:end;min-width:86px;min-height:34px;padding:0 12px;border:0;border-radius:0;background:none;font-style:italic;letter-spacing:.8px}
+.ivr .iv-reset::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--s2);transform:skewX(-14deg);transition:background .15s}
+.ivr .iv-reset:hover{background:none}
+.ivr .iv-reset:hover::before{background:var(--s3)}
+.ivr .iv-reset:active::before{background:var(--acc-soft)}
+.ivr .iv-reset[data-act=ivZapis]{color:var(--acc-t)}
+.ivr .iv-reset[data-act=ivZapis]::before{background:rgba(255,255,255,.05)}
+@media (max-width:389px){.ivp-h{gap:8px}.ivp-h h2{font-size:16px;gap:8px}.ivp .dn-odo .odo-b{padding:0 10px 0 12px}.ivp .dn-odo .odo-b b{font-size:16px}.ivp .dn-odo .odo-b .i{display:none}}
 
 /* samostatná appka mimo Clauda: poradna se otevírá ve verzi v Claudovi, instalace z Clauda tu není, VIN se ukáže, až ho majitel zadá */
 .samostatna #uvod-app{display:none!important}
