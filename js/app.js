@@ -94,7 +94,8 @@ AKCE.appka = el => {
    Tlačítko nahoře schová lišty prohlížeče. Na telefonu se to stane samo při prvním ťuknutí po otevření
    (prohlížeč to bez dotyku nedovolí); kdo si celou obrazovku tlačítkem vypne, tomu se už sama nezapíná.
    V nainstalované appce a tam, kde to prohlížeč nepovolí, se tlačítko neukazuje. */
-const fsUz = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches;
+/* lišty už nejsou jen v naší vlastní nainstalované appce (verze z GitHubu); nainstalovaný Claude svou lištu má dál, tam tlačítko nechat */
+const fsUz = () => document.documentElement.classList.contains('samostatna') && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches);
 const fsJde = () => !!(document.fullscreenEnabled && document.documentElement.requestFullscreen) && !fsUz();
 function fsZap() { try { const p = document.documentElement.requestFullscreen({ navigationUI: 'hide' }); if (p && p.catch) p.catch(() => { }); } catch (e) { } }
 function kresliFs() {

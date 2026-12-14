@@ -127,7 +127,15 @@ function hledani(a, v) {
   return { q: m && m.index === 0 ? c.replace(/\s/g, '') : c, oe: c, odkaz: false };
 }
 const urlZbozi = q => 'https://www.zbozi.cz/hledani/?q=' + encodeURIComponent(q);
-const urlObchod = (dom, q) => 'https://www.google.com/search?q=' + encodeURIComponent('site:' + dom + ' ' + q);
+const urlObchod = (dom, q) => dom === 'skoda-dily.cz' ? 'https://www.skoda-dily.cz/nahradni-dily/octavia-3/' + encodeURIComponent(q) + '.html' : 'https://www.google.com/search?q=' + encodeURIComponent('site:' + dom + ' ' + q);
+const URL_7ZAP = 'https://7zap.com/en/garage/';
+// ETKA (webautocats.com, katalog Octavia 2018–2021): přesná podskupina (6 číslic), jinak hlavní skupina (2 číslice)
+const ETKA = { rozvody: '109070', drazkovy: '903055', lambda: '906010', spojka: '105060', pbrzdy: '20', pdes: '20', cepy: '20', zbrzdy: '615060', trmeny: '20', tlumice: '411005', ramena: '40', stab: '411005', loziska: '40',
+  dpfjed: '253063', dpfsen: '906015', egr: '131050', koncovky: '253097', olej: '115060', vzduch: '01', palivo: '127010', kabina: '819040', brzdkap: '20',
+  chladic: '11', termostat: '11', ventilator: '11', pumpa: '11', kondenzator: '260040', kompresor: '260020', baterie: '18', alternator: '903000', starter: '911010', zhaveni: '01', zhaveniS: '01', pdc: '19',
+  svetla: '941020', svetlaP: '941020', mlhovky: '19', zadsvL: '945000', zadsvV: '945000', brzd3: '19', spz: '19', narpred: '25', narzad: '24', maska: '25', blatnik: '25', kapota: '25', dvere: '37', patedvere: '24', zrcatko: '37', spoiler: '24', podbehy: '807050', lapace: '25', krytmotor: '38',
+  celni: '39', zadnisklo: '39', bocni: '39', sterace: '39', sterz: '39', tesneni: '37', pneu: '31', koberce: '15', mrizkufr: '15' };
+const urlEtka = id => 'https://webautocats.com/etka/skoda/oct/805/' + (ETKA[id] || '');
 const urlGoogle = q => 'https://www.google.com/search?q=' + encodeURIComponent(q);
 const klicObchodu = dom => dom.split('.')[0];
 function cenaVar(a, i) {

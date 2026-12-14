@@ -96,26 +96,43 @@ const kotva = (p, v) => { v.copy(p.pin).add(p.g.position); if (p.base) v.sub(p.b
 let PV = null; // sdílený renderer pro detail dílu
 
 /* Rozložený pohled na díl. host = prázdný element s rozměrem; vrací ovladač. */
+/* Schéma: stejný model jako technický výkres – bílé plochy, černé hrany, vybraná část oranžově */
+let SV = null;
+const SCH_CARA = 0x1b1c1f, SCH_VYBER = 0xe8590c;
+function naSchema(m) {
+  m.parts.forEach(p => {
+    const fill = new THREE.MeshBasicMaterial({ color: 0xffffff, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+    const line = new THREE.LineBasicMaterial({ color: SCH_CARA });
+    const meshe = []; p.g.traverse(o => { if (o.isMesh) meshe.push(o); });
+    meshe.forEach(o => { o.material = fill; o.castShadow = o.receiveShadow = false; const e = new THREE.LineSegments(new THREE.EdgesGeometry(o.geometry, 26), line); o.add(e); });
+    p.sch = { fill, line }; p.mats = [];
+  });
+}
 export async function partViewer(host, src, opts = {}) {
-  if (!PV) PV = makeRenderer(false, 0x6a6a70);
-  const { r, env } = PV;
+  const S = !!opts.schema;
+  if (S) { if (!SV) { const r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); r.setClearColor(0xffffff, 0); SV = { r }; } }
+  else if (!PV) PV = makeRenderer(false, 0x6a6a70);
+  const { r, env } = S ? SV : PV;
   const m = await nacti(typeof src === 'string' ? { url: src } : src);
   const cislovane = m.parts.filter(p => p.n);
-  const sc = new THREE.Scene(); studio(sc, env, m.size);
+  const sc = new THREE.Scene();
+  if (S) naSchema(m); else studio(sc, env, m.size);
   sc.add(m.g); explode(m, 1);
-  const bb = new THREE.Box3().setFromObject(m.g);
-  const sh = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: .45 }));
-  sh.rotation.x = -Math.PI / 2; sh.position.y = bb.min.y - m.size * .02; sh.receiveShadow = true; sc.add(sh);
-  const cam = new THREE.PerspectiveCamera(30, 1, .1, 200);
-  const ctr = frame(cam, m.g, V3(1.3, .75, 1.9), opts.okraj || .93);
-  explode(m, 0);
+  if (!S) {
+    const bb = new THREE.Box3().setFromObject(m.g);
+    const sh = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: .45 }));
+    sh.rotation.x = -Math.PI / 2; sh.position.y = bb.min.y - m.size * .02; sh.receiveShadow = true; sc.add(sh);
+  }
+  const cam = new THREE.PerspectiveCamera(S ? 20 : 30, 1, .1, 200);
+  const ctr = frame(cam, m.g, S ? V3(1.5, 1, 1.7) : V3(1.3, .75, 1.9), opts.okraj || .93);
+  if (!S) explode(m, 0);
   host.textContent = ''; const cv = r.domElement; cv.className = 'x3c'; host.appendChild(cv);
   const lead = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); lead.setAttribute('class', 'x3lead'); lead.setAttribute('aria-hidden', 'true'); host.appendChild(lead);
   const pins = document.createElement('div'); pins.className = 'x3pins'; host.appendChild(pins);
   const ctl = new OrbitControls(cam, cv);
   Object.assign(ctl, { enableDamping: true, dampingFactor: .1, enablePan: false, rotateSpeed: .8 });
   ctl.target.copy(ctr); const dist = cam.position.distanceTo(ctr); ctl.minDistance = dist * .4; ctl.maxDistance = dist * 1.8;
-  let sel = -1, target = 1, cur = 0, dirty = 3, raf = 0, dead = false;
+  let sel = -1, target = 1, cur = S ? 1 : 0, dirty = 3, raf = 0, dead = false;
   cislovane.forEach((p, i) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'x3pin'; b.textContent = i + 1;
     b.setAttribute('aria-label', (i + 1) + '. ' + p.n); b.addEventListener('click', () => api.highlight(sel === i ? -1 : i, true)); pins.appendChild(b); p.el = b;
@@ -147,6 +164,7 @@ export async function partViewer(host, src, opts = {}) {
     names: cislovane.map(p => p.n),
     highlight(i, fromPin) {
       sel = i;
+      if (S) m.parts.forEach(p => { const on = sel >= 0 && cislovane[sel] === p; p.sch.line.color.setHex(on ? SCH_VYBER : SCH_CARA); p.sch.fill.color.setHex(on ? 0xffe8d6 : 0xffffff); });
       cislovane.forEach((p, k) => { const on = k === sel; p.el.classList.toggle('on', on);
         p.mats.forEach(mm => { if (mm.userData.e0 === undefined) { mm.userData.e0 = mm.emissive.getHex(); mm.userData.ei = mm.emissiveIntensity; } mm.emissive.setHex(on ? ACCENT : mm.userData.e0); mm.emissiveIntensity = on ? .5 : mm.userData.ei; }); });
       dirty = 2; if (fromPin && opts.onSelect) opts.onSelect(sel);

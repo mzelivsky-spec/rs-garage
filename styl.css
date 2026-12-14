@@ -678,6 +678,38 @@ button.por-st::after{content:"";width:6px;height:6px;margin:0 0 3px 8px;display:
 .g-fs[aria-pressed=true] .fs-b{display:inline}
 .g-fs[aria-pressed=true] .i{color:var(--acc)}
 
+
+/* originál vs. náhrada */
+.srovnani{margin:2px 0 14px}
+.srov-r{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.srov{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-height:84px;padding:11px 12px;border-radius:12px;border:1px solid var(--line2);background:var(--s2);text-align:left;color:var(--ink)}
+.srov small{font:600 12px/1.2 var(--f);letter-spacing:.3px;text-transform:uppercase;color:var(--mute)}
+.srov b{font:700 21px/1.1 var(--fd)}
+.srov span{font-size:13px;line-height:1.3;color:var(--dim)}
+.srov.orig small{color:#ffb066}
+.srov.nahr small{color:var(--ok)}
+.srov.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc)}
+.srov.prazdne{justify-content:center}
+.usp{margin:8px 2px 0;font-size:13.5px;color:var(--dim)}.usp b{color:var(--ok)}
+
+/* 3D | Schéma */
+.seg{display:inline-flex;gap:4px;padding:3px;border-radius:12px;background:rgba(10,10,12,.55);backdrop-filter:blur(8px)}
+.seg .cip{min-height:36px;border:0;background:transparent}
+.seg .cip[aria-pressed=true]{background:var(--acc);color:#111}
+.msch .x3{background:#f6f5f2;background-image:linear-gradient(rgba(0,0,0,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(0,0,0,.045) 1px,transparent 1px);background-size:22px 22px}
+.msch .x3pin{background:#fff;color:#141518;border-color:#141518;font-weight:700}
+.msch .x3pin.on{background:#e8590c;color:#fff;border-color:#e8590c}
+.msch .x3lead line{stroke:#141518;stroke-width:1}.msch .x3lead circle{fill:#141518}
+.msch .x3lead line.on{stroke:#e8590c}.msch .x3lead circle.on{fill:#e8590c}
+.msch .x3-s{color:#3a3b40;background:rgba(255,255,255,.85)}
+#x3-leg.sch button{align-items:flex-start;text-align:left}
+#x3-leg.sch button span{display:flex;flex-direction:column;gap:2px}
+#x3-leg.sch small{font:500 12.5px/1.2 ui-monospace,Menlo,Consolas,monospace;color:var(--dim)}
+.leg-7zap{list-style:none;margin-top:4px;display:flex;gap:14px;flex-wrap:wrap}
+.leg-7zap .lnk2{opacity:.7}
+.msch .naaute{display:none}
+.msch .x3{padding-top:0}
+
 /* samostatná appka mimo Clauda: poradna se otevírá ve verzi v Claudovi, instalace z Clauda tu není, VIN se ukáže, až ho majitel zadá */
 .samostatna #uvod-app{display:none!important}
 .uvod-vin:has(#uvod-vin:empty){visibility:hidden}

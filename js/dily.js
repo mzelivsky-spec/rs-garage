@@ -88,8 +88,9 @@ function kresliMedia() {
   if (chceFoto) {
     m.className = 'media mfoto'; m.innerHTML = `<img src="${esc(f)}" alt="Fotka: ${esc(a.n)}">` + `<div class="media-a"><button type="button" class="cip" data-act="media" data-m="3d">${ui('kostka')}3D rozklad</button></div>`;
   } else {
-    m.className = 'media m3d';
-    m.innerHTML = `<div class="x3w"><div class="x3" id="x3">${a.glb ? `<img class="x3-n" src="assets/nahledy/${a.id}.webp" alt="${esc(a.n)}" width="480" height="360">` : `<span class="x3-i">${dilIkona(a.ico)}</span>`}<span class="x3-s" id="x3-s">Načítám 3D…</span></div>${naAuteHTML(a)}</div><div class="media-a"><button type="button" class="cip" data-act="rozloz" aria-pressed="true" hidden>Rozložené</button>${f ? `<button type="button" class="cip" data-act="media" data-m="foto">${ui('foto')}Fotka</button>` : ''}</div><ol class="leg" id="x3-leg" hidden></ol><p class="leg-i" id="x3-inf" hidden></p>`;
+    const sch = mediaRezim === 'schema';
+    m.className = 'media m3d' + (sch ? ' msch' : '');
+    m.innerHTML = `<div class="x3w"><div class="x3" id="x3">${a.glb ? `<img class="x3-n" src="assets/nahledy/${a.id}.webp" alt="${esc(a.n)}" width="480" height="360">` : `<span class="x3-i">${dilIkona(a.ico)}</span>`}<span class="x3-s" id="x3-s">${mediaRezim === 'schema' ? 'Kreslím schéma…' : 'Načítám 3D…'}</span></div>${naAuteHTML(a)}</div><div class="media-a"><div class="seg" role="group" aria-label="Zobrazení dílu"><button type="button" class="cip" data-act="media" data-m="3d" aria-pressed="${!sch}">${ui('kostka')}3D</button><button type="button" class="cip" data-act="media" data-m="schema" aria-pressed="${sch}">${ui('denik')}Schéma</button></div><button type="button" class="cip" data-act="rozloz" aria-pressed="true" hidden>Rozložené</button>${f ? `<button type="button" class="cip" data-act="media" data-m="foto">${ui('foto')}Fotka</button>` : ''}</div><ol class="leg" id="x3-leg" hidden></ol><p class="leg-i" id="x3-inf" hidden></p>`;
     nactiX3(a);
   }
 }
@@ -97,13 +98,24 @@ async function nactiX3(a) {
   const z = ++x3Zeton, host = $('#x3');
   try {
     const B = await import(m3Url('js/b3.js')); if (z !== x3Zeton) return;
-    const v = await B.partViewer(host, a.glb ? { url: m3Url(soubor('dily/' + a.id + '.glb')) } : { dil: a.id }, { onSelect: i => zvyrazni(i, true), onTouch: () => { const s = $('#x3-tip'); if (s) s.remove(); }, posun: $('#dil-media .naaute') ? [.05, .05] : null, okraj: $('#dil-media .naaute') ? .84 : .93 });
+    const v = await B.partViewer(host, a.glb ? { url: m3Url(soubor('dily/' + a.id + '.glb')) } : { dil: a.id }, { schema: mediaRezim === 'schema', onSelect: i => zvyrazni(i, true), onTouch: () => { const s = $('#x3-tip'); if (s) s.remove(); }, posun: mediaRezim === 'schema' ? [0, -.07] : $('#dil-media .naaute') ? [.05, .05] : null, okraj: mediaRezim === 'schema' ? .8 : $('#dil-media .naaute') ? .84 : .93 });
     if (z !== x3Zeton) { v.dispose(); return; }
     X3 = v;
-    const tip = document.createElement('span'); tip.className = 'x3-s'; tip.id = 'x3-tip'; tip.textContent = 'Táhni a otoč'; host.appendChild(tip);
-    const leg = $('#x3-leg'); leg.hidden = false; leg.innerHTML = v.names.map((n, i) => `<li><button type="button" data-act="cast" data-i="${i}" aria-pressed="false"><i>${i + 1}</i>${esc(n)}</button></li>`).join('');
-    const r = $('#dil-media [data-act="rozloz"]'); if (r) r.hidden = false;
+    const sch = mediaRezim === 'schema';
+    const tip = document.createElement('span'); tip.className = 'x3-s'; tip.id = 'x3-tip'; tip.textContent = sch ? 'Ťukni na číslo' : 'Táhni a otoč'; host.appendChild(tip);
+    const leg = $('#x3-leg'); leg.hidden = false; leg.classList.toggle('sch', sch);
+    leg.innerHTML = v.names.map((n, i) => { const c = sch ? cisloCasti(a, n, i) : null; return `<li><button type="button" data-act="cast" data-i="${i}" aria-pressed="false"><i>${i + 1}</i><span>${esc(n)}${c ? `<small>${esc(c)}</small>` : ''}</span></button></li>`; }).join('')
+      + (sch ? `<li class="leg-7zap"><a class="lnk" href="${esc(urlEtka(a.id))}" target="_blank" rel="noopener">${(ETKA[a.id] || '').length === 6 ? 'Originální schéma ETKA s čísly' : 'Katalog ETKA – skupina'}${ui('ven')}</a><a class="lnk lnk2" href="${esc(URL_7ZAP)}" target="_blank" rel="noopener">7zap${ui('ven')}</a></li>` : '');
+    const r = $('#dil-media [data-act="rozloz"]'); if (r) r.hidden = sch;
   } catch (e) { console.warn('3D díl', e); const s = $('#x3-s'); if (s) s.textContent = '3D se nepodařilo načíst'; }
+}
+/* k části ze schématu najde v katalogu sestavy OE číslo (varianta nebo balíček se stejným slovem v názvu) */
+function cisloCasti(a, n, i) {
+  if (i === 0) { const v = a.v[vyber(a)]; return v && jeCislo(v.oe) ? v.oe : null; }
+  const w = bezDia(n).split(/[^a-z0-9]+/).find(x => x.length > 3); if (!w) return null;
+  const pol = a.bundle.map(polozkaBalicku).filter(x => x && x.oe && jeCislo(x.oe));
+  const hit = pol.find(x => bezDia(x.n).startsWith(w.slice(0, 5)));
+  return hit ? hit.oe : null;
 }
 let castOn = -1;
 function zvyrazni(i, zPinu) {
@@ -138,10 +150,24 @@ AKCE.doSeznamu = () => { const a = ASM[aktDil]; doSeznamu(a); toast('V seznamu: 
 AKCE.zeSeznamu = () => { const a = ASM[aktDil]; zeSeznamu(a.id); toast('Odebráno ze seznamu'); kresliPatu(listEl('dil'), a); prekresliPohled(); };
 
 /* záložka Varianty */
+/* Originál vs. náhrada: nejlevnější známá cena z každé skupiny, ťuknutím se varianta vybere */
+const jeOriginal = (v, i) => v.tier !== 'bazar' && v.tier !== 'servis' && (/OEM/.test(v.tier || '') || /Škoda|Original/i.test(v.n) || (!v.tier && i === 0 && !/náhrad/i.test(v.n)));
+function srovnaniHTML(a) {
+  const sk = { o: [], n: [] };
+  a.v.forEach((v, i) => { const c = cenaVar(a, i).kc; if (c == null || v.tier === 'bazar' || v.tier === 'servis') return; sk[jeOriginal(v, i) ? 'o' : 'n'].push({ i, c, v }); });
+  if (!sk.o.length && !sk.n.length) return '';
+  const si = vyber(a), nej = l => l.slice().sort((x, y) => x.c - y.c)[0], jadro = s => String(s || '').replace(/[^0-9A-Z]/gi, '').toUpperCase().slice(0, 9);
+  const o = sk.o.find(x => x.i === si) || nej(sk.o);
+  const stejne = o ? sk.n.filter(x => jadro(x.v.oe.replace(/^(dle OE|náhrada za)\s*/i, '')) === jadro(o.v.oe)) : [];
+  const n = nej(stejne.length ? stejne : sk.n);
+  const dlazdice = (x, tit, cls) => x ? `<button type="button" class="srov ${cls}${x.i === si ? ' on' : ''}" data-act="var" data-i="${x.i}"><small>${tit}</small><b>${cena(x.c)}</b><span>${esc(x.v.n.replace(/\s[–-]\s.*$/, ''))}</span></button>` : `<div class="srov ${cls} prazdne"><small>${tit}</small><span>Cenu zatím neznáme</span></div>`;
+  const uspora = o && n && o.c > n.c ? `<p class="usp">Náhrada je o <b>${cena(o.c - n.c)}</b> levnější (−${Math.round((1 - n.c / o.c) * 100)} %)</p>` : '';
+  return `<section class="srovnani" aria-label="Originál a náhrada"><div class="srov-r">${dlazdice(o, 'Originál Škoda', 'orig')}${dlazdice(n, 'Nejlevnější náhrada', 'nahr')}</div>${uspora}</section>`;
+}
 function panelVarianty(a) {
   const si = vyber(a), on = balicekVyber(a), B = a.bundle.map(polozkaBalicku);
-  return `<div class="vars-h"><h3>${a.v.length > 1 ? 'Vyber variantu' : 'Varianta'}</h3>${a.v.length > 1 ? `<span class="poc" id="var-poc">${si + 1} / ${a.v.length}</span><span class="vars-n"><button type="button" class="ibtn sm" data-act="varPosun" data-d="-1" aria-label="Předchozí varianta">${ui('zpet')}</button><button type="button" class="ibtn sm" data-act="varPosun" data-d="1" aria-label="Další varianta">${ui('dal')}</button></span>` : ''}</div>
-  <div class="vars${a.v.length === 1 ? ' jedna' : ''}" id="vars" role="radiogroup" aria-label="Varianty dílu">${a.v.map((v, i) => { const c = cenaVar(a, i), h = hledani(a, v); return `<div class="var" role="radio" tabindex="${i === si ? 0 : -1}" aria-checked="${i === si}" data-act="var" data-i="${i}"><span class="var-h"><span class="tier">${esc(v.tier || (i === 0 ? 'Originál' : 'Náhrada'))}</span>${/ověř/i.test(v.note || '') || /^dle (VIN|PR)/i.test(v.oe) ? '<span class="overit">k ověření</span>' : ''}<i class="rad" aria-hidden="true"></i></span><b>${esc(v.n)}</b><span class="var-oe">${oeHTML(v.oe)}${h && !h.odkaz ? `<button type="button" class="ibtn sm" data-act="kopie" data-t="${esc(h.oe)}" aria-label="Zkopírovat číslo ${esc(h.oe)}">${ui('kopie')}</button>` : ''}</span><span class="var-c">${c.kc != null ? `<b>${c.moje ? '' : '~ '}${cena(c.kc)}</b><small>${c.moje ? 'tvoje cena' : 'orientačně ' + esc(CENY_K)}</small>` : '<small>cenu zatím neznáme</small>'}</span>${v.note ? `<span class="var-p">${esc(v.note)}</span>` : ''}</div>`; }).join('')}</div>
+  return srovnaniHTML(a) + `<div class="vars-h"><h3>${a.v.length > 1 ? 'Vyber variantu' : 'Varianta'}</h3>${a.v.length > 1 ? `<span class="poc" id="var-poc">${si + 1} / ${a.v.length}</span><span class="vars-n"><button type="button" class="ibtn sm" data-act="varPosun" data-d="-1" aria-label="Předchozí varianta">${ui('zpet')}</button><button type="button" class="ibtn sm" data-act="varPosun" data-d="1" aria-label="Další varianta">${ui('dal')}</button></span>` : ''}</div>
+  <div class="vars${a.v.length === 1 ? ' jedna' : ''}" id="vars" role="radiogroup" aria-label="Varianty dílu">${a.v.map((v, i) => { const c = cenaVar(a, i), h = hledani(a, v); return `<div class="var" role="radio" tabindex="${i === si ? 0 : -1}" aria-checked="${i === si}" data-act="var" data-i="${i}"><span class="var-h"><span class="tier">${esc(v.tier === 'bazar' ? 'Použitý' : v.tier === 'servis' ? 'Služba' : jeOriginal(v, i) ? 'Originál' : 'Náhrada')}</span>${/ověř/i.test(v.note || '') || /^dle (VIN|PR)/i.test(v.oe) ? '<span class="overit">k ověření</span>' : ''}<i class="rad" aria-hidden="true"></i></span><b>${esc(v.n)}</b><span class="var-oe">${oeHTML(v.oe)}${h && !h.odkaz ? `<button type="button" class="ibtn sm" data-act="kopie" data-t="${esc(h.oe)}" aria-label="Zkopírovat číslo ${esc(h.oe)}">${ui('kopie')}</button>` : ''}</span><span class="var-c">${c.kc != null ? `<b>${c.moje ? '' : '~ '}${cena(c.kc)}</b><small>${c.moje ? 'tvoje cena' : 'orientačně ' + esc(CENY_K)}</small>` : '<small>cenu zatím neznáme</small>'}</span>${v.note ? `<span class="var-p">${esc(v.note)}</span>` : ''}</div>`; }).join('')}</div>
   ${B.length ? `<section class="blok"><h3>K tomu se hodí</h3><ul class="bal">${B.map((x, i) => `<li><label><input type="checkbox" data-ch="bal" data-i="${i}"${on[i] ? ' checked' : ''}><span class="bal-t"><b>${esc(x.n)}</b>${x.oe ? `<small>${esc(x.oe)}</small>` : ''}${x.note ? `<small>${esc(x.note)}</small>` : ''}</span><em>${x.kc == null ? '' : cena(x.kc)}</em></label></li>`).join('')}</ul></section>` : ''}`;
 }
 function vyberVar(i, posun) {
@@ -149,6 +175,7 @@ function vyberVar(i, posun) {
   $$('#vars .var').forEach((c, k) => { c.setAttribute('aria-checked', String(k === i)); c.tabIndex = k === i ? 0 : -1; });
   const pc = $('#var-poc'); if (pc) pc.textContent = (i + 1) + ' / ' + n;
   const c = $$('#vars .var')[i]; if (posun && c) c.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+  $$('.srov[data-i]').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
   kresliPatu(listEl('dil'), a); prekresliPohled(); return c;
 }
 AKCE.var = el => vyberVar(+el.dataset.i, true);

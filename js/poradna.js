@@ -111,3 +111,21 @@ async function porPosli() {
   }
   porBezi = null; porUloz(); kresliPoradnu();
 }
+
+/* Celá obrazovka a klávesnice: prohlížeč v ní stránku nezmenší, takže by klávesnice zakryla pole na psaní.
+   List poradny se proto zvedne o výšku klávesnice; když ji telefon neřekne, o odhad. */
+function porKlavesnice(pise) {
+  const sh = listEl('poradna'); if (!sh) return;
+  sh.classList.remove('nahore'); sh.style.paddingBottom = '';
+  if (!pise || !document.fullscreenElement) return;
+  const vv = window.visualViewport, kb = vv ? Math.round(innerHeight - vv.height - vv.offsetTop) : 0;
+  let vyska = kb;
+  try { const r = navigator.virtualKeyboard && navigator.virtualKeyboard.boundingRect; if (vyska <= 120 && r && r.height > 120) vyska = Math.round(r.height); } catch (e) { }
+  /* telefon výšku klávesnice neřekl (uvnitř Clauda to tak bývá): počítáme s obvyklými 40 % výšky obrazovky */
+  if (vyska <= 120) vyska = Math.round(innerHeight * 0.4);
+  sh.style.paddingBottom = vyska + 'px';
+  const b = $('.sh-b', sh); if (b) b.scrollTop = b.scrollHeight;
+}
+document.addEventListener('focusin', e => { if (e.target && e.target.id === 'por-q') { porKlavesnice(true); setTimeout(() => { if (document.activeElement === e.target) porKlavesnice(true); }, 450); } });
+document.addEventListener('focusout', e => { if (e.target && e.target.id === 'por-q') setTimeout(() => { if (!document.activeElement || document.activeElement.id !== 'por-q') porKlavesnice(false); }, 150); });
+if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (document.activeElement && document.activeElement.id === 'por-q') porKlavesnice(true); });

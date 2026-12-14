@@ -80,7 +80,7 @@ const CATS = [
     {n:"Brembo",oe:"dle OE 5Q0 698 151 AJ",kc:1530,note:"61,16 € (skoda-parts.com)"},
     {n:"Zimmermann",oe:"dle OE 5Q0 698 151 AJ",kc:1690,note:"67,46 € (skoda-parts.com)"},
     {n:"ATE Ceramic",oe:"dle OE 5Q0 698 151 AJ",kc:null,note:"Méně prachu na discích"}],
-   bundle:[{n:"Čidlo opotřebení destiček",oe:"dle VIN",kc:null,on:1},{ref:"cepy"}]},
+   bundle:[{n:"Čidlo opotřebení destiček",oe:"8V0 615 437",kc:495,note:"Bosch 213 Kč · skoda-dily.cz 12/2026",on:1},{ref:"cepy"}]},
   {id:"cepy",n:"Vodicí čepy a manžety třmenu",ico:"cepy",pr:"1LG",
    sp:"Servisní drobnost",
    symptoms:["nerovnoměrné sjíždění destiček","zadrhávání třmenu","klepání na nerovnostech"],
@@ -95,14 +95,17 @@ const CATS = [
     {n:"Brembo 310×22 (větší brzdy)",oe:"5Q0 615 601 E",kc:2700,note:"54,80 €/ks (skoda-parts.com) – jen pokud máš 310 mm"},
     {n:"Zimmermann 310×22",oe:"5Q0 615 601 E",kc:5400,note:"108,09 €/ks (skoda-parts.com)"},
     {n:"TRW / ATE 272×10",oe:"dle OE 5Q0 615 601 D",kc:null}],
-   bundle:[{n:"Zadní destičky",oe:"dle VIN",kc:null,on:1},{n:"Brzdová kapalina DOT 4",oe:"VW 501 14",kc:null}]},
+   bundle:[{n:"Zadní destičky – Škoda",oe:"JZW 698 451 AC",kc:1218,note:"TRW 598 Kč · Brembo 503 Kč – ověř 272 vs 310 mm · skoda-dily.cz 12/2026",on:1},{n:"Brzdová kapalina DOT 4",oe:"VW 501 14",kc:null}]},
   {id:"tlumice",n:"Tlumiče a pružiny",ico:"tlumic",
    symptoms:["klepe předek","houpání auta","nerovnoměrně sjeté pneu"],
    v:[
-    {n:"Sachs (OE dodavatel)",oe:"dle VIN",kc:null},
-    {n:"Bilstein B6",oe:"dle VIN",kc:null},
-    {n:"KW závitový",oe:"dle VIN",kc:null}],
-   bundle:[{n:"Ložiska horních uložení",oe:"dle VIN",kc:null,on:1},{n:"Prachovky a dorazy",oe:"dle VIN",kc:null},{n:"Geometrie",oe:"služba",kc:null}]},
+    {n:"Škoda Original přední",oe:"5Q0 413 023 FJ",tier:"OEM",kc:3893,note:"Za kus, měnit v páru. 7zap podle VIN: číslo končí na „F…“ → FJ (ETKA: FJ pro sportovní podvozek, dle data výroby i FK/HB), dnes nahrazen 5Q0 413 023 HJ · skoda-dily.cz 12/2026"},
+    {n:"Sachs přední (OE dodavatel)",oe:"5Q0 413 023 HJ",kc:1958,note:"Za kus · skoda-dily.cz 12/2026"},
+    {n:"Bilstein B4 přední",oe:"5Q0 413 023 HJ",kc:1757,note:"Za kus · skoda-dily.cz 12/2026"},
+    {n:"Škoda Original zadní",oe:"5Q0 513 049 KQ",tier:"OEM",kc:2938,note:"Za kus – ověř podle VIN (sportovní podvozek) · skoda-dily.cz 12/2026"},
+    {n:"Kayaba zadní",oe:"5Q0 513 049 KQ",kc:1418,note:"Za kus · skoda-dily.cz 12/2026"},
+    {n:"Bilstein zadní",oe:"5Q0 513 049 KQ",kc:1482,note:"Za kus · skoda-dily.cz 12/2026"}],
+   bundle:[{n:"Ložisko horního uložení – Škoda",oe:"5Q0 412 249 E",kc:851,note:"skoda-dily.cz 12/2026",on:1},{n:"Ložisko horního uložení – SKF",oe:"5Q0 412 249 E",kc:355,note:"skoda-dily.cz 12/2026"},{n:"Doraz předního tlumiče 55 mm (sport)",oe:"1K0 412 303 F",kc:617,note:"Náhrada 363 Kč · skoda-dily.cz 12/2026"},{n:"Manžeta předního tlumiče",oe:"5Q0 413 175 C",kc:548,note:"Náhrada 173 Kč · skoda-dily.cz 12/2026"},{n:"Geometrie",oe:"služba",kc:null}]},
   {id:"ramena",n:"Přední spodní ramena",ico:"rameno",
    symptoms:["klepe předek","ťukání v zatáčce","auto táhne do strany"],
    v:[
@@ -113,11 +116,11 @@ const CATS = [
   {id:"trmeny",n:"Brzdové třmeny",ico:"trmen",
    sp:"Vpředu TRW 1 píst Ø 60 · vzadu červené RS",
    v:[
-    {n:"Zadní třmen L – Škoda (červený RS)",oe:"5Q0 615 423 C",tier:"OEM",kc:null,note:"Pravý 5Q0 615 424 C · ~100–285 € (skoda-parts.com)"},
-    {n:"Přední třmen TRW – Škoda",oe:"dle VIN",tier:"OEM",kc:null},
-    {n:"Repasovaný třmen",oe:"dle VIN",kc:null},
-    {n:"Opravná sada (písty, manžety)",oe:"dle VIN",kc:null}],
-   bundle:[{ref:"cepy"}]}]},
+    {n:"Zadní třmen L – Škoda (červený RS)",oe:"5Q0 615 423 C",tier:"OEM",kc:6852,note:"Pravý 5Q0 615 424 C · skoda-dily.cz 12/2026"},
+    {n:"Zadní třmen L – TRW",oe:"5Q0 615 423 C",kc:2401,note:"Nelakovaný · skoda-dily.cz 12/2026"},
+    {n:"Přední třmen TRW – Škoda",oe:"dle VIN",tier:"OEM",kc:null,note:"Jednopístkový pro kotouč 340 mm – číslo ověř podle VIN"},
+    {n:"Opravná sada pouzder třmenu",oe:"7N0 698 647 B",kc:574,note:"Pro kotouče 340×30 i zadní; náhrada 294 Kč · skoda-dily.cz 12/2026"}],
+   bundle:[{ref:"cepy"},{n:"Lak na třmeny Foliatec",oe:"LAK NAT RME N",kc:716,note:"skoda-dily.cz 12/2026"}]}]},
  {id:"dpf",n:"Pohon a DPF",asm:[
   {id:"dpfjed",n:"DPF + oxidační katalyzátor",ico:"dpf",
    sp:"CUNA · Euro 6 plus (PR 7MM)",
@@ -127,7 +130,7 @@ const CATS = [
     {n:"Škoda Original 04L 131 606 EX",oe:"04L 131 606 EX",tier:"OEM",kc:14400,note:"~578–1 996 € (skoda-parts.com)"},
     {n:"Aftermarket DPF-G6100",oe:"pro CUNA, Octavia III RS",kc:29500,note:"1 180 € vč. montážního materiálu (dpf-catalysts24.com)"},
     {n:"Čištění DPF",oe:"služba",tier:"servis",kc:null,note:"Často stačí místo výměny"}],
-   bundle:[{n:"Vedení s tlakovým čidlem DPF",oe:"04L 131 552 CQ",kc:7860,note:"314,40 €"},{ref:"dpfsen"},{n:"Těsnění a šrouby",oe:"dle VIN",kc:null,on:1}]},
+   bundle:[{n:"Vedení s tlakovým čidlem DPF",oe:"04L 131 552 CQ",kc:7860,note:"314,40 €"},{ref:"dpfsen"},{n:"Těsnění DPF ↔ výfuk",oe:"1K0 253 115 AE",kc:243,note:"skoda-dily.cz 12/2026",on:1},{n:"Těsnění DPF ↔ chladič",oe:"04L 131 547",kc:461,note:"Náhrada 108 Kč · skoda-dily.cz 12/2026",on:1}]},
   {id:"dpfsen",n:"Snímač tlaku DPF",ico:"snimac",
    sp:"Diferenční tlak filtru pevných částic",
    symptoms:["častá regenerace DPF","chyba filtru pevných částic","nouzový režim"],dtc:["P2452","P2453","P2454","P2002"],
@@ -148,9 +151,10 @@ const CATS = [
    bundle:[{n:"Těsnění EGR",oe:"dle VIN",kc:null,on:1}]},
   {id:"koncovky",n:"Výfuk a koncovky",glb:1,
    v:[
-    {n:"Škoda Original",oe:"dle VIN",kc:null},
-    {n:"Sport za DPF",oe:"dle VIN",kc:null}],
-   bundle:[{n:"Objímky a gumy",oe:"dle VIN",kc:null,on:1}]}]},
+    {n:"Koncovka RS pravá – černá lesklá",oe:"5E0 253 682 L",tier:"OEM",kc:3042,note:"Levá 5E0 253 681 L · skoda-dily.cz 12/2026"},
+    {n:"Koncovka RS pravá – chrom",oe:"5E0 253 682 H",tier:"OEM",kc:2145,note:"skoda-dily.cz 12/2026"},
+    {n:"Sport za DPF",oe:"dle VIN",kc:null,note:"Homologace a STK ověř předem"}],
+   bundle:[{n:"Spona výfuku zadní",oe:"1K0 253 141 M",kc:508,note:"Náhrada 149 Kč · skoda-dily.cz 12/2026",on:1}]}]},
  {id:"filtry",n:"Filtry a náplně",asm:[
   {id:"olej",n:"Olej + olejový filtr",ico:"olej",km:15000,mo:12,
    sp:"5W-30 · VW 507.00 · CUNA",
@@ -159,7 +163,7 @@ const CATS = [
     {n:"Škoda Original",oe:"03N 115 562 B",tier:"OEM",kc:null},
     {n:"Bosch",oe:"F 026 407 157",kc:150,note:"~5,79 € (oscaro)"},
     {n:"Mann / Mahle",oe:"dle OE 03N 115 562 B",kc:null}],
-   bundle:[{n:"Motorový olej 5W-30 (VW 507.00)",oe:"cca 4,5 l – ověř v manuálu",kc:null,on:1},{n:"Výpustný šroub + těsnění",oe:"dle VIN",kc:null,on:1}]},
+   bundle:[{n:"Motorový olej Castrol Edge 5W-30 LL",oe:"VW 504.00 / 507.00",kc:1600,note:"Balení 4 l (~4,5 l do motoru – ověř) · skoda-dily.cz 12/2026",on:1},{n:"Výpustný šroub + těsnění",oe:"dle VIN",kc:null,on:1}]},
   {id:"vzduch",n:"Vzduchový filtr",ico:"vzduch",km:60000,
    symptoms:["ztráta výkonu"],
    v:[
@@ -208,24 +212,24 @@ const CATS = [
   {id:"ventilator",n:"Ventilátor chladiče",ico:"ventilator",
    symptoms:["ventilátor neběží","přehřívání v koloně"],
    v:[
-    {n:"Škoda Original",oe:"dle VIN",kc:null},
-    {n:"Nissens",oe:"dle VIN",kc:null},
-    {n:"Valeo",oe:"dle VIN",kc:null}],
+    {n:"Škoda Original 450 W / 440 mm",oe:"5Q0 121 203 DE",tier:"OEM",kc:17969,note:"Výkon větráku podle výbavy – ověř podle VIN · skoda-dily.cz 12/2026"},
+    {n:"Náhrada 450 W (Německo)",oe:"5Q0 121 203 DE",kc:3645,note:"skoda-dily.cz 12/2026"},
+    {n:"Škoda Original 400 W / 410 mm",oe:"5WA 121 203 G",tier:"OEM",kc:17969,note:"Varianta pro slabší výbavu – ověř · skoda-dily.cz 12/2026"}],
    bundle:[]},
   {id:"kondenzator",n:"Kondenzátor klimatizace",ico:"chladic",
    symptoms:["klimatizace nechladí"],
    v:[
-    {n:"Škoda Original",oe:"dle VIN",kc:null},
-    {n:"Nissens",oe:"dle VIN",kc:null},
-    {n:"Valeo",oe:"dle VIN",kc:null}],
+    {n:"Škoda Original",oe:"5Q0 816 411 AR",tier:"OEM",kc:6074,note:"S vysoušečem – ověř podle VIN · skoda-dily.cz 12/2026"},
+    {n:"Mahle Standard Line",oe:"5Q0 816 411 AR",kc:2996,note:"skoda-dily.cz 12/2026"},
+    {n:"Náhrada (Čína)",oe:"5Q0 816 411 AR",kc:2091,note:"skoda-dily.cz 12/2026"}],
    bundle:[{n:"Plnění klimatizace R1234yf",oe:"služba",kc:null,on:1}]},
   {id:"kompresor",n:"Kompresor klimatizace",ico:"kompresor",
    symptoms:["klimatizace nechladí","hluk při zapnutí klimatizace"],
    v:[
-    {n:"Škoda Original",oe:"dle VIN",kc:null},
-    {n:"Sanden / Delphi (OE)",oe:"dle VIN",kc:null},
-    {n:"Denso",oe:"dle VIN",kc:null}],
-   bundle:[{n:"Plnění klimatizace R1234yf",oe:"služba",kc:null,on:1},{n:"Sušička klimatizace",oe:"dle VIN",kc:null,on:1}]},
+    {n:"Mahle (OE kvalita)",oe:"5Q0 816 803 B",kc:6374,note:"Ověř podle VIN – Octavia 3 má více variant · skoda-dily.cz 12/2026"},
+    {n:"Denso",oe:"5K0 820 803 L",kc:5896,note:"Starší provedení – ověř · skoda-dily.cz 12/2026"},
+    {n:"Valeo",oe:"5K0 820 803 L",kc:7070,note:"skoda-dily.cz 12/2026"}],
+   bundle:[{n:"Plnění klimatizace R1234yf",oe:"služba",kc:null,on:1},{n:"Vložka vysoušeče",oe:"5Q0 298 403 A",kc:3445,note:"Nissens 1388 Kč · skoda-dily.cz 12/2026",on:1}]},
   {id:"pumpa",n:"Vodní pumpa",ico:"pumpa",
    symptoms:["únik kapaliny","přehřívání"],
    v:[
@@ -249,7 +253,7 @@ const CATS = [
     {n:"Valeo",oe:"dle OE 03L 903 023 L",kc:null},
     {n:"Bosch",oe:"dle OE 03L 903 023 L",kc:null},
     {n:"AS-PL A3368PR",oe:"náhrada za 03L 903 023 J",kc:null,note:"Repasovaný – levnější varianta"}],
-   bundle:[{n:"Volnoběžka alternátoru",oe:"dle VIN",kc:null},{ref:"drazkovy",on:1}]},
+   bundle:[{n:"Volnoběžka alternátoru – Škoda",oe:"04L 903 219 D",kc:4033,note:"INA 1734 Kč · skoda-dily.cz 12/2026"},{ref:"drazkovy",on:1}]},
   {id:"starter",n:"Startér",ico:"starter",
    symptoms:["motor neprotočí","cvakání při startu"],
    v:[
@@ -268,9 +272,8 @@ const CATS = [
   {id:"pdc",n:"Parkovací senzory",ico:"pdc",
    symptoms:["parkovací senzory pípají trvale","chyba parkovacího asistenta"],
    v:[
-    {n:"Škoda Original",oe:"dle VIN",kc:null},
-    {n:"Valeo",oe:"dle VIN",kc:null},
-    {n:"Bosch",oe:"dle VIN",kc:null}],
+    {n:"Škoda Original",oe:"5Q0 919 275 C GRU",tier:"OEM",kc:789,note:"Základovaný – lakuje se do barvy · skoda-dily.cz 12/2026"},
+    {n:"Náhrada",oe:"5Q0 919 275 C GRU",kc:474,note:"skoda-dily.cz 12/2026"}],
    bundle:[{n:"Lakování senzoru do barvy",oe:"služba",kc:null}]},
   {id:"zhaveniS",n:"Žhavicí svíčka se snímačem tlaku („chytrá“)",ico:"zhaveni",
    sp:"1 ze 4 svíček · měří tlak ve válci",
@@ -298,9 +301,9 @@ const CATS = [
    bundle:[{n:"Seřízení světel",oe:"služba",kc:null,on:1}]},
   {id:"mlhovky",n:"Mlhovky / LED v nárazníku RS",glb:1,
    v:[
-    {n:"Škoda Original",oe:"dle VIN",kc:null},
-    {n:"Hella",oe:"dle VIN",kc:null},
-    {n:"Valeo",oe:"dle VIN",kc:null}],
+    {n:"Mlhovka levá RS s CORNER – Škoda",oe:"5E0 941 701 A",tier:"OEM",kc:3111,note:"Pravá 5E0 941 702 A · ověř podle VIN (RS má 2 provedení) · skoda-dily.cz 12/2026"},
+    {n:"Hella",oe:"5E0 941 701 A",kc:3741,note:"skoda-dily.cz 12/2026"},
+    {n:"Mlhovka levá RS – starší provedení",oe:"5E0 941 699 H",tier:"OEM",kc:5483,note:"Pravá 5E0 941 700 H · skoda-dily.cz 12/2026"}],
    bundle:[]},
   {id:"zadsvL",n:"Zadní světlo vnější LED (blatník)",glb:1,
    sp:"Combi facelift · levé / pravé",
@@ -323,8 +326,9 @@ const CATS = [
    bundle:[]},
   {id:"spz",n:"Osvětlení SPZ (LED)",ico:"svetlo",
    v:[
-    {n:"Škoda Original",oe:"dle VIN",kc:null},
-    {n:"TYC",oe:"dle VIN",kc:null}],
+    {n:"Škoda Original LED",oe:"3AF 943 021 A",tier:"OEM",kc:1209,note:"Ověř podle VIN · skoda-dily.cz 12/2026"},
+    {n:"Náhrada LED",oe:"3AF 943 021 A",kc:545,note:"skoda-dily.cz 12/2026"},
+    {n:"Škoda LED (jiné provedení)",oe:"5NA 943 021",kc:997,note:"Náhrada 382 Kč · skoda-dily.cz 12/2026"}],
    bundle:[]}]},
  {id:"karoserie",n:"Karoserie a plasty",asm:[
   {id:"narpred",n:"Přední nárazník RS (facelift)",glb:1,
@@ -334,17 +338,17 @@ const CATS = [
     {n:"Škoda Original",oe:"5E0 807 221 AA",tier:"OEM",kc:null,note:"Varianty AA / AB / AC podle výbavy (parkovací senzory, ostřikovače) – ověř podle VIN"},
     {n:"Použitý originál",oe:"5E0 807 221 AA",tier:"bazar",kc:null,note:"Často nabízen v barvě – zkontroluj úchyty"},
     {n:"Náhradní (Blic / Polcar)",oe:"dle OE",kc:null,note:"Levnější, horší lícování"}],
-   bundle:[{n:"Koncovka spoileru nárazníku RS",oe:"5E0 807 611",kc:null},{n:"Lakování do barvy",oe:"služba",kc:null,on:1},{n:"Mřížky nárazníku RS",oe:"dle VIN",kc:null}]},
+   bundle:[{n:"Koncovka spoileru nárazníku RS",oe:"5E0 807 611",kc:null},{n:"Lakování do barvy",oe:"služba",kc:null,on:1},{n:"Střední mřížka nárazníku RS",oe:"5E0 853 677 B 9B9",kc:1067,note:"skoda-dily.cz 12/2026"}]},
   {id:"narzad",n:"Zadní nárazník RS (difuzor)",glb:1,
    v:[
-    {n:"Škoda Original",oe:"dle VIN",kc:null},
-    {n:"Použitý originál",oe:"dle VIN",tier:"bazar",kc:null}],
+    {n:"Škoda Original RS Combi",oe:"5E9 807 421 B",tier:"OEM",kc:14198,note:"Základovaný, lakuje se · skoda-dily.cz 12/2026"},
+    {n:"Použitý originál",oe:"5E9 807 421 B",tier:"bazar",kc:null}],
    bundle:[{n:"Lakování do barvy",oe:"služba",kc:null,on:1}]},
   {id:"maska",n:"Maska chladiče RS (černá)",glb:1,
    v:[
-    {n:"Škoda Original",oe:"dle VIN",kc:null},
+    {n:"Rámeček masky RS – černý lesk",oe:"5E0 853 761 E 041",tier:"OEM",kc:2126,note:"skoda-dily.cz 12/2026"},
     {n:"Použitý originál",oe:"dle VIN",tier:"bazar",kc:null}],
-   bundle:[{n:"Znak vRS",oe:"dle VIN",kc:null}]},
+   bundle:[{n:"Znak vRS na masku",oe:"5E0 898 102",kc:380,note:"skoda-dily.cz 12/2026"},{n:"Zadní nápis RS",oe:"5E0 853 687 F BTK",kc:682,note:"skoda-dily.cz 12/2026"}]},
   {id:"blatnik",n:"Přední blatník",glb:1,
    v:[
     {n:"Škoda Original",oe:"dle VIN",kc:null},
@@ -368,9 +372,10 @@ const CATS = [
   {id:"zrcatko",n:"Zpětné zrcátko (sklo / kryt)",glb:1,
    symptoms:["prasklé sklo zrcátka","nefunguje sklápění"],
    v:[
-    {n:"Škoda Original",oe:"dle VIN",kc:null},
-    {n:"Blic",oe:"dle VIN",kc:null},
-    {n:"Sklo zrcátka (vyhřívané)",oe:"dle VIN",kc:null}],
+    {n:"Sklo zrcátka levé – Škoda",oe:"5E0 857 521",tier:"OEM",kc:2165,note:"Pravé 5E0 857 522 · skoda-dily.cz 12/2026"},
+    {n:"Sklo zrcátka levé – náhrada",oe:"5E0 857 521",kc:592,note:"skoda-dily.cz 12/2026"},
+    {n:"Sklo s nosnou deskou (vyhřívané) – levé",oe:"5E0 857 521 C",tier:"OEM",kc:6853,note:"Náhrada 5406 Kč · skoda-dily.cz 12/2026"},
+    {n:"Vnitřní kryt zrcátka levý",oe:"5E0 837 973 9B9",kc:868,note:"Pravý 5E0 837 974 9B9 · skoda-dily.cz 12/2026"}],
    bundle:[]},
   {id:"spoiler",n:"Spoiler 5. dveří RS",ico:"spoiler",
    v:[
@@ -378,7 +383,7 @@ const CATS = [
    bundle:[]},
   {id:"podbehy",n:"Plastové podběhy",ico:"podbeh",
    v:[
-    {n:"Škoda Original",oe:"dle VIN",kc:null},
+    {n:"Podběh přední pravý RS – Škoda",oe:"5E0 809 958 A",tier:"OEM",kc:1430,note:"Levý pro RS ověř podle VIN · skoda-dily.cz 12/2026"},
     {n:"Rezaw-Plast",oe:"dle VIN",kc:null}],
    bundle:[]},
   {id:"lapace",n:"Lapače nečistot přední",ico:"lapac",
@@ -387,8 +392,8 @@ const CATS = [
    bundle:[]},
   {id:"krytmotor",n:"Kryt pod motorem",ico:"kryt",
    v:[
-    {n:"Škoda Original",oe:"dle VIN",kc:null},
-    {n:"Rezaw-Plast",oe:"dle VIN",kc:null}],
+    {n:"Škoda Original",oe:"3Q0 825 236 D",tier:"OEM",kc:4383,note:"Spodní kryt pro diesel · skoda-dily.cz 12/2026"},
+    {n:"Náhrada",oe:"3Q0 825 236 D",kc:1082,note:"skoda-dily.cz 12/2026"}],
    bundle:[{n:"Plastové příchytky",oe:"dle VIN",kc:null,on:1}]}]},
  {id:"okna",n:"Okna a stěrače",asm:[
   {id:"celni",n:"Čelní sklo",glb:1,
@@ -424,7 +429,7 @@ const CATS = [
    bundle:[]},
   {id:"tesneni",n:"Těsnění dveří",ico:"tesneni",
    v:[
-    {n:"Škoda Original",oe:"dle VIN",kc:null}],
+    {n:"Těsnění předních dveří levé – Škoda",oe:"5E0 867 365 J",tier:"OEM",kc:770,note:"Pravé 5E0 867 366 J · skoda-dily.cz 12/2026"}],
    bundle:[]}]},
  {id:"kola",n:"Kola a pneu",asm:[
   {id:"pneu",n:"Pneumatiky 225/35 R19",glb:1,mo:72,
@@ -433,21 +438,21 @@ const CATS = [
     {n:"Kumho Ecsta",oe:"225/35 R19",kc:null},
     {n:"Michelin Pilot Sport",oe:"225/35 R19",kc:null},
     {n:"Continental SportContact",oe:"225/35 R19",kc:null}],
-   bundle:[{n:"Přezutí a vyvážení",oe:"služba",kc:null,on:1},{n:"Ventilky / TPMS",oe:"dle VIN",kc:null}]},
+   bundle:[{n:"Přezutí a vyvážení",oe:"služba",kc:null,on:1},{n:"Ventilek bezdušový",oe:"839 601 361",kc:75,note:"Bez TPMS · skoda-dily.cz 12/2026"}]},
   {id:"loziska",n:"Ložiska kol (náboje)",ico:"lozisko",
    symptoms:["hučení při jízdě","bručení v zatáčce"],
    v:[
-    {n:"Škoda Original",oe:"dle VIN",kc:null},
-    {n:"SKF",oe:"dle VIN",kc:null},
-    {n:"FAG",oe:"dle VIN",kc:null}],
+    {n:"Ložisko zadního kola – SKF",oe:"5Q0 598 611",kc:1375,note:"Náboj s ložiskem, přední pohon · skoda-dily.cz 12/2026"},
+    {n:"Ložisko zadního kola – SNR",oe:"5WA 501 611",kc:1481,note:"skoda-dily.cz 12/2026"},
+    {n:"Přední ložisko",oe:"dle VIN",kc:null}],
    bundle:[]},
   {id:"stab",n:"Tyčky stabilizátoru",ico:"tycka",
    symptoms:["klepání přes nerovnosti"],
    v:[
-    {n:"Škoda Original",oe:"dle VIN",kc:null},
-    {n:"Lemförder",oe:"dle VIN",kc:null},
-    {n:"Febi",oe:"dle VIN",kc:null}],
-   bundle:[{n:"Silentbloky stabilizátoru",oe:"dle VIN",kc:null}]}]},
+    {n:"Tyčka stabilizátoru přední – Lemförder",oe:"5Q0 411 315 C",kc:538,note:"Levá i pravá stejná · skoda-dily.cz 12/2026"},
+    {n:"TRW",oe:"5Q0 411 315 C",kc:434,note:"skoda-dily.cz 12/2026"},
+    {n:"Febi",oe:"5Q0 411 315 C",kc:374,note:"skoda-dily.cz 12/2026"}],
+   bundle:[]}]},
  {id:"interier",n:"Interiér",asm:[
   {id:"koberce",n:"Koberce / gumové rohože",ico:"koberec",
    v:[
@@ -518,7 +523,7 @@ const CASTI_3D = {
 };
 
 /* e-shopy: hledání OE čísla na konkrétním webu (přes Google site:), cenu si zapíšeš sám */
-const OBCHODY = [['Autodilyparts.cz', 'autodilyparts.cz'], ['Mroauto', 'mroauto.cz'], ['Motora.cz', 'motora.cz'], ['Auto Kelly', 'autokelly.cz'], ['Autodoc', 'autodoc.cz']];
+const OBCHODY = [['Škoda-díly.cz (Plzeň)', 'skoda-dily.cz'], ['Autodilyparts.cz', 'autodilyparts.cz'], ['Mroauto', 'mroauto.cz'], ['Motora.cz', 'motora.cz'], ['Auto Kelly', 'autokelly.cz'], ['Autodoc', 'autodoc.cz']];
 const STAVY = ['Chci koupit', 'Objednáno', 'Koupeno', 'Namontováno'];
 /* hovorová slova v hledání */
 const SYNONYMA = { brzdaky: 'desticky', brzdak: 'desticky', kotoucky: 'kotouce', rozvod: 'rozvody', remen: 'remen', olejak: 'olej', dpfko: 'dpf', fap: 'dpf', tlumak: 'tlumice', tlumaky: 'tlumice', stretac: 'sterace', sterak: 'sterace', steraky: 'sterace', baterka: 'baterie', aku: 'baterie', klima: 'klimatizace', svetlo: 'svet', koncak: 'zadni svetlo' };
