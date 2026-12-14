@@ -968,6 +968,18 @@ button.por-st::after{content:"";width:6px;height:6px;margin:0 0 3px 8px;display:
 #x3-leg .poz[aria-pressed=true]{border-color:var(--acc);background:var(--acc-soft)}
 #x3-leg .poz[aria-pressed=true] i{background:var(--acc);border-color:var(--acc);color:#14110d}
 
+/* celá sada */
+#x3-leg .leg-sada{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px 0 10px;border-radius:22px;border:1px solid var(--acc);color:#ffb066;font-size:13.5px;white-space:nowrap;background:none}
+#x3-leg .leg-sada .i{width:20px;height:20px}
+#x3-leg .leg-sada[aria-pressed=true]{background:var(--acc);color:#14110d}
+.cst-h i.sada{padding:0 5px}
+.cst-h i.sada .i{width:17px;height:17px}
+.cst-v{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:2px;min-width:0;flex:1 1 180px;cursor:pointer;padding:4px 0}
+.cst-v b{font-size:14.5px;color:var(--ink);line-height:1.25}
+.cst-v code{font:600 13.5px/1.2 var(--fm);color:var(--mute)}
+.cst-r.on .cst-v b{color:#ffb066}
+.cst-b .btn.on{border-color:var(--acc);background:var(--acc-soft);color:#ffb066}
+
 /* samostatná appka mimo Clauda: poradna se otevírá ve verzi v Claudovi, instalace z Clauda tu není, VIN se ukáže, až ho majitel zadá */
 .samostatna #uvod-app{display:none!important}
 .uvod-vin:has(#uvod-vin:empty){visibility:hidden}

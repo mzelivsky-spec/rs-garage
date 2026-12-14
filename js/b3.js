@@ -167,12 +167,12 @@ export async function partViewer(host, src, opts = {}) {
   const api = {
     names: cislovane.map(p => p.n),
     cisla: cislovane.map((p, i) => String(p.c || i + 1)),
-    highlight(i, fromPin) {
-      sel = i;
-      if (S) m.parts.forEach(p => { const on = sel >= 0 && cislovane[sel] === p; p.sch.line.color.setHex(on ? SCH_VYBER : SCH_CARA); p.sch.fill.color.setHex(on ? 0xffe8d6 : 0xffffff); });
-      cislovane.forEach((p, k) => { const on = k === sel; p.el.classList.toggle('on', on);
+    highlight(i, fromPin) {   /* i = index části, -1 = nic, pole = víc částí naráz (celá sada) */
+      sel = i; const mn = new Set(Array.isArray(i) ? i : i >= 0 ? [i] : []);
+      if (S) m.parts.forEach(p => { const on = [...mn].some(k => cislovane[k] === p); p.sch.line.color.setHex(on ? SCH_VYBER : SCH_CARA); p.sch.fill.color.setHex(on ? 0xffe8d6 : 0xffffff); });
+      cislovane.forEach((p, k) => { const on = mn.has(k); p.el.classList.toggle('on', on);
         p.mats.forEach(mm => { if (mm.userData.e0 === undefined) { mm.userData.e0 = mm.emissive.getHex(); mm.userData.ei = mm.emissiveIntensity; } mm.emissive.setHex(on ? ACCENT : mm.userData.e0); mm.emissiveIntensity = on ? .5 : mm.userData.ei; }); });
-      dirty = 2; if (fromPin && opts.onSelect) opts.onSelect(sel);
+      dirty = 2; if (fromPin && opts.onSelect && !Array.isArray(sel)) opts.onSelect(sel);
     },
     setExplode(on) { target = on ? 1 : 0; },
     dispose() { dead = true; cancelAnimationFrame(raf); ro.disconnect(); ctl.dispose(); disposeTree(m.g); if (cv.parentNode === host) host.removeChild(cv); lead.remove(); pins.remove(); }

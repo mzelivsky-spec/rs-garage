@@ -535,6 +535,13 @@ const CASTI_3D = {
   patedvere: { 'Sklo': 'zadnisklo', 'Červené sklo': 'zadsvV' }
 };
 
+/* celé sady (ve 3D / Schématu tlačítko „Celá sada“): m = možnosti, v = index varianty, b = index položky balíčku,
+   poz = pozice ETKA, které sada obsahuje (ve 3D se zvýrazní). Jen kde sada opravdu existuje. */
+const SADY = {
+  rozvody: { n: 'Sada rozvodů s vodní pumpou', m: [{ v: 0 }, { v: 1 }, { v: 2 }], poz: ['9', '11', '13', '14', '17', '20'], pozn: 'Řemen, napínací a vratné kladky a vodní pumpa. Přesný obsah (šrouby, matice) ověř u prodejce.' },
+  spojka: { n: 'Spojková sada', m: [{ v: 1, poz: ['1'] }, { b: 0, poz: ['1'] }, { v: 2, poz: ['1', '8'] }, { v: 3, poz: ['1', '8'] }], pozn: 'Lamela + přítlačný talíř, nebo celá sada i se setrvačníkem. Vypínač (CSC) bývá zvlášť – ověř.' }
+};
+
 /* e-shopy: hledání OE čísla na konkrétním webu (přes Google site:), cenu si zapíšeš sám */
 const OBCHODY = [['Škoda-díly.cz (Plzeň)', 'skoda-dily.cz'], ['Autodilyparts.cz', 'autodilyparts.cz'], ['Autodílos', 'autodilos.cz'], ['Mroauto', 'mroauto.cz'], ['Motora.cz', 'motora.cz'], ['Auto Kelly', 'autokelly.cz'], ['Autodoc', 'autodoc.cz']];
 const STAVY = ['Chci koupit', 'Objednáno', 'Koupeno', 'Namontováno'];
