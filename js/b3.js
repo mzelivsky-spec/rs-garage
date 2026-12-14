@@ -85,7 +85,7 @@ async function loadProc(id) {
   const B = await import('./b3dily.js'), g = new THREE.Group(), parts = [];
   B.stavba(id).forEach(p => {
     g.add(p.g); const mats = []; p.g.traverse(o => { if (o.isMesh) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m.emissive) mats.push(m); }); });
-    parts.push({ n: p.n || '', g: p.g, base: p.g.position.clone(), ex: V3(...p.ex), pin: V3(...p.pin), lokalni: true, mats });
+    parts.push({ n: p.n || '', c: p.c, g: p.g, base: p.g.position.clone(), ex: V3(...p.ex), pin: V3(...p.pin), lokalni: true, mats });
   });
   return { g, parts, size: new THREE.Box3().setFromObject(g).getSize(V3()).length() };
 }
@@ -134,8 +134,8 @@ export async function partViewer(host, src, opts = {}) {
   ctl.target.copy(ctr); const dist = cam.position.distanceTo(ctr); ctl.minDistance = dist * .4; ctl.maxDistance = dist * 1.8;
   let sel = -1, target = 1, cur = S ? 1 : 0, dirty = 3, raf = 0, dead = false;
   cislovane.forEach((p, i) => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'x3pin'; b.textContent = i + 1;
-    b.setAttribute('aria-label', (i + 1) + '. ' + p.n); b.addEventListener('click', () => api.highlight(sel === i ? -1 : i, true)); pins.appendChild(b); p.el = b;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'x3pin'; b.textContent = p.c || i + 1;
+    b.setAttribute('aria-label', (p.c || i + 1) + '. ' + p.n); b.addEventListener('click', () => api.highlight(sel === i ? -1 : i, true)); pins.appendChild(b); p.el = b;
   });
   const size = () => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.setSize(w, h, false); cam.aspect = w / h;
     if (opts.posun) cam.setViewOffset(w, h, w * opts.posun[0], h * opts.posun[1], w, h);   // obraz posunutý stranou, ať díl nezakrývá vložka v rohu
@@ -148,12 +148,16 @@ export async function partViewer(host, src, opts = {}) {
     if (Math.abs(target - cur) > .001) { cur += (target - cur) * .12; explode(m, cur); dirty = 2; }
     if (ctl.update()) dirty = 1; if (dirty <= 0) return; dirty--;
     r.render(sc, cam);
-    const w = host.clientWidth, h = host.clientHeight, placed = [];
+    const w = host.clientWidth, h = host.clientHeight, placed = [], ob = opts.prekazky ? opts.prekazky() : [];
     const pts = cislovane.map(p => { kotva(p, v).project(cam); return { p, ax: (v.x * .5 + .5) * w, ay: (-v.y * .5 + .5) * h, vis: v.z <= 1 }; });
     pts.slice().sort((a, b) => a.ay - b.ay).forEach(o => {
       let x = o.ax, y = o.ay - 30;
       for (let k = 0; k < 12; k++) { const hit = placed.find(q => Math.abs(q.x - x) < 34 && Math.abs(q.y - y) < 34); if (!hit) break; x = hit.x + (o.ax >= hit.x ? 36 : -36); if (k % 2) y -= 18; }
-      o.x = Math.max(18, Math.min(w - 18, x)); o.y = Math.max(18, Math.min(h - 18, y)); placed.push(o);
+      o.x = Math.max(18, Math.min(w - 18, x)); o.y = Math.max(18, Math.min(h - 18, y));
+      for (const q of ob) { const d = 18; if (o.x > q.l - d && o.x < q.r + d && o.y > q.t - d && o.y < q.b + d) {   // číslo nesmí ležet na tlačítkách
+        const c = [[o.x, q.b + d], [o.x, q.t - d], [q.l - d, o.y], [q.r + d, o.y]].filter(p => p[0] >= 18 && p[0] <= w - 18 && p[1] >= 18 && p[1] <= h - 18).sort((A, B) => Math.hypot(A[0] - o.x, A[1] - o.y) - Math.hypot(B[0] - o.x, B[1] - o.y));
+        if (c[0]) { o.x = c[0][0]; o.y = c[0][1]; } } }
+      placed.push(o);
     });
     let svg = '';
     pts.forEach(o => { const on = o.p.el.classList.contains('on'); o.p.el.hidden = !o.vis; o.p.el.style.transform = `translate(${o.x - 15}px,${o.y - 15}px)`;
@@ -162,6 +166,7 @@ export async function partViewer(host, src, opts = {}) {
   };
   const api = {
     names: cislovane.map(p => p.n),
+    cisla: cislovane.map((p, i) => String(p.c || i + 1)),
     highlight(i, fromPin) {
       sel = i;
       if (S) m.parts.forEach(p => { const on = sel >= 0 && cislovane[sel] === p; p.sch.line.color.setHex(on ? SCH_VYBER : SCH_CARA); p.sch.fill.color.setHex(on ? 0xffe8d6 : 0xffffff); });

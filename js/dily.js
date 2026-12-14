@@ -58,7 +58,7 @@ function otevriDil(id, zHashe) {
   const a = ASM[id]; if (!a) return;
   if (gDil().id !== id) vyberDil(id, true);   // garáž za detailem ukazuje stejný díl
   $('#g-vys').hidden = true;
-  if (aktDil !== id) { aktDil = id; dilTab = 'var'; mediaRezim = 'auto'; }
+  if (aktDil !== id) { aktDil = id; dilTab = 'var'; mediaRezim = 'auto'; cenaOtv = null; }
   const sh = otevri('dil', { velky: true, nad: a.cat.n, titul: a.n, telo: `<div class="media" id="dil-media"></div><div class="taby" role="tablist" aria-label="Části detailu"><button type="button" role="tab" id="tab-var" data-act="tab" data-t="var">Varianty</button><button type="button" role="tab" id="tab-kde" data-act="tab" data-t="kde">Kde koupit</button><button type="button" role="tab" id="tab-info" data-act="tab" data-t="info">Info</button></div><div id="dil-panel" role="tabpanel" tabindex="-1"></div>`, pata: '', kresli: kresliPanel });
   kresliMedia(); kresliPanel(sh);
   if (!zHashe && location.hash !== '#dil-' + id) { try { location.hash = 'dil-' + id; } catch (e) { } }
@@ -73,48 +73,123 @@ AKCE.dil = el => otevriDil(el.dataset.id);
 AKCE.tab = el => { dilTab = el.dataset.t; kresliPanel(listEl('dil')); $('#dil-panel').focus({ preventScroll: true }); };
 
 /* horní část detailu: 3D rozklad (díly z modelu), vlastní fotka, nebo ikona */
-/* malý výřez fotky vozu s hologramem dílu; ťuknutí vrátí do garáže, kde je díl vidět celý */
-function naAuteHTML(a) {
-  const h = gHolo(a), an = h && h.kotvy[h.uhel]; if (!an) return '';
-  const W = 132, Hh = 92, z = 1.25, cx = an[4] ? an[2] : an[0], cy = (an[4] ? an[3] : an[1] + 22);
-  const tx = Math.min(0, Math.max(W - GW * z, W / 2 - cx * z)), ty = Math.min(0, Math.max(Hh - GH * z, Hh / 2 - cy * z)), x = -GW * h.uhel;
-  return `<button type="button" class="naaute" data-act="naAute" aria-label="Ukázat díl na autě"><span class="na-o" style="transform:translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) scale(${z})"><img src="assets/garaz/g${h.uhel}.webp" alt="" class="na-f"><img src="assets/holo/body.webp" alt="" style="left:${x}px"><img src="assets/holo/${h.k}.webp" alt="" style="left:${x}px"></span><b>Na autě</b></button>`;
+/* ---------- pohled Na autě: fotka vozu s hologramem dílu, přepínání úhlů ---------- */
+const UHLY = ['Předek', 'Předek zleva', 'Levý bok', 'Zadek zleva', 'Zadek zprava', 'Pravý bok', 'Shora'];
+let navUhel = null, navZoom = true;
+const navH = a => { const h = gHolo(a); return h && h.kotvy[h.uhel] ? h : null; };
+function naAuteView(a) {
+  const h = navH(a), u = navUhel != null && h.kotvy[navUhel] ? navUhel : h.uhel, an = h.kotvy[u], kr = an[4] || 0;
+  const ax = kr ? an[2] : an[0], ay = kr ? an[3] : an[1] + 22, x = -GW * u;
+  const uhly = h.kotvy.map((k, i) => k ? i : -1).filter(i => i >= 0);
+  return `<div class="nav" id="nav" data-u="${u}" data-ax="${ax}" data-ay="${ay}" data-kr="${kr}"><div class="nav-o"><img src="assets/garaz/g${u}.webp" alt="" class="na-f"><img src="assets/holo/body.webp" alt="" style="left:${x}px"><img src="assets/holo/${h.k}.webp" alt="" style="left:${x}px" class="nav-h"></div><span class="nav-pul" aria-hidden="true"></span><span class="nav-tag">${esc(kratce(a))}</span></div>`;
 }
-AKCE.naAute = () => { const a = ASM[aktDil], h = a && gHolo(a); zavriDil(); if (h) gJdi(h.uhel); };
+function naAuteUhly(a) {
+  const h = navH(a), u = navUhel != null && h.kotvy[navUhel] ? navUhel : h.uhel, uhly = h.kotvy.map((k, i) => k ? i : -1).filter(i => i >= 0);
+  return `<div class="nav-u"><div class="seg nav-uh" role="group" aria-label="Úhel pohledu">${uhly.map(i => `<button type="button" class="cip" data-act="navUhel" data-u="${i}" aria-pressed="${i === u}">${UHLY[i]}</button>`).join('')}</div></div>`;
+}
+/* rozmístí výřez fotky tak, aby byl díl uprostřed (po změně velikosti i zoomu) */
+function navRozloz() {
+  const n = $('#nav'); if (!n) return; const W = n.clientWidth, Hh = n.clientHeight; if (!W) return;
+  const z = W / GW * (navZoom ? 1.55 : 1), ax = +n.dataset.ax, ay = +n.dataset.ay, kr = +n.dataset.kr;
+  const tx = Math.min(0, Math.max(W - GW * z, W / 2 - ax * z)), ty = Math.min(0, Math.max(Hh - GH * z, Hh * .56 - ay * z));
+  $('.nav-o', n).style.transform = `translate(${tx.toFixed(1)}px,${ty.toFixed(1)}px) scale(${z.toFixed(4)})`;
+  const px = tx + ax * z, py = ty + ay * z, r = Math.max(14, kr * z * .9), pul = $('.nav-pul', n), tag = $('.nav-tag', n);
+  pul.style.cssText = `left:${px.toFixed(1)}px;top:${py.toFixed(1)}px;width:${(2 * r).toFixed(0)}px;height:${(2 * r).toFixed(0)}px`;
+  const tw = tag.offsetWidth; tag.style.left = Math.max(8, Math.min(W - tw - 8, px - tw / 2)).toFixed(1) + 'px'; tag.style.top = Math.max(56, py - r - 40).toFixed(1) + 'px';
+}
+AKCE.navUhel = el => { navUhel = +el.dataset.u; kresliMedia(); };
+AKCE.navZoom = el => { navZoom = !navZoom; el.setAttribute('aria-pressed', String(navZoom)); el.lastChild.textContent = navZoom ? 'Přiblíženo' : 'Celé auto'; navRozloz(); };
+AKCE.naAute = () => { const a = ASM[aktDil], h = a && gHolo(a); zavriDil(); if (h) gJdi(navUhel != null && h.kotvy[navUhel] ? navUhel : h.uhel); };
+let navRO = null;
+
+/* ---------- vlastní schéma (obrázek z ETKA, který si Milan stáhne): jen v telefonu, v IndexedDB ---------- */
+async function schGet(id) { const db = await idb(); return new Promise((ok, ne) => { const t = db.transaction('f', 'readonly').objectStore('f').get('sch:' + id); t.onsuccess = () => ok(t.result || null); t.onerror = () => ne(t.error); }); }
+async function schPut(id, v) { const db = await idb(); return new Promise((ok, ne) => { const t = db.transaction('f', 'readwrite'), o = t.objectStore('f'); if (v) o.put(v, 'sch:' + id); else o.delete('sch:' + id); t.oncomplete = () => ok(); t.onerror = () => ne(t.error); }); }
+let schUrl = null, schKresl = false;
+AKCE.schNahraj = () => {
+  const id = aktDil, inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+  inp.onchange = async () => { const f = inp.files[0]; if (!f) return; try { await schPut(id, f); if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => { }); schKresl = false; toast('Schéma uloženo v telefonu'); if (aktDil === id) kresliMedia(); } catch (e) { toast('Schéma se nepodařilo uložit'); } };
+  inp.click();
+};
+AKCE.schPryc = async () => { const id = aktDil; try { await schPut(id, null); } catch (e) { } toast('Schéma odebráno'); if (aktDil === id) kresliMedia(); };
+AKCE.schKresl = () => { schKresl = !schKresl; kresliMedia(); };
+/* jednoduchý zoom obrázku: tažení, dva prsty, dvojité ťuknutí */
+function schZoom(box) {
+  const img = $('img', box); let s = 1, x = 0, y = 0; const P = new Map(); let d0 = 0, s0 = 1, last = 0;
+  const lim = () => { const w = box.clientWidth, h = box.clientHeight; x = Math.min(0, Math.max(w - w * s, x)); y = Math.min(0, Math.max(h - h * s, y)); img.style.transform = `translate(${x}px,${y}px) scale(${s})`; };
+  const zoomNa = (ns, cx, cy) => { ns = Math.max(1, Math.min(5, ns)); x = cx - (cx - x) * ns / s; y = cy - (cy - y) * ns / s; s = ns; lim(); };
+  box.addEventListener('pointerdown', e => { box.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 2) { const [a, b] = [...P.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); s0 = s; }
+    const t = Date.now(); if (P.size === 1 && t - last < 300) { const r = box.getBoundingClientRect(); zoomNa(s > 1.2 ? 1 : 2.5, e.clientX - r.left, e.clientY - r.top); } last = t; });
+  box.addEventListener('pointermove', e => { if (!P.has(e.pointerId)) return; const p = P.get(e.pointerId), r = box.getBoundingClientRect();
+    if (P.size === 1 && s > 1) { x += e.clientX - p[0]; y += e.clientY - p[1]; lim(); }
+    P.set(e.pointerId, [e.clientX, e.clientY]);
+    if (P.size === 2) { const [a, b] = [...P.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); zoomNa(s0 * d / d0, (a[0] + b[0]) / 2 - r.left, (a[1] + b[1]) / 2 - r.top); } });
+  const pust = e => P.delete(e.pointerId); box.addEventListener('pointerup', pust); box.addEventListener('pointercancel', pust);
+  return { zoom: k => zoomNa(s * k, box.clientWidth / 2, box.clientHeight / 2) };
+}
+let SZ = null;
+AKCE.schPlus = () => SZ && SZ.zoom(1.5); AKCE.schMinus = () => SZ && SZ.zoom(1 / 1.5);
+
 function znicX3() { x3Zeton++; if (X3) { try { X3.dispose(); } catch (e) { } X3 = null; } }
+function zrusMedia() { znicX3(); if (navRO) { navRO.disconnect(); navRO = null; } if (schUrl) { URL.revokeObjectURL(schUrl); schUrl = null; } SZ = null; }
 function kresliMedia() {
-  const a = ASM[aktDil], m = $('#dil-media'); if (!a || !m) return; znicX3();
-  const f = fotoDilu(a.id), chceFoto = f && mediaRezim !== '3d';
-  if (chceFoto) {
-    m.className = 'media mfoto'; m.innerHTML = `<img src="${esc(f)}" alt="Fotka: ${esc(a.n)}">` + `<div class="media-a"><button type="button" class="cip" data-act="media" data-m="3d">${ui('kostka')}3D rozklad</button></div>`;
-  } else {
-    const sch = mediaRezim === 'schema';
-    m.className = 'media m3d' + (sch ? ' msch' : '');
-    m.innerHTML = `<div class="x3w"><div class="x3" id="x3">${a.glb ? `<img class="x3-n" src="assets/nahledy/${a.id}.webp" alt="${esc(a.n)}" width="480" height="360">` : `<span class="x3-i">${dilIkona(a.ico)}</span>`}<span class="x3-s" id="x3-s">${mediaRezim === 'schema' ? 'Kreslím schéma…' : 'Načítám 3D…'}</span></div>${naAuteHTML(a)}</div><div class="media-a"><div class="seg" role="group" aria-label="Zobrazení dílu"><button type="button" class="cip" data-act="media" data-m="3d" aria-pressed="${!sch}">${ui('kostka')}3D</button><button type="button" class="cip" data-act="media" data-m="schema" aria-pressed="${sch}">${ui('denik')}Schéma</button></div><button type="button" class="cip" data-act="rozloz" aria-pressed="true" hidden>Rozložené</button>${f ? `<button type="button" class="cip" data-act="media" data-m="foto">${ui('foto')}Fotka</button>` : ''}</div><ol class="leg" id="x3-leg" hidden></ol><p class="leg-i" id="x3-inf" hidden></p>`;
-    nactiX3(a);
+  const a = ASM[aktDil], m = $('#dil-media'); if (!a || !m) return; zrusMedia();
+  const f = fotoDilu(a.id), h = navH(a);
+  if (mediaRezim === 'naaute' && !h) mediaRezim = '3d';
+  if (mediaRezim === 'auto') mediaRezim = f ? 'foto' : '3d';
+  const R = mediaRezim, seg = `<div class="seg" role="group" aria-label="Zobrazení dílu"><button type="button" class="cip" data-act="media" data-m="3d" aria-pressed="${R === '3d'}">${ui('kostka')}3D</button><button type="button" class="cip" data-act="media" data-m="schema" aria-pressed="${R === 'schema'}">${ui('denik')}Schéma</button>${h ? `<button type="button" class="cip" data-act="media" data-m="naaute" aria-pressed="${R === 'naaute'}">${ui('vuz')}Na autě</button>` : ''}${f ? `<button type="button" class="cip" data-act="media" data-m="foto" aria-pressed="${R === 'foto'}" aria-label="Fotka">${ui('foto')}</button>` : ''}</div>`;
+  if (R === 'foto') { m.className = 'media mfoto'; m.innerHTML = `<img src="${esc(f)}" alt="Fotka: ${esc(a.n)}"><div class="media-a">${seg}</div>`; return; }
+  if (R === 'naaute') {
+    m.className = 'media mnav'; m.innerHTML = `<div class="x3w">${naAuteView(a)}<div class="media-b"><button type="button" class="cip" data-act="navZoom" aria-pressed="${navZoom}">${ui('hledat')}<span>${navZoom ? 'Přiblíženo' : 'Celé auto'}</span></button><button type="button" class="cip" data-act="naAute">${ui('garaz')}V garáži</button></div></div>${naAuteUhly(a)}<div class="media-a">${seg}</div>`;
+    navRO = new ResizeObserver(navRozloz); navRO.observe($('#nav')); navRozloz(); return;
   }
+  const sch = R === 'schema';
+  m.className = 'media m3d' + (sch ? ' msch' : '') + ((ETKA_POZ[a.id] || []).length > 9 ? ' mnoho' : '');
+  m.innerHTML = `<div class="x3w"><div class="x3" id="x3">${a.glb ? `<img class="x3-n" src="assets/nahledy/${a.id}.webp" alt="${esc(a.n)}" width="480" height="360">` : `<span class="x3-i">${dilIkona(a.ico)}</span>`}<span class="x3-s" id="x3-s">${sch ? 'Kreslím schéma…' : 'Načítám 3D…'}</span></div><div class="media-b">${sch ? '' : `<button type="button" class="cip" data-act="rozloz" aria-pressed="true" hidden>Rozložené</button>`}</div></div><div class="media-a">${seg}</div><ol class="leg" id="x3-leg" hidden></ol><p class="leg-i" id="x3-inf" hidden></p>${sch ? `<div class="sch-vl" id="sch-vl"></div>` : ''}`;
+  if (sch) schMoje(a); else nactiX3(a);
 }
+/* ve Schématu: když má Milan uložený vlastní obrázek, ukáže ho; jinak kreslené schéma + nabídka nahrání */
+async function schMoje(a) {
+  const id = a.id; let b = null; try { b = await schGet(id); } catch (e) { }
+  if (aktDil !== id || mediaRezim !== 'schema') return;
+  const vl = $('#sch-vl');
+  if (b && !schKresl) {
+    schUrl = URL.createObjectURL(b); const x3 = $('#x3'); x3.classList.add('sch-img'); x3.innerHTML = `<img src="${schUrl}" alt="Schéma: ${esc(a.n)}" draggable="false">`; SZ = schZoom(x3);
+    $('#dil-media .media-b').innerHTML = `<button type="button" class="cip" data-act="schMinus" aria-label="Oddálit">−</button><button type="button" class="cip" data-act="schPlus" aria-label="Přiblížit">+</button>`;
+    const P = ETKA_POZ[id];
+    const leg = $('#x3-leg'); leg.hidden = !P; leg.classList.add('sch');
+    if (P) leg.innerHTML = P.map(p => `<li><span class="poz"><i>${esc(p[0])}</i><span>${esc(p[1])}${p[2] ? `<small>${esc(p[2])}</small>` : ''}</span></span></li>`).join('');
+    if (vl) vl.innerHTML = `<button type="button" class="lnk" data-act="schKresl">Kreslené schéma</button><button type="button" class="lnk" data-act="schNahraj">Nahradit obrázek</button><button type="button" class="lnk" data-act="schPryc">Odebrat</button>${etkaOdkaz(a)}`;
+    return;
+  }
+  nactiX3(a);
+  if (vl) vl.innerHTML = b ? `<button type="button" class="lnk" data-act="schKresl">Moje schéma</button>${etkaOdkaz(a)}` : `<button type="button" class="btn sm" data-act="schNahraj">${ui('nahrat')}Nahrát schéma</button><span class="note">Obrázek z ETKA, který si stáhneš. Zůstane jen v telefonu.</span>`;
+}
+const etkaOdkaz = a => `<a class="lnk" href="${esc(urlEtka(a.id))}" target="_blank" rel="noopener">Otevřít v ETKA${ui('ven')}</a>`;
 async function nactiX3(a) {
   const z = ++x3Zeton, host = $('#x3');
   try {
     const B = await import(m3Url('js/b3.js')); if (z !== x3Zeton) return;
-    const v = await B.partViewer(host, a.glb ? { url: m3Url(soubor('dily/' + a.id + '.glb')) } : { dil: a.id }, { schema: mediaRezim === 'schema', onSelect: i => zvyrazni(i, true), onTouch: () => { const s = $('#x3-tip'); if (s) s.remove(); }, posun: mediaRezim === 'schema' ? [0, -.07] : $('#dil-media .naaute') ? [.05, .05] : null, okraj: mediaRezim === 'schema' ? .8 : $('#dil-media .naaute') ? .84 : .93 });
+    const v = await B.partViewer(host, a.glb ? { url: m3Url(soubor('dily/' + a.id + '.glb')) } : { dil: a.id }, { schema: mediaRezim === 'schema', onSelect: i => zvyrazni(i, true), onTouch: () => { const s = $('#x3-tip'); if (s) s.remove(); }, posun: mediaRezim === 'schema' ? [0, -.07] : [0, -.06], okraj: mediaRezim === 'schema' ? .8 : .88, prekazky: () => { const hb = host.getBoundingClientRect(); return $$('#dil-media .media-a, #dil-media .media-b, #x3-tip').map(e => { const r = e.getBoundingClientRect(); return r.width ? { l: r.left - hb.left, t: r.top - hb.top, r: r.right - hb.left, b: r.bottom - hb.top } : null; }).filter(Boolean); } });
     if (z !== x3Zeton) { v.dispose(); return; }
     X3 = v;
     const sch = mediaRezim === 'schema';
     const tip = document.createElement('span'); tip.className = 'x3-s'; tip.id = 'x3-tip'; tip.textContent = sch ? 'Ťukni na číslo' : 'Táhni a otoč'; host.appendChild(tip);
     const leg = $('#x3-leg'); leg.hidden = false; leg.classList.toggle('sch', sch);
-    leg.innerHTML = v.names.map((n, i) => { const c = sch ? cisloCasti(a, n, i) : null; return `<li><button type="button" data-act="cast" data-i="${i}" aria-pressed="false"><i>${i + 1}</i><span>${esc(n)}${c ? `<small>${esc(c)}</small>` : ''}</span></button></li>`; }).join('')
+    leg.innerHTML = v.names.map((n, i) => { const c = sch ? etkaCislo(a, v.cisla && v.cisla[i]) || cisloCasti(a, n, i) : null; return `<li><button type="button" data-act="cast" data-i="${i}" aria-pressed="false"><i>${v.cisla ? v.cisla[i] : i + 1}</i><span>${esc(n)}${c ? `<small>${esc(c)}</small>` : ''}</span></button></li>`; }).join('')
       + (sch ? `<li class="leg-7zap"><a class="lnk" href="${esc(urlEtka(a.id))}" target="_blank" rel="noopener">${(ETKA[a.id] || '').length === 6 ? 'Originální schéma ETKA s čísly' : 'Katalog ETKA – skupina'}${ui('ven')}</a><a class="lnk lnk2" href="${esc(URL_7ZAP)}" target="_blank" rel="noopener">7zap${ui('ven')}</a></li>` : '');
     const r = $('#dil-media [data-act="rozloz"]'); if (r) r.hidden = sch;
   } catch (e) { console.warn('3D díl', e); const s = $('#x3-s'); if (s) s.textContent = '3D se nepodařilo načíst'; }
 }
 /* k části ze schématu najde v katalogu sestavy OE číslo (varianta nebo balíček se stejným slovem v názvu) */
+const etkaCislo = (a, poz) => { const p = poz && (ETKA_POZ[a.id] || []).find(x => x[0] === poz); return p ? p[2] : null; };
 function cisloCasti(a, n, i) {
   if (i === 0) { const v = a.v[vyber(a)]; return v && jeCislo(v.oe) ? v.oe : null; }
-  const w = bezDia(n).split(/[^a-z0-9]+/).find(x => x.length > 3); if (!w) return null;
+  const OBECNE = /^(brzd|predn|zadn|levy|prav|sada|dilu|motor|horni|dolni|vnitr|vnej)/;   // slova, podle kterých se díl nedá poznat
+  const slova = t => bezDia(t).split(/[^a-z0-9]+/).filter(x => x.length > 3 && !OBECNE.test(x)).map(x => x.slice(0, 5));
+  const w = slova(n); if (!w.length) return null;
   const pol = a.bundle.map(polozkaBalicku).filter(x => x && x.oe && jeCislo(x.oe));
-  const hit = pol.find(x => bezDia(x.n).startsWith(w.slice(0, 5)));
+  const hit = pol.find(x => { const s = slova(x.n); return w.every(k => s.includes(k)); });
   return hit ? hit.oe : null;
 }
 let castOn = -1;
@@ -165,25 +240,26 @@ function srovnaniHTML(a) {
   return `<section class="srovnani" aria-label="Originál a náhrada"><div class="srov-r">${dlazdice(o, 'Originál Škoda', 'orig')}${dlazdice(n, 'Nejlevnější náhrada', 'nahr')}</div>${uspora}</section>`;
 }
 function panelVarianty(a) {
-  const si = vyber(a), on = balicekVyber(a), B = a.bundle.map(polozkaBalicku);
-  return srovnaniHTML(a) + `<div class="vars-h"><h3>${a.v.length > 1 ? 'Vyber variantu' : 'Varianta'}</h3>${a.v.length > 1 ? `<span class="poc" id="var-poc">${si + 1} / ${a.v.length}</span><span class="vars-n"><button type="button" class="ibtn sm" data-act="varPosun" data-d="-1" aria-label="Předchozí varianta">${ui('zpet')}</button><button type="button" class="ibtn sm" data-act="varPosun" data-d="1" aria-label="Další varianta">${ui('dal')}</button></span>` : ''}</div>
-  <div class="vars${a.v.length === 1 ? ' jedna' : ''}" id="vars" role="radiogroup" aria-label="Varianty dílu">${a.v.map((v, i) => { const c = cenaVar(a, i), h = hledani(a, v); return `<div class="var" role="radio" tabindex="${i === si ? 0 : -1}" aria-checked="${i === si}" data-act="var" data-i="${i}"><span class="var-h"><span class="tier">${esc(v.tier === 'bazar' ? 'Použitý' : v.tier === 'servis' ? 'Služba' : jeOriginal(v, i) ? 'Originál' : 'Náhrada')}</span>${/ověř/i.test(v.note || '') || /^dle (VIN|PR)/i.test(v.oe) ? '<span class="overit">k ověření</span>' : ''}<i class="rad" aria-hidden="true"></i></span><b>${esc(v.n)}</b><span class="var-oe">${oeHTML(v.oe)}${h && !h.odkaz ? `<button type="button" class="ibtn sm" data-act="kopie" data-t="${esc(h.oe)}" aria-label="Zkopírovat číslo ${esc(h.oe)}">${ui('kopie')}</button>` : ''}</span><span class="var-c">${c.kc != null ? `<b>${c.moje ? '' : '~ '}${cena(c.kc)}</b><small>${c.moje ? 'tvoje cena' : 'orientačně ' + esc(CENY_K)}</small>` : '<small>cenu zatím neznáme</small>'}</span>${v.note ? `<span class="var-p">${esc(v.note)}</span>` : ''}</div>`; }).join('')}</div>
+  const si = vyber(a), on = balicekVyber(a), B = a.bundle.map(polozkaBalicku), jedna = a.v.length === 1;
+  /* úspora: nejlevnější originál vs. nejlevnější náhrada (jen když známe obě ceny) */
+  const ceny = a.v.map((v, i) => ({ i, v, c: cenaVar(a, i).kc })).filter(x => x.c != null && x.v.tier !== 'bazar' && x.v.tier !== 'servis');
+  const nej = l => l.sort((x, y) => x.c - y.c)[0], o = nej(ceny.filter(x => jeOriginal(x.v, x.i))), n = nej(ceny.filter(x => !jeOriginal(x.v, x.i)));
+  const usp = o && n && o.c > n.c ? `<p class="usp">Nejlevnější náhrada vyjde o <b>${cena(o.c - n.c)}</b> levněji než originál.</p>` : '';
+  return `<h3 class="vars-t">${jedna ? 'Díl' : 'Vyber díl'}</h3>
+  <div class="vars${jedna ? ' jedna' : ''}" id="vars" role="radiogroup" aria-label="Varianty dílu">${a.v.map((v, i) => { const c = cenaVar(a, i), h = hledani(a, v), tier = v.tier === 'bazar' ? 'Použitý' : v.tier === 'servis' ? 'Služba' : jeOriginal(v, i) ? 'Originál' : 'Náhrada';
+    return `<div class="var" role="radio" tabindex="${i === si ? 0 : -1}" aria-checked="${i === si}" data-act="var" data-i="${i}"><i class="rad" aria-hidden="true"></i><span class="var-b"><span class="var-h"><span class="tier ${tier === 'Originál' ? 'orig' : ''}">${tier}</span>${/ověř/i.test(v.note || '') || /^dle (VIN|PR)/i.test(v.oe) ? '<span class="overit">k ověření</span>' : ''}</span><b>${esc(v.n)}</b><span class="var-oe">${oeHTML(v.oe)}${h && !h.odkaz ? `<button type="button" class="ibtn sm" data-act="kopie" data-t="${esc(h.oe)}" aria-label="Zkopírovat číslo ${esc(h.oe)}">${ui('kopie')}</button>` : ''}</span>${v.note ? `<span class="var-p">${esc(v.note)}</span>` : ''}</span><span class="var-c">${c.kc != null ? `<b>${c.moje ? '' : '~'}${cena(c.kc)}</b><small>${c.moje ? 'tvoje cena' : 'orientačně'}</small>` : '<small>cena ?</small>'}</span></div>`; }).join('')}</div>${usp}
   ${B.length ? `<section class="blok"><h3>K tomu se hodí</h3><ul class="bal">${B.map((x, i) => `<li><label><input type="checkbox" data-ch="bal" data-i="${i}"${on[i] ? ' checked' : ''}><span class="bal-t"><b>${esc(x.n)}</b>${x.oe ? `<small>${esc(x.oe)}</small>` : ''}${x.note ? `<small>${esc(x.note)}</small>` : ''}</span><em>${x.kc == null ? '' : cena(x.kc)}</em></label></li>`).join('')}</ul></section>` : ''}`;
 }
-function vyberVar(i, posun) {
+function vyberVar(i) {
   const a = ASM[aktDil], n = a.v.length; i = (i + n) % n; D.sel[a.id] = i; uloz('sel');
   $$('#vars .var').forEach((c, k) => { c.setAttribute('aria-checked', String(k === i)); c.tabIndex = k === i ? 0 : -1; });
-  const pc = $('#var-poc'); if (pc) pc.textContent = (i + 1) + ' / ' + n;
-  const c = $$('#vars .var')[i]; if (posun && c) c.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-  $$('.srov[data-i]').forEach(b => b.classList.toggle('on', +b.dataset.i === i));
-  kresliPatu(listEl('dil'), a); prekresliPohled(); return c;
+  kresliPatu(listEl('dil'), a); prekresliPohled(); return $$('#vars .var')[i];
 }
-AKCE.var = el => vyberVar(+el.dataset.i, true);
-AKCE.varPosun = el => vyberVar(vyber(ASM[aktDil]) + (+el.dataset.d), true);
+AKCE.var = el => vyberVar(+el.dataset.i);
 document.addEventListener('keydown', e => {
   const c = e.target.closest && e.target.closest('.var'); if (!c || e.target !== c) return;
-  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); vyberVar(+c.dataset.i, true); }
-  else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); const n = vyberVar(+c.dataset.i + (e.key === 'ArrowRight' ? 1 : -1), true); if (n) n.focus({ preventScroll: true }); }
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); vyberVar(+c.dataset.i); }
+  else if (/^Arrow(Right|Left|Down|Up)$/.test(e.key)) { e.preventDefault(); const n = vyberVar(+c.dataset.i + (/Right|Down/.test(e.key) ? 1 : -1)); if (n) n.focus({ preventScroll: true }); }
 });
 ZMENA.bal = () => { const a = ASM[aktDil]; D.bun[a.id] = $$('#dil-panel [data-ch=bal]').map(x => x.checked); uloz('bun'); kresliPatu(listEl('dil'), a); };
 
@@ -194,11 +270,15 @@ function panelKde(a) {
   if (!h) return hl + `<p class="note">Tahle varianta nemá přesné číslo dílu, takže ji nejde spolehlivě hledat. Nejdřív číslo ověř podle VIN.</p><div class="radek"><a class="btn" href="${esc(urlGoogle([v.n.replace(/\s*\(.*\)/, ''), a.n.replace(/\s*\(.*\)/, ''), 'Octavia 3 RS'].join(' ')))}" target="_blank" rel="noopener">Zkusit hledat na Googlu${ui('ven')}</a></div>${zadaniBlok()}`;
   return hl + `${h.odkaz ? `<p class="note">Hledá se podle čísla originálu ${esc(h.oe)} a značky.</p>` : ''}
   <div class="radek"><a class="btn pri" href="${esc(urlZbozi(h.q))}" target="_blank" rel="noopener">Porovnat na Zboží.cz${ui('ven')}</a></div>
-  <ul class="obch">${OBCHODY.map(([jm, dom]) => { const k = klicObchodu(dom), p = m[k], nej = p && p.p != null && c.moje && c.kde === k; return `<li class="${nej ? 'nej' : ''}"><span class="obch-n"><b>${esc(jm)}</b>${p && p.p != null ? `<small>${nej ? 'nejlevnější · ' : ''}${p.d ? 'zapsáno ' + datum(p.d) : 'zapsáno'}</small>` : ''}</span><label class="sr" for="oc-${k}">Cena v obchodě ${esc(jm)} v Kč</label><input id="oc-${k}" inputmode="numeric" autocomplete="off" placeholder="Kč" data-ch="cenaObch" data-s="${k}" value="${p && p.p != null ? fmt(p.p) : ''}"><a class="btn sm" href="${esc(urlObchod(dom, h.q))}" target="_blank" rel="noopener" aria-label="Hledat v obchodě ${esc(jm)}">Hledat${ui('ven')}</a></li>`; }).join('')}</ul>
-  <p class="note">Appka ceny z e-shopů sama nestahuje. Najdi díl, zapiš cenu – nejnižší se označí a počítá se v seznamu.</p>${zadaniBlok()}`;
+  <ul class="obch">${OBCHODY.map(([jm, dom]) => { const k = klicObchodu(dom), p = m[k], ma = p && p.p != null, nej = ma && c.moje && c.kde === k, edit = cenaOtv === k;
+    return `<li class="${nej ? 'nej' : ''}${edit ? ' edit' : ''}"><span class="obch-n"><b>${esc(jm)}</b>${ma && !edit ? `<button type="button" class="obch-p" data-act="cenaZapis" data-s="${k}" aria-label="Upravit cenu v obchodě ${esc(jm)}">${nej ? 'nejlevnější · ' : ''}${cena(p.p)}${p.d ? ' · ' + datum(p.d) : ''}</button>` : ''}</span>${edit ? `<label class="sr" for="oc-${k}">Cena v obchodě ${esc(jm)} v Kč</label><input id="oc-${k}" inputmode="numeric" autocomplete="off" placeholder="Kč" data-ch="cenaObch" data-s="${k}" value="${ma ? fmt(p.p) : ''}" enterkeyhint="done">` : ma ? '' : `<button type="button" class="obch-z" data-act="cenaZapis" data-s="${k}" aria-label="Zapsat cenu v obchodě ${esc(jm)}">+ cena</button>`}<a class="btn sm" href="${esc(urlObchod(dom, h.q))}" target="_blank" rel="noopener" aria-label="Hledat v obchodě ${esc(jm)}">Hledat${ui('ven')}</a></li>`; }).join('')}</ul>
+  <p class="note">Hledat otevře e-shop rovnou s číslem dílu. Když najdeš cenu, zapiš ji přes „+ cena“ – nejlevnější se označí a počítá se v seznamu.</p>${zadaniBlok()}`;
 }
 const zadaniBlok = () => `<section class="blok"><h3>Aktuální ceny</h3><p class="note">Orientační ceny v katalogu jsou k ${esc(CENY_K)}. Zkopíruj zadání, vlož ho do chatu s Claudem a ceny se dohledají a doplní.</p><div class="radek"><button type="button" class="btn" data-act="zadaniDil">${ui('kopie')}Zkopírovat zadání</button></div></section>`;
-ZMENA.cenaObch = el => {
+let cenaOtv = null;
+AKCE.cenaZapis = el => { cenaOtv = el.dataset.s; const sb = $('.sh-b', listEl('dil')), y = sb.scrollTop; kresliPanel(listEl('dil')); sb.scrollTop = y; const i = $('#oc-' + cenaOtv); if (i) { i.focus(); i.select(); } };
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.ch === 'cenaObch') { e.preventDefault(); e.target.blur(); } });
+ZMENA.cenaObch = el => { cenaOtv = null;
   const a = ASM[aktDil], klic = a.id + ':' + vyber(a), m = D.shop[klic] || (D.shop[klic] = {}), p = cislo(el.value);
   if (p == null) delete m[el.dataset.s]; else m[el.dataset.s] = { p, d: dnes() };
   if (!Object.keys(m).length) delete D.shop[klic]; uloz('shop');
