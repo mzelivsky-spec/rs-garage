@@ -62,7 +62,7 @@ const CATS = [
     {n:"Kompletní sada se setrvačníkem",oe:"600 037 100",kc:10100,note:"~325–483 € (skoda-parts.com) – ověř podle VIN"},
     {n:"LuK RepSet DMF (GTD/CUNA)",oe:"kit 03L 105 266",kc:27200,note:"Setrvačník + lamela + přítlak + vypínák · ~1 090 €"},
     {n:"SACHS – setrvačník DMF 2294 002 290",oe:"náhrada za 03L 105 266 DJ",kc:7408,note:"Se šrouby · tvůj nákup 6/2025 na autodilyparts.cz"}],
-   bundle:[{n:"Spojková sada SACHS (lamela + přítlak)",oe:"3000 990 589",kc:5440,note:"Tvůj nákup 6/2025 na autodilos.cz · 10/2025 reklamace kvůli prokluzu"},{n:"Omezovač max. točivého momentu LuK",oe:"418 0406 10",kc:356,note:"Tvůj nákup 9/2025 na autodilyparts.cz"},{n:"Šrouby setrvačníku",oe:"dle VIN",kc:null},{n:"Vypínací ložisko",oe:"v sadě",kc:null}]}]},
+   bundle:[{n:"Spojková sada SACHS (lamela + přítlak)",oe:"3000 990 589",kc:5440,note:"Tvůj nákup 6/2025 na autodilos.cz · prokluz byl chybou montáže, ne dílu"},{n:"Omezovač max. točivého momentu LuK",oe:"418 0406 10",kc:356,note:"Tvůj nákup 9/2025 na autodilyparts.cz"},{n:"Šrouby setrvačníku",oe:"dle VIN",kc:null},{n:"Vypínací ložisko",oe:"v sadě",kc:null}]}]},
  {id:"brzdy",n:"Podvozek a brzdy",asm:[
   {id:"pbrzdy",n:"Přední brzdové kotouče 312×25",glb:1,pr:"1LG",
    sp:"312×25 mm · TRW jednopístkový třmen · ověřeno díly 7/2025",
