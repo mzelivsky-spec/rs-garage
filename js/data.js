@@ -98,7 +98,7 @@ const CATS = [
     {n:"Zimmermann 310×22",oe:"5Q0 615 601 E",kc:5400,note:"108,09 €/ks (skoda-parts.com)"},
     {n:"TRW / ATE 272×10",oe:"dle OE 5Q0 615 601 D",kc:null},
     {n:"Brembo Xtra (vrtané) 08.B413.1X",oe:"dle OE 5Q0 615 601 D",kc:3634,note:"272×10 mm · tvůj nákup 7/2025 na autodilyparts.cz, cena za 2 ks"}],
-   bundle:[{n:"Zadní destičky – Škoda",oe:"JZW 698 451 AC",kc:1218,note:"TRW 598 Kč · Brembo 503 Kč – ověř 272 vs 310 mm · skoda-dily.cz 12/2026",on:1},{n:"Brzdová kapalina DOT 4",oe:"VW 501 14",kc:null}]},
+   bundle:[{n:"Zadní destičky – Škoda",oe:"JZW 698 451 AC",kc:1218,note:"TRW 598 Kč · Brembo 503 Kč · skoda-dily.cz 12/2026",on:1},{n:"Zadní destičky – Brembo Xtra",oe:"P 85 135X",kc:1123,note:"Tvůj nákup 7/2025. Pozor: P 85 020X nesedí, ty jsou pro menší zadní brzdy"},{n:"Brzdová kapalina DOT 4",oe:"VW 501 14",kc:null}]},
   {id:"tlumice",n:"Tlumiče a pružiny",ico:"tlumic",
    symptoms:["klepe předek","houpání auta","nerovnoměrně sjeté pneu"],
    v:[
