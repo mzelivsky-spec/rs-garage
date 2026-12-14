@@ -135,6 +135,7 @@ function zrusMedia() { znicX3(); if (navRO) { navRO.disconnect(); navRO = null; 
 /* díly, jejichž rozložený model je vysoký – dostanou čtvercové okno jako díly s mnoha pozicemi */
 const VYSOKE = new Set(['olej', 'vzduch', 'palivo']);
 function kresliMedia() {
+  castOn = -1; CAST = null;
   const a = ASM[aktDil], m = $('#dil-media'); if (!a || !m) return; zrusMedia();
   const f = fotoDilu(a.id), h = navH(a);
   if (mediaRezim === 'naaute' && !h) mediaRezim = '3d';
@@ -147,7 +148,7 @@ function kresliMedia() {
   }
   const sch = R === 'schema';
   m.className = 'media m3d' + (sch ? ' msch' : '') + ((ETKA_POZ[a.id] || []).length > 9 || VYSOKE.has(a.id) ? ' mnoho' : '');
-  m.innerHTML = `<div class="x3w"><div class="x3" id="x3">${a.glb ? `<img class="x3-n" src="assets/nahledy/${a.id}.webp" alt="${esc(a.n)}" width="480" height="360">` : `<span class="x3-i">${dilIkona(a.ico)}</span>`}<span class="x3-s" id="x3-s">${sch ? 'Kreslím schéma…' : 'Načítám 3D…'}</span></div><div class="media-b">${sch ? '' : `<button type="button" class="cip" data-act="rozloz" aria-pressed="true" hidden>Rozložené</button>`}</div></div><div class="media-a">${seg}</div><ol class="leg" id="x3-leg" hidden></ol><p class="leg-i" id="x3-inf" hidden></p>${sch ? `<div class="sch-vl" id="sch-vl"></div>` : ''}`;
+  m.innerHTML = `<div class="x3w"><div class="x3" id="x3">${a.glb ? `<img class="x3-n" src="assets/nahledy/${a.id}.webp" alt="${esc(a.n)}" width="480" height="360">` : `<span class="x3-i">${dilIkona(a.ico)}</span>`}<span class="x3-s" id="x3-s">${sch ? 'Kreslím schéma…' : 'Načítám 3D…'}</span></div><div class="media-b">${sch ? '' : `<button type="button" class="cip" data-act="rozloz" aria-pressed="true" hidden>Rozložené</button>`}</div></div><div class="media-a">${seg}</div><ol class="leg" id="x3-leg" hidden></ol><div class="leg-i" id="x3-inf" hidden></div>${sch ? `<div class="sch-vl" id="sch-vl"></div>` : ''}`;
   if (sch) schMoje(a); else nactiX3(a);
 }
 /* ve Schématu: když má Milan uložený vlastní obrázek, ukáže ho; jinak kreslené schéma + nabídka nahrání */
@@ -160,7 +161,7 @@ async function schMoje(a) {
     $('#dil-media .media-b').innerHTML = `<button type="button" class="cip" data-act="schMinus" aria-label="Oddálit">−</button><button type="button" class="cip" data-act="schPlus" aria-label="Přiblížit">+</button>`;
     const P = ETKA_POZ[id];
     const leg = $('#x3-leg'); leg.hidden = !P; leg.classList.add('sch');
-    if (P) leg.innerHTML = P.map(p => `<li><span class="poz"><i>${esc(p[0])}</i><span>${esc(p[1])}${p[2] ? `<small>${esc(p[2])}</small>` : ''}</span></span></li>`).join('');
+    if (P) leg.innerHTML = P.map(p => `<li><button type="button" class="poz" data-act="poz" data-p="${esc(p[0])}" data-n="${esc(p[1])}" aria-pressed="false"><i>${esc(p[0])}</i><span>${esc(p[1])}${p[2] ? `<small>${esc(p[2])}</small>` : ''}</span></button></li>`).join('');
     if (vl) vl.innerHTML = `<button type="button" class="lnk" data-act="schKresl">Kreslené schéma</button><button type="button" class="lnk" data-act="schNahraj">Nahradit obrázek</button><button type="button" class="lnk" data-act="schPryc">Odebrat</button>${etkaOdkaz(a)}`;
     return;
   }
@@ -172,7 +173,7 @@ async function nactiX3(a) {
   const z = ++x3Zeton, host = $('#x3');
   try {
     const B = await import(m3Url('js/b3.js')); if (z !== x3Zeton) return;
-    const v = await B.partViewer(host, a.glb ? { url: m3Url(soubor('dily/' + a.id + '.glb')) } : { dil: a.id }, { schema: mediaRezim === 'schema', onSelect: i => zvyrazni(i, true), onTouch: () => { const s = $('#x3-tip'); if (s) s.remove(); }, posun: mediaRezim === 'schema' ? [0, -.07] : [0, -.06], okraj: mediaRezim === 'schema' ? .8 : (ETKA_POZ[a.id] || []).length > 9 ? .97 : .88, prekazky: () => { const hb = host.getBoundingClientRect(); return $$('#dil-media .media-a, #dil-media .media-b, #x3-tip').map(e => { const r = e.getBoundingClientRect(); return r.width ? { l: r.left - hb.left, t: r.top - hb.top, r: r.right - hb.left, b: r.bottom - hb.top } : null; }).filter(Boolean); } });
+    const v = await B.partViewer(host, a.glb ? { url: m3Url(soubor('dily/' + a.id + '.glb')) } : { dil: a.id }, { schema: mediaRezim === 'schema', onSelect: i => zvyrazniCast(i, true), onTouch: () => { const s = $('#x3-tip'); if (s) s.remove(); }, posun: mediaRezim === 'schema' ? [0, -.07] : [0, -.06], okraj: mediaRezim === 'schema' ? .8 : (ETKA_POZ[a.id] || []).length > 9 ? .97 : .88, prekazky: () => { const hb = host.getBoundingClientRect(); return $$('#dil-media .media-a, #dil-media .media-b, #x3-tip').map(e => { const r = e.getBoundingClientRect(); return r.width ? { l: r.left - hb.left, t: r.top - hb.top, r: r.right - hb.left, b: r.bottom - hb.top } : null; }).filter(Boolean); } });
     if (z !== x3Zeton) { v.dispose(); return; }
     X3 = v;
     const sch = mediaRezim === 'schema';
@@ -194,15 +195,72 @@ function cisloCasti(a, n, i) {
   const hit = pol.find(x => { const s = slova(x.n); return w.every(k => s.includes(k)); });
   return hit ? hit.oe : null;
 }
-let castOn = -1;
-function zvyrazni(i, zPinu) {
+let castOn = -1, CAST = null;
+function zvyrazniCast(i, zPinu) {
   castOn = i; if (!zPinu && X3) X3.highlight(i);
   $$('#x3-leg button').forEach((b, k) => b.setAttribute('aria-pressed', String(k === i)));
-  const inf = $('#x3-inf'), a = ASM[aktDil]; if (!inf || !a) return;
-  const n = i >= 0 && X3 ? X3.names[i] : null, kam = n && CASTI_3D[a.id] && ASM[CASTI_3D[a.id][n]];
-  inf.hidden = !kam; if (kam) inf.innerHTML = `<span>${esc(n)} je v katalogu zvlášť:</span><button type="button" class="lnk" data-act="dil" data-id="${kam.id}">${esc(kam.n)}${ui('dal')}</button>`;
+  const a = ASM[aktDil]; if (!a) return;
+  const n = i >= 0 && X3 ? X3.names[i] : null;
+  if (!n) return castLista(null);
+  const poz = X3.cisla && X3.cisla[i] ? String(X3.cisla[i]) : null;
+  castLista({ a, poz, n, i, kam: CASTI_3D[a.id] && ASM[CASTI_3D[a.id][n]] }, zPinu);
 }
-AKCE.cast = el => { const i = +el.dataset.i; zvyrazni(castOn === i ? -1 : i); };
+AKCE.cast = el => { const i = +el.dataset.i; zvyrazniCast(castOn === i ? -1 : i); };
+/* vlastní obrázek schématu: legenda podle ETKA */
+AKCE.poz = el => { const a = ASM[aktDil], on = el.getAttribute('aria-pressed') === 'true';
+  $$('#x3-leg .poz').forEach(b => b.setAttribute('aria-pressed', String(!on && b === el)));
+  castLista(on ? null : { a, poz: el.dataset.p, n: el.dataset.n, i: -1 }); };
+/* „5Q0 615 311 G / 312 G“ -> obě úplná čísla */
+function rozvinCisla(s) {
+  const casti = String(s || '').split(/\s*\/\s*/).map(x => x.trim()).filter(Boolean); if (!casti.length) return [];
+  const b = casti[0].split(/\s+/), out = [casti[0]];
+  casti.slice(1).forEach(c => { const t = c.split(/\s+/), k = b.indexOf(t[0]);
+    if (t.length >= 3 && /^[0-9A-Z]{3}$/.test(t[0])) out.push(c);
+    else if (k > 0) out.push(b.slice(0, k).concat(t).join(' '));
+    else if (/^\d{2,3}$/.test(t[0]) && b.length >= 3) out.push(b.slice(0, 2).concat(t).join(' '));
+    else if (/^[A-Z]{1,3}$/.test(t[0]) && b.length >= 3) out.push(b.slice(0, 3).concat(t).join(' '));
+    else out.push(c); });
+  return out;
+}
+/* „Těleso třmenu levé / pravé“ -> ['Těleso třmenu levé', 'Těleso třmenu pravé'] (jen když počet sedí na čísla) */
+function rozvinNazev(n, kolik) {
+  const p = String(n).split(' / '); if (kolik < 2 || p.length !== kolik) return Array(kolik).fill(n);
+  const zav = p[0].lastIndexOf('('), konec = p[p.length - 1].endsWith(')');
+  if (zav >= 0 && konec) { const pre = p[0].slice(0, zav + 1); return p.map((x, k) => (k ? pre + x : x + ')').replace('))', ')')); }
+  const w0 = p[0].split(' '); return p.map((x, k) => k ? w0.slice(0, Math.max(0, w0.length - x.split(' ').length)).concat(x).join(' ') : x);
+}
+/* lišta vybrané části: OE čísla z ETKA (nebo z katalogu), kopírovat, hledat v obchodech, do seznamu */
+function castLista(x, zPinu) {
+  const inf = $('#x3-inf'); if (!inf) return;
+  if (!x) { CAST = null; inf.hidden = true; inf.innerHTML = ''; return; }
+  const { a, poz, n } = x;
+  let rows = poz ? (ETKA_POZ[a.id] || []).filter(r => r[0] === poz) : [];
+  if (!rows.length) { const c = x.i >= 0 ? cisloCasti(a, n, x.i) : null; rows = [[poz || '', n, c || '']]; }
+  const cisla = [];
+  rows.forEach(r => { const vse = /^(viz|podle|dle)\b/i.test(r[2]) || !/[0-9]/.test(r[2]) ? [] : rozvinCisla(r[2]);
+    if (!vse.length) cisla.push({ t: r[1] !== n ? r[1] : '', c: r[2], q: null });
+    else { const lab = rozvinNazev(r[1], vse.length); vse.forEach((c, k) => cisla.push({ t: rows.length > 1 || vse.length > 1 ? lab[k] : '', c, q: c.replace(/\s/g, '') })); } });
+  const stejna = CAST && CAST.a === a && CAST.poz === poz && CAST.n === n;
+  CAST = { a, poz, n, cisla, otv: stejna ? CAST.otv : (cisla.filter(c => c.q).length === 1 ? cisla.findIndex(c => c.q) : -1) };
+  kresliCast(); inf.hidden = false;
+  if (!zPinu) requestAnimationFrame(() => inf.scrollIntoView({ block: 'nearest', behavior: 'smooth' }));
+}
+function kresliCast() {
+  const inf = $('#x3-inf'); if (!inf || !CAST) return;
+  const { a, poz, n, cisla, otv } = CAST, kam = CASTI_3D[a.id] && ASM[CASTI_3D[a.id][n]];
+  const radky = cisla.map((x, k) => `<li class="cst-r"><span class="cst-c">${x.c ? `<code>${esc(x.c)}</code>` : '<code class="bez">číslo neznáme</code>'}${x.t ? `<small>${esc(x.t)}</small>` : ''}</span>${x.q ? `<span class="cst-b"><button type="button" class="ibtn sm" data-act="kopie" data-t="${esc(x.c)}" aria-label="Zkopírovat číslo ${esc(x.c)}">${ui('kopie')}</button><button type="button" class="btn sm" data-act="castSeznam" data-k="${k}" aria-label="Přidat ${esc(x.c)} do seznamu">${ui('nakup')}</button><button type="button" class="btn sm${otv === k ? ' on' : ''}" data-act="castHledat" data-k="${k}" aria-expanded="${otv === k}">${ui('hledat')}Hledat</button></span>` : ''}</li>`
+    + (x.q && otv === k ? `<li class="cst-o">${OBCHODY.map(([jm, dom]) => `<a class="btn sm" href="${esc(urlObchod(dom, x.q))}" target="_blank" rel="noopener">${esc(jm)}${ui('ven')}</a>`).join('')}<a class="btn sm" href="${esc(urlGoogle(x.q))}" target="_blank" rel="noopener">Google${ui('ven')}</a></li>` : '')).join('');
+  const zadne = !cisla.some(x => x.q);
+  inf.innerHTML = `<div class="cst"><div class="cst-h">${poz ? `<i>${esc(poz)}</i>` : ''}<b>${esc(n)}</b><button type="button" class="ibtn sm" data-act="castZavri" aria-label="Zavřít">${ui('zavrit')}</button></div><ul class="cst-l">${radky}</ul>`
+    + (zadne ? `<p class="cst-p">Přesné číslo tu není – ověř ho podle VIN nebo v ETKA.</p><div class="cst-o"><a class="btn sm" href="${esc(urlGoogle('Octavia 3 RS 2.0 TDI ' + n))}" target="_blank" rel="noopener">Hledat podle názvu${ui('ven')}</a></div>` : '')
+    + (kam ? `<p class="cst-p">Je v katalogu zvlášť: <button type="button" class="lnk" data-act="dil" data-id="${kam.id}">${esc(kam.n)}${ui('dal')}</button></p>` : '') + `</div>`;
+}
+AKCE.castHledat = el => { if (!CAST) return; const k = +el.dataset.k; CAST.otv = CAST.otv === k ? -1 : k; kresliCast(); };
+AKCE.castZavri = () => { if (X3 && castOn >= 0) { X3.highlight(-1); } castOn = -1; $$('#x3-leg button').forEach(b => b.setAttribute('aria-pressed', 'false')); castLista(null); };
+AKCE.castSeznam = el => { if (!CAST) return; const x = CAST.cisla[+el.dataset.k], a = CAST.a; if (!x || !x.q) return;
+  if (D.list.items.some(y => (y.oe || '').replace(/\s/g, '') === x.q)) { toast('Už je v seznamu', 'Zobrazit', () => AKCE.seznam()); return; }
+  D.list.items.push({ asm: a.id + '#' + (CAST.poz || ''), n: CAST.n + (x.t && x.t !== CAST.n ? ' – ' + x.t : ''), oe: x.c, kc: null, note: a.n + (CAST.poz ? ' · ETKA poz. ' + CAST.poz : ''), st: 0 });
+  uloz('list'); prekresliPohled(); toast('V seznamu: ' + CAST.n, 'Zobrazit', () => AKCE.seznam()); };
 AKCE.rozloz = el => { const on = el.getAttribute('aria-pressed') !== 'true'; el.setAttribute('aria-pressed', String(on)); el.textContent = on ? 'Rozložené' : 'Složené'; if (X3) X3.setExplode(on); };
 AKCE.media = el => { mediaRezim = el.dataset.m; kresliMedia(); };
 AKCE.dilFoto = () => { const id = aktDil; vyberFoto('dily', id, [1200, 1200, false], () => { if (aktDil === id) { mediaRezim = 'foto'; kresliMedia(); kresliPanel(listEl('dil')); } prekresliPohled(); }); };

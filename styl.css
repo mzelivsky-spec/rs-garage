@@ -947,6 +947,27 @@ button.por-st::after{content:"";width:6px;height:6px;margin:0 0 3px 8px;display:
 .mnoho .x3{aspect-ratio:1/1;max-height:460px}
 .mnoho .x3pin{width:26px;height:26px;margin:2px;font-size:12px}
 
+/* lišta vybrané části (ťuknutí na číslo ve 3D / Schématu) */
+#x3-inf{display:block}
+.cst{margin-top:6px;padding:12px 12px 12px 14px;border:1px solid var(--line2);border-radius:var(--r);background:var(--s2)}
+.cst-h{display:flex;align-items:center;gap:10px}
+.cst-h i{display:grid;place-items:center;flex:none;min-width:28px;height:28px;padding:0 6px;border-radius:14px;background:var(--acc);color:#14110d;font:600 12px/1 var(--fm);font-style:normal}
+.cst-h b{flex:1;min-width:0;color:var(--ink);font-size:15px;line-height:1.25}
+.cst-h .ibtn{margin:-8px -6px -8px 0}
+.cst-l{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.cst-r{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--line)}
+.cst-c{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cst-c code{font:600 15px/1.2 var(--fm);color:var(--ink);letter-spacing:.2px}
+.cst-c code.bez{color:var(--mute);font-weight:400}
+.cst-c small{font-size:12.5px;color:var(--mute);line-height:1.25}
+.cst-b{display:flex;gap:6px;align-items:center;margin-left:auto}
+.cst-b .btn.on{border-color:var(--acc);background:var(--acc-soft)}
+.cst-o{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 4px}
+.cst-p{margin:8px 0 4px;font-size:13.5px;color:var(--mute)}
+#x3-leg .poz{cursor:pointer;background:none;color:inherit;text-align:left}
+#x3-leg .poz[aria-pressed=true]{border-color:var(--acc);background:var(--acc-soft)}
+#x3-leg .poz[aria-pressed=true] i{background:var(--acc);border-color:var(--acc);color:#14110d}
+
 /* samostatná appka mimo Clauda: poradna se otevírá ve verzi v Claudovi, instalace z Clauda tu není, VIN se ukáže, až ho majitel zadá */
 .samostatna #uvod-app{display:none!important}
 .uvod-vin:has(#uvod-vin:empty){visibility:hidden}
