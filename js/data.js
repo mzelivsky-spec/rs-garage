@@ -62,7 +62,7 @@ const CATS = [
     {n:"Kompletní sada se setrvačníkem",oe:"600 037 100",kc:10100,note:"~325–483 € (skoda-parts.com) – ověř podle VIN"},
     {n:"LuK RepSet DMF (GTD/CUNA)",oe:"kit 03L 105 266",kc:27200,note:"Setrvačník + lamela + přítlak + vypínák · ~1 090 €"},
     {n:"SACHS – setrvačník DMF 2294 002 290",oe:"náhrada za 03L 105 266 DJ",kc:7408,note:"Se šrouby · tvůj nákup 6/2025 na autodilyparts.cz"}],
-   bundle:[{n:"Šrouby setrvačníku",oe:"dle VIN",kc:null},{n:"Vypínací ložisko",oe:"v sadě",kc:null}]}]},
+   bundle:[{n:"Spojková sada SACHS (lamela + přítlak)",oe:"3000 990 589",kc:5440,note:"Tvůj nákup 6/2025 na autodilos.cz · 10/2025 reklamace kvůli prokluzu"},{n:"Omezovač max. točivého momentu LuK",oe:"418 0406 10",kc:356,note:"Tvůj nákup 9/2025 na autodilyparts.cz"},{n:"Šrouby setrvačníku",oe:"dle VIN",kc:null},{n:"Vypínací ložisko",oe:"v sadě",kc:null}]}]},
  {id:"brzdy",n:"Podvozek a brzdy",asm:[
   {id:"pbrzdy",n:"Přední brzdové kotouče 312×25",glb:1,pr:"1LG",
    sp:"312×25 mm · TRW jednopístkový třmen · ověřeno díly 7/2025",
@@ -526,7 +526,7 @@ const CASTI_3D = {
 };
 
 /* e-shopy: hledání OE čísla na konkrétním webu (přes Google site:), cenu si zapíšeš sám */
-const OBCHODY = [['Škoda-díly.cz (Plzeň)', 'skoda-dily.cz'], ['Autodilyparts.cz', 'autodilyparts.cz'], ['Mroauto', 'mroauto.cz'], ['Motora.cz', 'motora.cz'], ['Auto Kelly', 'autokelly.cz'], ['Autodoc', 'autodoc.cz']];
+const OBCHODY = [['Škoda-díly.cz (Plzeň)', 'skoda-dily.cz'], ['Autodilyparts.cz', 'autodilyparts.cz'], ['Autodílos', 'autodilos.cz'], ['Mroauto', 'mroauto.cz'], ['Motora.cz', 'motora.cz'], ['Auto Kelly', 'autokelly.cz'], ['Autodoc', 'autodoc.cz']];
 const STAVY = ['Chci koupit', 'Objednáno', 'Koupeno', 'Namontováno'];
 /* hovorová slova v hledání */
 const SYNONYMA = { brzdaky: 'desticky', brzdak: 'desticky', kotoucky: 'kotouce', rozvod: 'rozvody', remen: 'remen', olejak: 'olej', dpfko: 'dpf', fap: 'dpf', tlumak: 'tlumice', tlumaky: 'tlumice', stretac: 'sterace', sterak: 'sterace', steraky: 'sterace', baterka: 'baterie', aku: 'baterie', klima: 'klimatizace', svetlo: 'svet', koncak: 'zadni svetlo' };
