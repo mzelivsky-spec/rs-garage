@@ -850,4 +850,290 @@ function bArchMQB(){const parts=[];const NU=64,NV=[[-.5,-.24],[-.46,-.05],[-.3,0
  parts.push(part('Rozpěrné příchytky',pc,[0,0,-.75],[Math.cos(bod(.5)[0])*.76,Math.sin(bod(.5)[0])*.76,-.55]));return parts}
 Object.assign(B3,{strut:bStrutMQB,arm:bArmMQB,alternator:bAlternatorMQB,starter:bStarterMQB,compressor:bCompressorMQB,battery:bBatteryAGM,arch:bArchMQB});
 
+/* ===== skupina 2 podle ETKA: olej (115-060), rozvody (109-070), drážkový řemen (903-055), vodní pumpa a termostat (121-005),
+   žhavicí svíčky (905-010), vzduchový (129-040), palivový (127-000/010) a kabinový filtr (820-010).
+   1 jednotka = 100 mm, c = číslo pozice v ETKA. Díly bez n jsou jen okolí (bez čísla). ===== */
+function sada(){const parts=[];const P=(c,n,g,ex,pin)=>{pin=pin||[0,0,0];const q=part(n,g,ex,[g.position.x+pin[0],g.position.y+pin[1],g.position.z+pin[2]]);if(c)q.c=c;parts.push(q);return q};return{parts,P}}
+const poradi=ps=>ps.sort((a,b)=>(parseInt(a.c)||999)-(parseInt(b.c)||999)||String(a.c||'').localeCompare(String(b.c||'')));
+const MG={
+ hlinik:()=>new THREE.MeshStandardMaterial({color:0xbcc0c5,metalness:.55,roughness:.5,bumpMap:texLitina(),bumpScale:.5,side:THREE.DoubleSide}),
+ chladic:()=>new THREE.MeshStandardMaterial({color:0xd3d6da,metalness:.8,roughness:.28}),
+ sint:()=>new THREE.MeshStandardMaterial({color:0x7b8088,metalness:.72,roughness:.42,side:THREE.DoubleSide}),
+ lesk:()=>new THREE.MeshStandardMaterial({color:0xdadde1,metalness:.95,roughness:.14,side:THREE.DoubleSide}),
+ plast:(c)=>new THREE.MeshStandardMaterial({color:c||0x232528,metalness:0,roughness:.7,bumpMap:texLitina(),bumpScale:.25,side:THREE.DoubleSide}),
+ papir:()=>new THREE.MeshStandardMaterial({color:0xe6d9b8,metalness:0,roughness:.92,side:THREE.DoubleSide,flatShading:true}),
+ uhlik:()=>new THREE.MeshStandardMaterial({color:0x3b3d41,metalness:0,roughness:.95,side:THREE.DoubleSide,flatShading:true}),
+ bila:()=>new THREE.MeshStandardMaterial({color:0xf0eee8,metalness:0,roughness:1,side:THREE.DoubleSide}),
+ pas:()=>new THREE.MeshStandardMaterial({color:0x1f2023,metalness:0,roughness:.8}),
+ hadice:()=>new THREE.MeshStandardMaterial({color:0x1a1b1d,metalness:0,roughness:.85,bumpMap:texLitina(),bumpScale:1.4}),
+ mosaz:()=>new THREE.MeshStandardMaterial({color:0xc9a55a,metalness:.85,roughness:.32}),
+ zhav:()=>new THREE.MeshStandardMaterial({color:0x8d8a86,metalness:.8,roughness:.38})
+};
+const latheD=(pts,mat,seg)=>{const m=lathe(pts,mat,seg);m.material.side=THREE.DoubleSide;return m};
+const okr=(R,r,mat)=>M3(new THREE.TorusGeometry(R,r,10,Math.max(24,R*160|0)),mat||MB.guma());
+/* plochý skládaný filtr: šířka W (x), délka L (z, směr sklad), výška H (y), N sklad */
+function skladany(W,L,H,N,mat){const pos=[],idx=[];for(let i=0;i<=N*2;i++){const x=-W/2+i*W/(N*2),y=i%2?H/2:-H/2;pos.push(x,y,-L/2,x,y,L/2)}
+ for(let i=0;i<N*2;i++){const a=i*2;idx.push(a,a+1,a+2,a+1,a+3,a+2)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return M3(g,mat)}
+/* válcová skládaná vložka (osa Y) s čely a středovou trubkou */
+function hvezda(r0,r1,N,h,mat){const s=new THREE.Shape();for(let i=0;i<=N*2;i++){const a=i/(N*2)*Math.PI*2,r=i%2?r0:r1,x=Math.cos(a)*r,y=Math.sin(a)*r;i?s.lineTo(x,y):s.moveTo(x,y)}
+ s.holes.push(circlePath(0,0,r0*.86,true));const g=new THREE.ExtrudeGeometry(s,{depth:h,bevelEnabled:false,curveSegments:6});g.translate(0,0,-h/2);g.rotateX(Math.PI/2);return M3(g,mat)}
+function vlozka(r0,r1,h,N,cela){const g=new THREE.Group();g.add(hvezda(r0,r1,N,h,MG.papir()));
+ [[h/2,.026],[-h/2-.026,.026]].forEach(([y,d])=>{const k=M3(exZ(vysec(r0*.78,r1+.012,0,Math.PI*2),d,0,56).rotateX(-Math.PI/2),cela||MG.plast(0x2b2d31));k.position.y=y;g.add(k)});
+ const tr=M3(new THREE.CylinderGeometry(r0*.84,r0*.84,h,32,1,true),MG.plast(0x34363a));g.add(tr);return g}
+/* dráha řemene: K = kola v pořadí proti směru hodin, s = +1 kolo uvnitř smyčky, s = -1 kladka na rubu; t = tloušťka řemene */
+function pasDraha(K,t){const k=K.map(q=>({...q,r:q.r+(q.s<0?t:0)})),n=k.length,T=[],pts=[];
+ for(let i=0;i<n;i++){const A=k[i],B=k[(i+1)%n],r1=A.s*A.r,r2=B.s*B.r,dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,c=(r1-r2)/L,s=-Math.sqrt(Math.max(0,1-c*c)),nx=c*ux-s*uy,ny=c*uy+s*ux;
+  T.push([[A.x+r1*nx,A.y+r1*ny],[B.x+r2*nx,B.y+r2*ny]])}
+ const add=(x,y)=>{const l=pts[pts.length-1];if(!l||Math.hypot(l.x-x,l.y-y)>1e-3)pts.push(V3(x,y,0))};
+ for(let i=0;i<n;i++){const q=k[i],pi=T[(i+n-1)%n][1],po=T[i][0];let a0=Math.atan2(pi[1]-q.y,pi[0]-q.x),a1=Math.atan2(po[1]-q.y,po[0]-q.x);
+  if(q.s>0)while(a1<a0)a1+=Math.PI*2;else while(a1>a0)a1-=Math.PI*2;const m=Math.max(2,Math.ceil(Math.abs(a1-a0)*q.r/.02));
+  for(let j=0;j<=m;j++){const a=a0+(a1-a0)*j/m;add(q.x+q.r*Math.cos(a),q.y+q.r*Math.sin(a))}
+  const[p0,p1]=T[i],L=Math.hypot(p1[0]-p0[0],p1[1]-p0[1]),m2=Math.max(1,Math.ceil(L/.06));for(let j=1;j<m2;j++)add(p0[0]+(p1[0]-p0[0])*j/m2,p0[1]+(p1[1]-p0[1])*j/m2)}
+ if(pts.length>2&&pts[0].distanceTo(pts[pts.length-1])<1e-3)pts.pop();
+ return new THREE.CatmullRomCurve3(pts,true,'centripetal')}
+/* profil řemene: x = šířka (osa Z scény), y > 0 = dovnitř smyčky (ke kolům) */
+const pasMesh=(cur,prof,mat)=>M3(new THREE.ExtrudeGeometry(shapeXY(prof),{steps:Math.ceil(cur.getLength()/.015),bevelEnabled:false,extrudePath:cur}),mat);
+function zuby(cur,rozteč,W,mat){const s=shapeXY([[-.027,-.002],[.027,-.002],[.017,.03],[-.017,.03]]),geo=new THREE.ExtrudeGeometry(s,{depth:W,bevelEnabled:false}).translate(0,0,-W/2);
+ const L=cur.getLength(),N=Math.round(L/rozteč),d=new THREE.Object3D(),a=[];   // sloučeno do jedné geometrie (schéma kreslí hrany správně)
+ for(let i=0;i<N;i++){const u=i/N,p=cur.getPointAt(u),t=cur.getTangentAt(u);d.position.copy(p);d.rotation.set(0,0,Math.atan2(t.y,t.x));d.updateMatrix();a.push(geo.clone().applyMatrix4(d.matrix))}
+ return M3(mergeGeometries(a),mat)}
+function profilPV(W,T,n,h){const p=[[-W/2,-T],[W/2,-T],[W/2,0]],d=W/n;for(let i=n-1;i>=0;i--){const xa=-W/2+i*d;p.push([xa+d*.82,0],[xa+d*.5,h],[xa+d*.18,0])}p.push([-W/2,0]);return p}
+/* ozubené kolo rozvodů (osa Z): zuby se zaoblenou mezerou, volitelně boční lemy, odlehčovací otvory a náboj */
+function kolo(r,z,w,o={}){const s=new THREE.Shape(),N=z*10,dg=o.hloubka||.03;for(let i=0;i<=N;i++){const a=i/N*Math.PI*2,f=(i%10)/10,k=f>.15&&f<.85?Math.sin(Math.PI*(f-.15)/.7):0,rr=r-dg*Math.pow(k,.6),x=Math.cos(a)*rr,y=Math.sin(a)*rr;i?s.lineTo(x,y):s.moveTo(x,y)}
+ (o.diry||[]).forEach(([x,y,rh])=>s.holes.push(circlePath(x,y,rh,true)));s.holes.push(circlePath(0,0,o.otvor||r*.16,true));
+ const g=new THREE.Group(),mat=o.mat||MG.sint();g.add(M3(exZ(s,w,0,6).translate(0,0,-w/2),mat));
+ const lem=o.lem===undefined?2:o.lem;if(lem)[-1,1].forEach(k=>{if(lem===1&&k>0)return;const l=M3(exZ(vysec(r*.62,r+.045,0,Math.PI*2),.014,0,64),MG.lesk());l.position.z=k>0?w/2:-w/2-.014;g.add(l)});
+ if(o.naboj){g.add(at(cz(o.naboj,o.naboj,w+.16,40,mat),0,0,.04))}return g}
+/* hladká kladka (osa Z): leštěný vnější kroužek s okraji, krytka ložiska, náboj */
+function kladka(r,w){const g=new THREE.Group();
+ g.add(rotZ([[r*.74,-w/2],[r-.012,-w/2],[r,-w/2+.012],[r+.004,0],[r,w/2-.012],[r-.012,w/2],[r*.74,w/2]],56,MG.lesk()));
+ [-1,1].forEach(k=>{const f=M3(exZ(vysec(r*.3,r*.76,0,Math.PI*2),.01,0,48),MG.plast(0x141517));f.position.z=k*(w/2-.02)-.005;g.add(f)});
+ g.add(rotZ([[r*.16,-w/2-.03],[r*.3,-w/2-.03],[r*.3,w/2+.02],[r*.16,w/2+.02]],32,MB.zinek()));return g}
+/* svorník, matice s přírubou, šroub s vnitřním šestihranem (vše osa +Z, začátek v 0) */
+function svornik(L,d){const g=new THREE.Group();g.add(at(cz(d/2,d/2,L,16,MB.zinek(L/d*1.3)),0,0,L/2));g.add(at(cz(d*.42,d*.42,.006,16,MG.lesk()),0,0,L+.003));return g}
+function matice(d){const s=new THREE.Shape();for(let i=0;i<6;i++){const a=i/6*Math.PI*2+Math.PI/6;i?s.lineTo(Math.cos(a)*d*.92,Math.sin(a)*d*.92):s.moveTo(Math.cos(a)*d*.92,Math.sin(a)*d*.92)}s.closePath();s.holes.push(circlePath(0,0,d*.5,true));
+ const g=new THREE.Group();g.add(M3(exZ(s,d*.8,.004,6),MB.zinek()));g.add(at(M3(exZ(vysec(d*.5,d*1.08,0,Math.PI*2),d*.14,0,32),MB.zinek()),0,0,-d*.14));return g}
+function imbus(L,d){const g=new THREE.Group();g.add(at(cz(d*.8,d*.8,d*.7,24,MB.zinek()),0,0,-d*.35));g.add(at(cz(d*.35,d*.35,.004,6,MB.plast()),0,0,-d*.71));g.add(at(cz(d/2,d/2,L,16,MB.zinek(L/d*1.3)),0,0,L/2));return g}
+/* pásová spona (osa Y) s ouškem */
+function spona(R,w){const g=new THREE.Group(),m=MB.zinek();g.add(M3(new THREE.CylinderGeometry(R,R,w,32,1,true),m));g.children[0].material.side=THREE.DoubleSide;
+ g.add(at(box(.05,w*.9,.012,m),R+.02,0,-.012));g.add(at(box(.05,w*.9,.012,m),R+.02,0,.012));return g}
+/* vlnovec (osa podél křivky) */
+function vlnovec(pts,r,mat,n){const g=new THREE.Group(),c=new THREE.CatmullRomCurve3(pts.map(p=>V3(...p)));g.add(M3(new THREE.TubeGeometry(c,64,r,20,false),mat));
+ for(let i=1;i<n;i++){const u=i/n,p=c.getPointAt(u),t=c.getTangentAt(u),tr=okr(r*1.04,r*.11,mat);tr.position.copy(p);tr.lookAt(p.clone().add(t));g.add(tr)}return g}
+
+/* --- 115-060 Držák olejového filtru (CUNA) + výpustný šroub vany 103-045 --- */
+function bOilE(){const{parts,P}=sada(),al=MG.hlinik(),PI=Math.PI;
+ const t=new THREE.Group();
+ t.add(latheD([[.40,.46],[.40,-.12],[.452,-.12],[.476,-.08],[.476,.5]],al,64));
+ const blk=M3(exZ(rrect(1.26,.92,.16),.6,.05,8).rotateX(-PI/2),al);blk.position.y=.45;t.add(blk);
+ [-.42,-.14,.14,.42].forEach(x=>t.add(at(box(.05,.5,.06,al),x,.78,.52)));
+ for(let i=0;i<4;i++){const a=PI/4+i*PI/2;t.add(at(box(.035,.32,.2,al),Math.cos(a)*.52,.32,Math.sin(a)*.52,0,-a,0))}
+ const BO=[[-.5,.56],[.5,.56],[-.52,1.0],[.52,1.0],[0,1.04]];
+ BO.forEach(([x,y])=>t.add(at(cz(.078,.078,1.1,24,al),x,y,0)));
+ const fs=rrect(1.5,.96,.12);BO.forEach(([x,y])=>fs.holes.push(circlePath(x,y-.8,.045,true)));const fl=M3(exZ(fs,.06,.01,8),al);fl.position.set(0,.8,-.6);t.add(fl);
+ [-1,1].forEach(k=>{t.add(at(cyl(.085,.085,.34,28,al),k*.78,.72,.06,0,0,PI/2));t.add(at(okr(.088,.014,al),k*.9,.72,.06,0,PI/2,0))});
+ t.add(at(cz(.07,.07,.12,6,MB.zinek()),-.3,.6,.58));
+ const pl=[];for(let i=0;i<15;i++)pl.push(exZ(rrect(i%2?.97:.95,i%2?.7:.68,.12),.019,0,8).rotateX(-PI/2).translate(.06,1.18+i*.031,0));
+ t.add(M3(merge(pl),MG.chladic()));
+ t.add(at(M3(exZ(rrect(1.02,.75,.13),.04,.01,8).rotateX(-PI/2),MG.chladic()),.06,1.1,0));
+ t.add(at(M3(exZ(rrect(1.0,.73,.13),.045,.01,8).rotateX(-PI/2),MG.chladic()),.06,1.65,0));
+ [[-.2,-.15],[.32,.12]].forEach(([x,z])=>t.add(at(cyl(.07,.07,.06,24,MG.chladic()),x+.06,1.72,z)));
+ P('1','Těleso filtru s chladičem oleje',t,[0,0,0],[-.62,.9,.42]);
+ const v=vlozka(.155,.315,1.1,46);v.position.y=-.13;P('4','Vložka olejového filtru',v,[0,-.77,0],[.32,.2,0]);
+ const vk=new THREE.Group(),pm=MG.plast(0x2a2c30);
+ vk.add(latheD([[0,-.8],[.37,-.8],[.37,.14],[.395,.14],[.395,-.12],[.44,-.14],[.46,-.18],[.46,-.78],[.43,-.84],[.25,-.86],[.24,-.95],[.2,-.98],[0,-.98]],pm,64));
+ for(let i=0;i<16;i++){const a=i/16*PI*2;vk.add(at(box(.03,.5,.04,pm),Math.cos(a)*.465,-.5,Math.sin(a)*.465,0,-a,0))}
+ P('2','Víko filtru',vk,[0,-1.99,0],[.46,-.45,0]);
+ const or=okr(.41,.022);or.rotation.x=PI/2;or.position.y=-.13;P('2','O-kroužek víka (součást 2)',or,[0,-1.52,0],[.42,0,0]);
+ const zt=new THREE.Group();zt.add(at(cyl(.085,.085,.06,6,MG.plast(0x2a2c30)),0,-1.03,0));zt.add(at(cyl(.058,.058,.13,20,MB.zinek(3)),0,-.94,0));zt.add(at(okr(.06,.012),0,-.995,0,PI/2,0,0));
+ P('3','Zátka M12×1,5 s těsněním',zt,[0,-2.25,0],[.09,-1.03,0]);
+ const s5=new THREE.Group();[-1,1].forEach(k=>s5.add(at(okr(.068,.015),k*.08,0,0)));s5.position.set(.28,.64,-.65);P('5','Těsnění (osmička)',s5,[0,0,-.7],[.15,.06,0]);
+ const s6=okr(.05,.014);s6.position.set(-.3,.92,-.65);P('6','Těsnění',s6,[0,0,-.7],[.05,0,0]);
+ const sr=new THREE.Group();BO.forEach(([x,y])=>{const b=sroubPrir(1.2,.08);b.rotation.y=PI;b.position.set(x,y,.6);sr.add(b)});P('7','Šroub M8×45 (5×)',sr,[0,0,1.0],[0,1.04,.64]);
+ const dp=new THREE.Group();dp.add(at(cyl(.098,.098,.09,6,MB.zinek()),0,-.05,0));dp.add(at(cyl(.11,.11,.015,32,MB.zinek()),0,0,0));dp.add(at(cyl(.07,.07,.22,24,MB.zinek(4)),0,.12,0));dp.add(at(okr(.085,.016),0,.02,0,PI/2,0,0));
+ dp.position.set(1.4,-.75,0);P('21','Výpustný šroub vany M14×1,5 s těsněním',dp,[.3,-.3,0],[.1,-.05,0]);
+ return poradi(parts)}
+
+/* --- vodní pumpa EA288 (pohon ozubeným řemenem): litý hliník, tři oka, ozubené kolo vpředu --- */
+function vodniPumpa(){const g=new THREE.Group(),al=MG.hlinik();
+ g.add(rotZ([[.14,.02],[.2,-.02],[.24,-.1],[.38,-.12],[.44,-.18],[.44,-.3],[.5,-.33],[.5,-.42],[.3,-.44],[.18,-.56],[.12,-.6]],56,al));
+ [PI2(90),PI2(215),PI2(325)].forEach(a=>{const x=Math.cos(a)*.6,y=Math.sin(a)*.6;g.add(at(cz(.085,.085,.1,24,al),x,y,-.37));g.add(at(box(.2,.13,.08,al),Math.cos(a)*.5,Math.sin(a)*.5,-.37,0,0,a))});
+ const k=kolo(.33,22,.26,{lem:1,otvor:.05});g.add(k);g.add(at(cz(.12,.12,.06,32,MB.zinek()),0,0,.16));return g}
+const PI2=d=>d/180*Math.PI;
+
+/* --- 109-070 Rozvody (CRMB, CUNA…) --- */
+function bTimingE(){const{parts,P}=sada(),PI=Math.PI,W=.26,T=.045;
+ const K=[{c:'kl',x:0,y:0,r:.3,s:1},{c:'17',x:.78,y:.75,r:.25,s:-1},{c:'19',x:1.3,y:2.0,r:.455,s:1},{c:'14',x:1.28,y:3.25,r:.3,s:-1},{c:'10',x:.1,y:4.2,r:.61,s:1},{c:'11',x:-.78,y:2.95,r:.33,s:-1},{c:'20',x:-1.0,y:1.35,r:.33,s:1}];
+ const kk=c=>K.find(q=>q.c===c);
+ const cur=pasDraha(K,T),pg=new THREE.Group(),pm=MG.pas();pg.add(pasMesh(cur,[[-W/2,-T],[W/2,-T],[W/2,0],[-W/2,0]],pm));pg.add(zuby(cur,.0952,W*.98,pm));
+ const pp=cur.getPointAt(.62);P('9','Ozubený řemen (145 zubů)',pg,[0,0,.5],[pp.x,pp.y,.14]);
+ const kv=kolo(.61,40,W+.02,{lem:1,diry:[0,1,2,3,4,5].map(i=>[Math.cos(i*PI/3+.3)*.38,Math.sin(i*PI/3+.3)*.38,.1]),naboj:.17});
+ [0,1,2].forEach(i=>{const a=i*PI*2/3+.8;kv.add(at(cz(.05,.05,.05,6,MB.zinek()),Math.cos(a)*.25,Math.sin(a)*.25,.2))});kv.position.set(.1,4.2,0);P('10','Řemenice vačkového hřídele',kv,[0,0,0],[.45,.35,.18]);
+ const kh=kolo(.455,30,W+.02,{naboj:.12});kh.add(at(matice(.14),0,0,.17));kh.position.set(1.3,2.0,0);P('19','Řemenice vysokotlakého čerpadla',kh,[0,0,0],[.3,-.3,.18]);
+ const wp=vodniPumpa();wp.position.set(-1.0,1.35,0);P('20','Vodní pumpa',wp,[0,0,0],[-.25,-.2,.16]);
+ const kl=kolo(.3,20,W+.02,{otvor:.1});kl.position.set(0,0,0);P(null,null,kl);
+ /* 11 napínák: kladka na excentru s ukazatelem, 12 svorník, 13 matice */
+ const n=new THREE.Group();n.add(kladka(.33,W));const ex=M3(exZ((()=>{const s=new THREE.Shape();s.absarc(.05,0,.2,0,PI*2,false);return s})(),.03,.005,32),MB.zinek());ex.position.z=-W/2-.05;n.add(ex);
+ n.add(at(box(.05,.26,.03,MB.zinek()),.05,-.27,-W/2-.035,0,0,.3));n.position.set(kk('11').x,kk('11').y,0);P('11','Napínací kladka',n,[0,0,.95],[-.2,.25,.15]);
+ const s12=svornik(.73,.1);s12.position.set(kk('11').x,kk('11').y,-.45);P('12','Svorník M10×M8×73',s12,[0,0,1.25],[0,0,.73]);
+ const m13=matice(.1);m13.position.set(kk('11').x,kk('11').y,.17);P('13','Matice',m13,[0,0,1.85],[.08,0,.05]);
+ const v14=kladka(.3,W);v14.position.set(kk('14').x,kk('14').y,0);P('14','Vratná kladka',v14,[0,0,.95],[.22,.2,.15]);
+ const s15=svornik(.55,.08);s15.position.set(kk('14').x,kk('14').y,-.3);P('15','Svorník M8×55',s15,[0,0,1.25],[0,0,.55]);
+ const m16=matice(.08);m16.position.set(kk('14').x,kk('14').y,.16);P('16','Matice',m16,[0,0,1.85],[.07,0,.05]);
+ const v17=kladka(.25,W);v17.position.set(kk('17').x,kk('17').y,0);P('17','Vratná kladka',v17,[0,0,.95],[.18,-.15,.15]);
+ const b18=sroubPrir(.35,.08);b18.rotation.y=PI;b18.position.set(kk('17').x,kk('17').y,.2);P('18','Šroub M8×35',b18,[0,0,1.5],[.05,.05,.03]);
+ /* kryty: 1 horní, 5 dolní (plast), 1A clona, 2 příchytka, 3 krycí plech, 4 a 6 šrouby */
+ const kryt=(O,z,hole)=>{const g=new THREE.Group(),m=MG.plast(0x4a4d53);m.transparent=true;m.opacity=.36;m.depthWrite=false;/* kouřově průhledné, aby byl vidět řemen */const cx=O.reduce((s,p)=>s+p[0],0)/O.length,cy=O.reduce((s,p)=>s+p[1],0)/O.length,I=O.map(([x,y])=>[cx+(x-cx)*.965,cy+(y-cy)*.965]);
+  g.add(at(M3(exS(O,.035,hole?[hole]:null,.012),m),0,0,z));g.add(at(M3(exS(O,.42,[I.slice().reverse()],0),m),0,0,z-.42));return g};
+ const UO=smoothPts([[-1.3,2.25],[-1.3,3.5],[-.75,4.75],[.1,5.0],[.95,4.78],[1.72,3.55],[1.95,2.45],[1.62,1.98],[.6,2.27],[-.4,2.38]],90);
+ const k1=kryt(UO,.33);[[-.2,3.1,.6],[.5,3.6,.5]].forEach(([x,y,l])=>k1.add(at(box(.04,l,.03,MG.plast()),x,y,.38,0,0,.5)));P('1','Kryt rozvodů horní',k1,[-3.7,.3,.5],[-.9,4.1,.37]);
+ const krc=[];for(let i=0;i<40;i++){const a=i/40*PI*2;krc.push([Math.cos(a)*.42,Math.sin(a)*.42])}
+ const LO=smoothPts([[-1.3,2.2],[-.4,2.33],[.6,2.22],[1.6,1.93],[1.95,1.45],[1.45,.4],[.75,-.36],[0,-.56],[-.78,-.3],[-1.48,.85]],90);
+ const k5=kryt(LO,.33,krc.slice().reverse());P('5','Kryt rozvodů dolní',k5,[-3.7,-.4,.5],[1.3,.6,.37]);
+ const k1a=new THREE.Group();k1a.add(at(box(.1,.9,.34,MG.plast()),-1.42,3.1,0));P('1A','Clona',k1a,[-4.3,.2,.6],[-1.36,3.3,.17]);
+ const b1b=sroubPrir(.12,.06);b1b.rotation.y=-PI/2;b1b.position.set(-1.52,2.8,0);P('1B','Šroub WHT 005 821',b1b,[-4.7,.0,.6],[0,0,0]);
+ const k2=new THREE.Group();k2.add(at(box(.18,.06,.1,MG.plast(0x303237)),0,0,0));k2.add(at(M3(new THREE.TorusGeometry(.07,.016,8,20,PI),MG.plast(0x303237)),0,.05,0));k2.position.set(.15,5.05,.2);P('2','Příchytka',k2,[-3.7,.8,.7],[0,.12,0]);
+ const k3=new THREE.Group();k3.add(at(M3(exS([[-.25,-.55],[.22,-.55],[.28,.4],[.05,.6],[-.25,.5]],.025,null,.006),MB.plech()),0,0,0));k3.position.set(2.05,3.0,-.35);P('3','Krycí plech',k3,[.8,0,-.4],[0,.3,.03]);
+ const b4=sroubPrir(.14,.06);b4.rotation.y=PI;b4.position.set(2.05,3.45,-.28);P('4','Šroub WHT 005 822',b4,[1.0,.2,.2],[0,0,0]);
+ const s6=new THREE.Group();[[-1.3,1.0],[.2,-.5],[1.55,.7],[1.75,1.75]].forEach(([x,y])=>{const b=sroubPrir(.12,.06);b.rotation.y=PI;b.position.set(x,y,.42);s6.add(b)});P('6','Šroub krytu (4×)',s6,[-3.7,-.4,1.0],[.2,-.5,.45]);
+ return poradi(parts)}
+
+/* --- 903-055 Alternátor a drážkový řemen (CUNA) --- */
+function bBeltE(){const{parts,P}=sada(),PI=Math.PI,W=.214,T=.04;
+ const K=[{c:'kl',x:0,y:0,r:.78,s:1},{c:'7',x:.55,y:2.7,r:.28,s:1},{c:'9',x:-.2,y:2.55,r:.32,s:-1},{c:'ac',x:-1.5,y:2.0,r:.56,s:1}];
+ const cur=pasDraha(K,T),pg=new THREE.Group();pg.add(pasMesh(cur,profilPV(W,T,6,.022),MG.pas()));const pp=cur.getPointAt(.82);
+ P('11','Drážkový řemen 6PK 1026',pg,[0,0,.7],[pp.x,pp.y,.12]);
+ const drazky=(r,w)=>{const g=new THREE.Group(),pr=[[r*.5,-w/2-.02],[r+.03,-w/2-.02],[r+.03,-w/2]];for(let i=0;i<6;i++){const z0=-w/2+i*w/6;pr.push([r-.022,z0+w/12],[r,z0+w/6])}pr.push([r+.03,w/2],[r+.03,w/2+.02],[r*.5,w/2+.02]);g.add(rotZ(pr,64,MG.sint()));return g};
+ const kl=drazky(.78,W);kl.add(at(cz(.6,.6,.12,48,MG.plast(0x18191b)),0,0,-.16));kl.add(rotZ([[.2,-.3],[.6,-.3],[.6,-.24],[.2,-.24]],48,MG.sint()));for(let i=0;i<4;i++){const a=i*PI/2+.4;kl.add(at(cz(.05,.05,.05,6,MB.zinek()),Math.cos(a)*.3,Math.sin(a)*.3,.14))}P(null,null,kl);
+ const ac=drazky(.56,W);ac.position.set(-1.5,2.0,0);ac.add(at(cz(.25,.25,.1,32,MG.sint()),0,0,.1));ac.add(at(cz(.6,.6,.7,48,MG.hlinik()),0,0,-.55));P(null,null,ac);
+ const alt=new THREE.Group();bAlternatorMQB().forEach(p=>{p.g.position.z+=0;alt.add(p.g)});alt.scale.setScalar(.95);alt.position.set(.55,2.7,-.86*.95);P('7','Alternátor',alt,[0,0,0],[.5,.4,.3]);
+ /* 9 napínák: litý držák s tlumičem, ramenem a kladkou */
+ const n=new THREE.Group(),al=MG.hlinik();n.add(kladka(.32,W+.02));const ar=M3(exS([[-.08,-.1],[.1,-.12],[.55,.25],[.6,.45],[.45,.5],[.1,.15]],.07,null,.015),al);ar.position.z=-.17;n.add(ar);
+ n.add(at(cz(.26,.26,.22,40,al),.55,.4,-.32));n.add(at(cz(.08,.08,.06,6,MB.zinek()),.55,.4,-.18));n.add(at(cz(.05,.05,.04,6,MB.zinek()),0,0,.14));n.position.set(-.2,2.55,0);
+ P('9','Napínák drážkového řemene',n,[-.3,.3,.9],[.2,.2,.14]);
+ const b10=sroubPrir(.5,.08);b10.rotation.y=PI;b10.position.set(.35,2.95,-.2);P('10','Šroub napínáku',b10,[-.3,.3,1.4],[0,0,.03]);
+ /* 1 držák pomocných agregátů (litý hliník) s oky, 2 kolík, 3–5 šrouby, 6 kulový čep, 8 šrouby alternátoru */
+ const dr=new THREE.Group(),DO=smoothPts([[-.4,1.7],[.3,1.85],[1.25,2.3],[1.3,3.2],[.9,3.55],[.2,3.3],[-.35,2.9],[-.55,2.3]],60),DH=[[.55,2.7,.3],[-.2,2.55,.12]].map(([x,y,r])=>{const h=[];for(let i=0;i<24;i++){const a=-i/24*PI*2;h.push([x+Math.cos(a)*r,y+Math.sin(a)*r])}return h});
+ dr.add(M3(exS(DO,.12,DH,.02),al));[[-.25,1.95],[1.1,2.45],[1.05,3.25],[-.2,3.0]].forEach(([x,y])=>dr.add(at(cz(.09,.09,.32,24,al),x,y,-.08)));
+ [[.3,2.1,.7,.08,.3],[.1,3.2,.6,.08,-.6]].forEach(([x,y,l,w,a])=>dr.add(at(box(l,w,.2,al),x,y,-.05,0,0,a)));dr.position.z=-1.95;P('1','Držák alternátoru',dr,[1.3,.5,-.9],[1.2,2.9,.12]);
+ const k2=at(cz(.045,.045,.14,16,MB.zinek()),-.25,1.95,-2.12);P('2','Kolík',G(k2),[1.3,.5,-1.6],[-.25,1.95,-2.05]);
+ const s345=(c,nz,pts,L)=>{const g=new THREE.Group();pts.forEach(([x,y])=>{const b=sroubPrir(L,.09);b.rotation.y=PI;b.position.set(x,y,-1.7);g.add(b)});P(c,nz,g,[1.3,.5,-.1],[pts[0][0],pts[0][1],-1.66])};
+ s345('3','Šroub N 107 178 01',[[1.1,2.45]],.8);s345('4','Šroub N 106 833 01',[[1.05,3.25]],.6);s345('5','Šroub N 106 296 01 (2×)',[[-.25,1.75],[-.2,3.0]],.5);
+ const k6=new THREE.Group();k6.add(at(cz(.035,.035,.25,16,MB.zinek(3)),0,0,0));k6.add(at(M3(new THREE.SphereGeometry(.07,20,14),MB.zinek()),0,0,.16));k6.position.set(.4,3.45,-1.8);P('6','Kulový čep krytu motoru',k6,[1.3,1.1,-.6],[0,0,.18]);
+ const s8=new THREE.Group();[[.55+.45,2.7+.3],[.55-.5,2.7-.35]].forEach(([x,y])=>{const b=sroubPrir(.95,.08);b.rotation.y=PI;b.position.set(x,y,.05);s8.add(b)});P('8','Šroub M8×95 (2×)',s8,[0,0,1.1],[1.0,3.0,.08]);
+ return poradi(parts)}
+
+/* --- 121-005 Vodní pumpa (1–5) a přípojka chladiva (10–12) --- */
+function bPumpaE(){const{parts,P}=sada(),PI=Math.PI,al=MG.hlinik();
+ const wp=vodniPumpa();P('1','Vodní pumpa 04L 121 011',wp,[0,0,0],[.3,.1,.16]);
+ const o2=okr(.47,.022);o2.position.z=-.47;P('2','O-kroužek',o2,[0,0,-.8],[-.47,0,0]);
+ const v3=new THREE.Group(),pv=MG.plast(0x1c1d20);v3.add(at(box(.2,.16,.14,pv),0,.62,-.24));v3.add(at(cz(.035,.035,.1,16,MB.zinek()),0,.62,-.13));
+ v3.add(tube([[0,.7,-.24],[.05,.95,-.2],[.2,1.15,-.15],[.32,1.25,-.1]],.022,MG.plast(0x111214)));v3.add(at(box(.12,.2,.09,pv),.36,1.32,-.1,0,0,-.5));v3.add(at(box(.05,.04,.1,MG.plast(0x5b6a8a)),.39,1.42,-.1,0,0,-.5));
+ P('3','Elektromagnetický ventil',v3,[0,.6,-.2],[.1,.7,-.17]);
+ const b4=sroubPrir(.2,.06);b4.rotation.x=PI/2;b4.position.set(.14,.7,-.24);P('4','Šroub ventilu',b4,[0,1.0,0],[0,0,0]);
+ const s5=new THREE.Group();[90,215,325].forEach(d=>{const a=PI2(d),b=sroubPrir(.5,.08);b.rotation.y=PI;b.position.set(Math.cos(a)*.6,Math.sin(a)*.6,-.3);s5.add(b)});P('5','Šroub pumpy (3×)',s5,[0,0,1.0],[0,.6,-.27]);
+ const p10=new THREE.Group();p10.add(M3(exS(smoothPts([[-.35,-.15],[.35,-.15],[.42,0],[.35,.15],[-.35,.15],[-.42,0]],40),.06,null,.01),al));
+ p10.add(tube([[0,0,.03],[0,0,.25],[0,-.1,.45],[0,-.35,.55],[0,-.6,.57]],.11,al));p10.add(at(okr(.115,.015,al),0,-.55,.57,PI/2,0,0));p10.add(at(cz(.14,.14,.12,32,al),0,0,.1));
+ p10.position.set(1.6,0,-.2);P('10','Přípojka chladiva',p10,[.4,0,0],[.15,-.45,.55]);
+ const o11=okr(.11,.014);o11.position.set(1.6,0,-.25);P('11','Těsnění přípojky',o11,[.4,0,-.5],[.11,0,0]);
+ const b12=sroubPrir(.3,.08);b12.rotation.y=PI;b12.position.set(1.6+.3,0,-.1);P('12','Šroub M6',b12,[.4,0,.6],[0,0,.03]);
+ return poradi(parts)}
+
+/* --- 121-005 Termostat (20–28): rozdělovač chladiva s víkem, vložka termostatu, kroužky, spony --- */
+function bTermostatE(){const{parts,P}=sada(),PI=Math.PI,al=MG.hlinik();
+ const h=new THREE.Group();h.add(at(cyl(.2,.2,1.2,40,al),-.2,0,0,0,0,PI/2));h.add(at(cyl(.27,.27,.06,48,al),.42,0,0,0,0,PI/2));
+ h.add(at(cyl(.14,.14,.4,32,al),-.3,.3,0));h.add(at(okr(.145,.016,al),-.3,.42,0,PI/2,0,0));
+ h.add(at(cyl(.12,.12,.42,32,al),-.6,-.28,.05,.3,0,-.5));h.add(at(box(.3,.12,.22,al),-.05,-.22,0));h.add(at(cz(.07,.07,.24,20,al),.0,-.28,0));
+ h.add(at(cyl(.21,.21,.07,40,al),-.83,0,0,0,0,PI/2));
+ P('20','Těleso termostatu (rozdělovač chladiva)',h,[0,0,0],[-.25,.2,.2]);
+ const vk=new THREE.Group();vk.add(at(cyl(.27,.27,.06,48,al),0,0,0,0,0,PI/2));vk.add(tube([[.03,0,0],[.2,0,0],[.33,-.1,.05],[.4,-.32,.15],[.42,-.55,.2]],.16,al));
+ [1,-1].forEach(k=>vk.add(at(cz(.07,.07,.08,20,al),0,k*.33,0,0,PI/2,0)));vk.position.x=.53;P('20','Víko termostatu (součást 20)',vk,[.9,0,0],[.35,-.45,.2]);
+ const tm=new THREE.Group(),ms=MG.mosaz();tm.add(at(cyl(.2,.2,.03,40,ms),0,0,0,0,0,PI/2));tm.add(at(cyl(.075,.075,.22,24,ms),-.13,0,0,0,0,PI/2));tm.add(at(cyl(.14,.14,.025,32,MB.zinek()),-.08,0,0,0,0,PI/2));
+ const sp=M3(new THREE.TubeGeometry(new Spirala(.09,.09,.18,5),120,.009,6,false),MB.zinek());sp.rotation.z=PI/2;sp.position.x=-.12;tm.add(sp);tm.add(at(cyl(.02,.02,.12,12,MB.zinek()),.07,0,0,0,0,PI/2));
+ tm.position.x=.35;P('25','Termostat (vložka)',tm,[1.45,.35,.5],[.0,.2,0]);
+ const o21=okr(.25,.016);o21.rotation.y=PI/2;o21.position.x=.47;P('21','O-kroužek víka',o21,[1.15,0,0],[0,.25,0]);
+ const o24=okr(.19,.013);o24.rotation.y=PI/2;o24.position.x=.39;P('24','Těsnění termostatu',o24,[1.25,.05,.3],[0,.19,0]);
+ const o22=okr(.13,.014);o22.rotation.x=PI/2;o22.position.set(-.3,.5,0);P('22','O-kroužek',o22,[0,.5,0],[.13,0,0]);
+ const tr=new THREE.Group();tr.add(vlnovec([[-.86,0,0],[-1.1,0,0],[-1.35,.05,0],[-1.55,.15,0]],.17,al,7));tr.add(at(cyl(.21,.21,.06,40,al),-.88,0,0,0,0,PI/2));P('20','Přechodka (součást 20)',tr,[-.7,0,0],[-1.3,.18,0]);
+ const o26=new THREE.Group();[[-.86,0,0,0,PI/2],[-.68,-.47,.05,.3,-.5]].forEach(([x,y,z,rx,rz])=>{const o=okr(.13,.014);o.position.set(x,y,z);o.rotation.set(rx,rz?0:PI/2,rz?rz+PI/2:0);o26.add(o)});P('26','O-kroužek (4×)',o26,[-.4,-.4,.4],[-.86,.13,0]);
+ const sp27=new THREE.Group();[[-.9,.0,.24],[-.72,-.5,.24]].forEach(([x,y,z])=>{const c=M3(new THREE.TorusGeometry(.2,.012,6,24,PI*1.2),MB.zinek());c.position.set(x,y,z);c.rotation.set(0,PI/2,0);sp27.add(c)});P('27','Pojistná spona (2×)',sp27,[-.3,0,.8],[-.9,.2,.24]);
+ const s28=new THREE.Group();[[.53,.33],[.53,-.33]].forEach(([x,y])=>{const b=sroubPrir(.25,.06);b.rotation.y=-PI/2;b.position.set(x+.08,y,0);s28.add(b)});{const b=sroubPrir(.3,.06);b.rotation.x=-PI/2;b.position.set(0,-.4,0);s28.add(b)}P('28','Šroub M6 (4×)',s28,[.6,-.4,.6],[.62,.33,0]);
+ return poradi(parts)}
+
+/* --- 905-010 Žhavicí svíčky (CUNA): 3 běžné (5) a 1 se snímačem tlaku (6), pasta (7) --- */
+function svicka(sn){const g=new THREE.Group(),z=MB.zinek();
+ g.add(lathe([[0,-.6],[.016,-.598],[.021,-.585],[.021,-.29],[.032,-.25],[.032,.12],[0,.12]],MG.zhav(),24));
+ g.add(at(cyl(.04,.04,.14,24,MB.zinek(6)),0,.19,0));g.add(at(cyl(.053,.053,.07,6,z),0,.295,0));
+ if(!sn){g.add(at(cyl(.03,.03,.03,20,MG.bila()),0,.345,0));g.add(at(cyl(.016,.016,.09,12,MB.zinek(3)),0,.4,0));g.add(at(cyl(.03,.03,.02,6,z),0,.38,0))}
+ else{g.add(at(cyl(.06,.055,.1,28,MG.lesk()),0,.38,0));const k=MG.plast(0x17181a);g.add(at(box(.1,.16,.13,k),0,.5,.02));g.add(at(box(.08,.04,.03,k),0,.56,.1));g.add(at(box(.1,.05,.03,MG.plast(0x3d6fb5)),0,.6,-.02))}
+ return g}
+function bGlowE(){const{parts,P}=sada(),PI=Math.PI;
+ const s5=new THREE.Group();[-.9,-.0,.9].forEach(x=>{const s=svicka(false);s.position.x=x;s.rotation.z=.18;s5.add(s)});P('5','Žhavicí svíčka (3×)',s5,[0,.25,0],[.9,.42,0]);
+ const s6=svicka(true);s6.position.set(1.95,0,0);s6.rotation.z=.18;P('6','Žhavicí svíčka se snímačem tlaku',s6,[.5,.25,0],[0,.62,0]);
+ const t=new THREE.Group();t.add(lathe([[0,-.36],[.09,-.34],[.09,.25],[.06,.3],[.035,.34],[.035,.4],[0,.4]],MB.plech(),32));t.add(at(box(.19,.06,.02,MB.plech()),0,-.38,0));t.add(at(cyl(.04,.04,.09,16,MG.plast(0xc8102e)),0,.44,0));
+ t.add(at(M3(new THREE.CylinderGeometry(.092,.092,.3,32,1,true),MG.bila()),0,-.02,0));t.rotation.z=PI/2;t.position.set(.4,-.85,.55);P('7','Silikonová pasta',t,[0,-.4,.4],[0,.1,0]);
+ return poradi(parts)}
+
+/* --- 129-040 Vzduchový filtr: skříň (1), vložka (2), O-kroužek (3), vložka skříně (4), váha vzduchu (5), šroub (6), hadice (11) --- */
+function bAirE(){const{parts,P}=sada(),PI=Math.PI,pm=MG.plast();
+ const sk=new THREE.Group();sk.add(at(M3(exZ(rrect(3.0,2.0,.26),.7,.04,8).rotateX(-PI/2),pm),0,-.78,0));
+ sk.add(at(M3(exZ(rrect(3.1,2.1,.28),.05,.01,8).rotateX(-PI/2),pm),0,-.08,0));
+ for(let i=0;i<5;i++)sk.add(at(box(.04,.55,.08,pm),-1.2+i*.6,-.42,1.04));[-1,1].forEach(k=>sk.add(at(box(.08,.55,.04,pm),k*1.52,-.42,.5)));
+ sk.add(at(M3(exZ(rrect(.55,.9,.1),.55,.03,6).rotateY(-PI/2),pm),-1.48,-.42,.3));
+ const vk=new THREE.Group();vk.add(at(M3(exZ(rrect(3.1,2.1,.28),.06,.01,8).rotateX(-PI/2),pm),0,0,0));vk.add(at(M3(exZ(rrect(2.7,1.7,.4),.3,.08,8).rotateX(-PI/2),pm),0,.06,0));
+ [[-.9,.0,1.0],[.0,.0,1.0]].forEach(([x])=>{vk.add(at(box(.9,.04,.05,pm),x,.46,0,0,.55,0));vk.add(at(box(.9,.04,.05,pm),x,.46,0,0,-.55,0))});
+ vk.add(at(cyl(.36,.4,.35,40,pm),.8,.55,-.35));vk.add(at(cyl(.32,.32,.25,40,pm),.8,.8,-.35));
+ for(let i=0;i<6;i++){const x=-1.3+i*.52;vk.add(at(box(.1,.14,.06,pm),x,-.02,1.08))}
+ const sest=new THREE.Group();sest.add(sk);sest.add(vk);
+ P('1','Skříň vzduchového filtru',sest,[0,0,0],[-1.0,-.4,1.08]);
+ const vl=new THREE.Group();vl.add(skladany(2.72,1.72,.3,38,MG.papir()));
+ const fr=rrect(2.92,1.92,.22);fr.holes.push(new THREE.Path(rrect(2.72,1.72,.1).getPoints().reverse()));vl.add(at(M3(exZ(fr,.05,0,8).rotateX(-PI/2),MG.plast(0x55585e)),0,.12,0));
+ [-1,1].forEach(k=>vl.add(at(box(2.72,.3,.02,MG.plast(0x55585e)),0,-.02,k*.86)));vl.position.y=-.16;P('2','Vložka vzduchového filtru',vl,[0,1.0,0],[1.2,.17,.6]);
+ const ins=new THREE.Group();ins.add(M3(exZ(rrect(1.2,.85,.1),.04,.01,6).rotateX(-PI/2),pm));for(let i=0;i<6;i++)ins.add(at(box(1.0,.05,.05,pm),0,.06,-.3+i*.12));ins.position.set(-.55,.4,.35);P('4','Vložka skříně',ins,[0,1.9,.3],[-.5,.08,.2]);
+ const o3=okr(.31,.02);o3.rotation.x=PI/2;o3.position.set(.8,.95,-.35);P('3','O-kroužek',o3,[0,.5,0],[.31,0,0]);
+ const maf=new THREE.Group();maf.add(at(cyl(.3,.3,.5,40,pm),0,0,0));maf.add(at(box(.24,.32,.2,MG.plast(0x141517)),0,.02,.36));maf.add(at(box(.12,.12,.1,MG.plast(0x141517)),0,.2,.48));
+ maf.add(at(M3(new THREE.TorusGeometry(.31,.02,8,40),pm),0,.25,0,PI/2,0,0));maf.position.set(.8,1.22,-.35);P('5','Měřič hmotnosti vzduchu',maf,[0,.95,0],[0,.08,.46]);
+ const b6=imbus(.12,.06);b6.rotation.x=-PI/2;b6.position.set(.8+.32,1.0,-.35);P('6','Šroub',b6,[.3,.95,0],[0,.03,0]);
+ const h11=vlnovec([[.8,1.47,-.35],[.8,1.85,-.35],[.6,2.15,-.38],[.15,2.3,-.4]],.27,MG.hadice(),9);P('11','Hadice nasávaného vzduchu',h11,[0,1.4,0],[.6,2.2,-.2]);
+ return poradi(parts)}
+
+/* --- 127-000/010 Palivový filtr (2.0 TDI) --- */
+function bFuelE(){const{parts,P}=sada(),PI=Math.PI,pl=MB.plech();
+ const f=new THREE.Group();f.add(latheD([[0,-.78],[.3,-.77],[.4,-.72],[.42,-.62],[.42,.58],[.46,.6],[.46,.64],[.4,.64]],pl,56));
+ f.add(at(M3(new THREE.CylinderGeometry(.425,.425,.5,48,1,true,-.5,1.0),MG.plast(0x8e9399)),0,-.1,0));
+ f.add(at(M3(new THREE.CylinderGeometry(.44,.44,.18,48,1,true),MB.zinek()),0,.15,0));f.add(at(box(.3,.16,.06,MB.zinek()),.56,.15,0));f.add(at(M3(ring(.09,.045,null,.06,24),MB.zinek()),.75,.15,-.03));
+ const vs=new THREE.Shape();vs.absarc(0,0,.5,0,PI*2,false);const VB=[0,1,2,3,4].map(i=>[Math.cos(i/5*PI*2+.3)*.44,Math.sin(i/5*PI*2+.3)*.44]);VB.forEach(([x,y])=>vs.holes.push(circlePath(x,y,.03,true)));
+ const vko=new THREE.Group();vko.add(M3(exZ(vs,.06,.012,48).rotateX(-PI/2),pl));
+ [[-.15,.0],[0,.12],[.15,.0]].forEach(([z,dy],i)=>vko.add(tube([[-.1+i*.1,.06,z],[-.1+i*.1,.2+dy,z],[.15,.26+dy,z],[.62,.26+dy,z]],.04,MB.zinek())));
+ vko.position.y=.66;f.add(vko);P('1','Palivový filtr (pouzdro s víkem)',f,[0,0,0],[-.42,.1,0]);
+ const vl=vlozka(.16,.33,1.05,44);vl.position.y=-.08;P('2','Vložka palivového filtru',vl,[-1.2,.0,0],[-.33,.2,0]);
+ const s3=new THREE.Group();VB.forEach(([x,z])=>{const b=imbus(.09,.05);b.rotation.x=PI/2;b.position.set(x,.79,-z);s3.add(b)});P('3','Šroub M5×9 (5×)',s3,[0,.9,0],[VB[0][0],.82,-VB[0][1]]);
+ const b6=new THREE.Group();b6.add(at(cyl(.05,.05,.05,6,MB.zinek()),0,0,0));b6.add(at(cyl(.035,.035,.08,16,MB.zinek()),0,-.06,0));b6.position.set(-.25,.82,.25);P('6','Dutý šroub',b6,[0,1.3,0],[0,.04,0]);
+ const b5=sroubPrir(.2,.06);b5.position.set(.75,.15,-.15);P('5','Šroub M6×20 (2×)',b5,[0,0,-.6],[0,0,0]);
+ const n4=matice(.06);n4.position.set(.75,.15,.08);P('4','Matice M6',n4,[0,0,.5],[0,0,.04]);
+ const ws=new THREE.Group();ws.add(at(cyl(.07,.07,.06,6,MG.plast(0x1b1c1f)),0,-.81,0));ws.add(at(box(.1,.14,.08,MG.plast(0x1b1c1f)),0,-.91,0));P('15','Snímač vody v palivu',ws,[0,-.6,0],[.07,-.85,0]);
+ const hp=(pts)=>tube(pts,.05,MG.hadice());
+ const h10=new THREE.Group();h10.add(hp([[.62,.92,-.15],[1.0,.98,-.25],[1.5,1.05,-.2],[2.0,1.0,-.1]]));h10.add(hp([[.62,.92,.15],[1.0,1.05,.25],[1.45,1.2,.25],[1.9,1.25,.15]]));P('10','Palivové vedení',h10,[.6,.3,0],[1.5,1.08,-.2]);
+ const h11=new THREE.Group();h11.add(hp([[.62,1.04,0],[1.0,.6,.2],[1.35,.32,.35],[1.55,.22,.42]]));h11.add(hp([[1.65,.18,.42],[1.75,-.1,.42],[1.75,-.5,.4]]));P('11','Palivové vedení k čerpadlu',h11,[.6,-.2,.3],[1.0,.6,.25]);
+ const t12=new THREE.Group();t12.add(at(cyl(.06,.06,.22,20,MG.plast(0x2b2d31)),1.6,.2,.42,0,0,1.1));t12.add(at(cz(.05,.05,.12,6,MB.zinek()),1.6,.2,.52));t12.add(at(box(.1,.12,.08,MG.plast(0x1b1c1f)),1.6,.2,.62));
+ P('12','Snímač teploty paliva',t12,[.9,-.3,.6],[1.6,.28,.62]);
+ const o13=okr(.045,.01);o13.position.set(1.6,.2,.48);P('13','O-kroužek snímače',o13,[.9,-.3,.35],[.045,0,0]);
+ const sp=(x,y,z,ry)=>{const s=spona(.058,.05);s.position.set(x,y,z);s.rotation.set(0,0,ry===undefined?PI/2:ry);return s};
+ const c7=new THREE.Group();c7.add(sp(.7,.94,-.16,1.4));c7.add(sp(1.42,.37,.38,-.75));c7.add(sp(1.75,-.05,.42,0));P('7','Pásová spona 16×12',c7,[.3,0,.3],[.7,1.0,-.16]);
+ const c8=G(sp(.7,.95,.17,1.3));P('8','Pásová spona 16×12',c8,[.3,.3,.3],[.7,1.01,.17]);
+ const c9=G(sp(.7,1.02,0,1.9));P('9','Pásová spona 14,5×12',c9,[.3,-.3,.3],[.72,1.08,0]);
+ const r14=new THREE.Group();r14.add(at(box(.08,.3,.12,MG.plast(0x2b2d31)),1.25,.75,.05));P('14','Držák vedení',r14,[0,.5,.5],[1.25,.9,.05]);
+ return poradi(parts)}
+
+/* --- 820-010 Filtr kabiny (6) a kryt (7) --- */
+function bCabinE(){const{parts,P}=sada(),PI=Math.PI;
+ const fl=new THREE.Group();fl.add(skladany(2.78,2.12,.33,46,MG.uhlik()));[-1,1].forEach(k=>{fl.add(at(box(2.8,.35,.015,MG.bila()),0,0,k*1.065));fl.add(at(box(.015,.35,2.14,MG.bila()),k*1.4,0,0))});
+ P('6','Filtr kabiny (pyl / uhlík)',fl,[0,0,0],[-.8,.17,.6]);
+ const kr=new THREE.Group(),pm=MG.plast(0x1d1e21);kr.add(M3(exZ(rrect(2.25,.5,.06),.05,.012,6).rotateY(PI/2),pm));for(let i=0;i<7;i++)kr.add(at(box(.04,.34,.04,pm),.03,0,-.9+i*.3));
+ [-1,1].forEach(k=>{kr.add(at(box(.08,.12,.18,pm),-.05,k*.24,.0))});kr.position.set(1.47,0,0);P('7','Kryt filtru kabiny',kr,[1.0,0,0],[.06,.2,.6]);
+ return poradi(parts)}
+Object.assign(B3,{oilE:bOilE,timingE:bTimingE,beltE:bBeltE,pumpaE:bPumpaE,termostatE:bTermostatE,glowE:bGlowE,airE:bAirE,fuelE:bFuelE,cabinE:bCabinE});
+Object.assign(DRUH,{olej:'oilE',rozvody:'timingE',drazkovy:'beltE',pumpa:'pumpaE',termostat:'termostatE',zhaveni:'glowE',zhaveniS:'glowE',vzduch:'airE',palivo:'fuelE',kabina:'cabinE'});
+
 export function stavba(id) { return (B3[DRUH[id]] || bSensor)(); }

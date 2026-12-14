@@ -34,19 +34,22 @@ const VUZ = {
 const CATS = [
  {id:"motor",n:"Motor a rozvody",asm:[
   {id:"rozvody",n:"Rozvody + vodní pumpa",ico:"rozvody",km:210000,
-   sp:"CUNA · řemen 145 zubů · vodní pumpa 04L 121 011 L",
+   sp:"CUNA · řemen 145 zubů 04L 109 119 D · vodní pumpa 04L 121 011 L / P",
    symptoms:["dosažen interval rozvodů","únik chladicí kapaliny","pískání od rozvodů"],dtc:["P0016"],
    v:[
     {n:"Škoda Original sada",oe:"04L 198 119 A",tier:"OEM",kc:null,note:"Originální sada rozvodů s pumpou – cenu ověř u dealera"},
     {n:"ContiTech CT1168WP8PRO",oe:"náhrada za 04L 198 119 A",kc:7600,note:"Řemen + kladky + pumpa · ~£257 (autodoc.co.uk)"},
     {n:"ET Engineteam RM0016",oe:"náhrada za 04L 198 119 A",kc:8700,note:"Continental CT1168K1 + Pierburg pumpa · ~£294 (autodoc.co.uk)"},
-    {n:"Vodní pumpa samostatně",oe:"04L 121 011 L",kc:null,note:"Při výměně rozvodů vždy měnit s ní"}],
-   bundle:[{n:"Drážkový řemen",oe:"04L 260 849 AB",kc:null},{n:"Napínák drážkového řemene",oe:"04L 903 315 F",kc:null},{n:"Chladicí kapalina G13",oe:"VW TL 774 J",kc:null}]},
+    {n:"Vodní pumpa samostatně",oe:"04L 121 011 L",kc:null,note:"Při výměně rozvodů vždy měnit s ní · ETKA 121-005: L do 2. 7. 2018, P od 3. 7. 2018"},
+    {n:"Škoda Original – jen řemen",oe:"04L 109 119 D",tier:"OEM",kc:null,note:"ETKA 109-070, poz. 9 (145 zubů)"}],
+   bundle:[{n:"Napínací kladka",oe:"04L 109 243 G",kc:null,note:"ETKA 109-070, poz. 11"},{n:"Vratná kladka horní",oe:"03L 109 244 G / H",kc:null,note:"ETKA 109-070, poz. 14"},{n:"Vratná kladka dolní",oe:"03L 109 244 D",kc:null,note:"ETKA 109-070, poz. 17"},{n:"Matice napínací kladky",oe:"038 109 454 A",kc:null,note:"ETKA 109-070, poz. 13"},{n:"O-kroužek vodní pumpy",oe:"04L 121 119 F",kc:null,note:"ETKA 121-005, poz. 2"},{ref:"drazkovy"},{n:"Chladicí kapalina G13",oe:"VW TL 774 J",kc:null}]},
   {id:"drazkovy",n:"Drážkový řemen",ico:"remen",
+   sp:"6 drážek · 1026 mm · ETKA 903-055",
    symptoms:["pískání při startu","pískání řemene"],
    v:[
-    {n:"Škoda Original",oe:"04L 260 849 AB",kc:null}],
-   bundle:[{n:"Napínák",oe:"04L 903 315 F",kc:null}]},
+    {n:"Škoda Original",oe:"04L 260 849 L",tier:"OEM",kc:null,note:"ETKA 903-055, poz. 11: od 6. 3. 2017 L (21,48×1026) nebo G (21,36×1031); do té doby C"},
+    {n:"Škoda Original (alternativa)",oe:"04L 260 849 G",tier:"OEM",kc:null,note:"21,36×1031 – ETKA ho uvádí jako rovnocenný k L"}],
+   bundle:[{n:"Napínák drážkového řemene",oe:"04L 903 315 A",kc:null,note:"ETKA 903-055, poz. 9"},{n:"Šroub napínáku",oe:"N 106 650 01",kc:null,note:"ETKA 903-055, poz. 10"}]},
   {id:"lambda",n:"Lambda sonda za kat.",ico:"snimac",
    symptoms:["zvýšená spotřeba","kontrolka motoru"],dtc:["P0136","P0137","P0138"],
    v:[
@@ -164,21 +167,21 @@ const CATS = [
    sp:"5W-30 · VW 507.00 · CUNA",
    symptoms:["kontrolka oleje","servisní interval oleje"],
    v:[
-    {n:"Škoda Original",oe:"03N 115 562 B",tier:"OEM",kc:null},
+    {n:"Škoda Original",oe:"03N 115 562 B",tier:"OEM",kc:null,note:"ETKA 115-060, poz. 4"},
     {n:"Bosch",oe:"F 026 407 157",kc:150,note:"~5,79 € (oscaro)"},
     {n:"Mann / Mahle",oe:"dle OE 03N 115 562 B",kc:null}],
-   bundle:[{n:"Motorový olej Castrol Edge 5W-30 LL",oe:"VW 504.00 / 507.00",kc:1600,note:"Balení 4 l (~4,5 l do motoru – ověř) · skoda-dily.cz 12/2026",on:1},{n:"Výpustný šroub + těsnění",oe:"dle VIN",kc:null,on:1}]},
+   bundle:[{n:"Motorový olej Castrol Edge 5W-30 LL",oe:"VW 504.00 / 507.00",kc:1600,note:"Balení 4 l (~4,5 l do motoru – ověř) · skoda-dily.cz 12/2026",on:1},{n:"Výpustný šroub vany s těsněním M14×1,5",oe:"N 908 132 02",kc:null,note:"ETKA 103-045, poz. 21",on:1}]},
   {id:"vzduch",n:"Vzduchový filtr",ico:"vzduch",km:60000,
    symptoms:["ztráta výkonu"],
    v:[
-    {n:"Škoda Original",oe:"5Q0 129 620 B",tier:"OEM",kc:null,note:"Nahrazuje i 5Q0 129 620 C / D"},
+    {n:"Škoda Original",oe:"5Q0 129 620 B",tier:"OEM",kc:null,note:"ETKA 129-040, poz. 2: B pro PR 0Y1, 0Y2, 0Y5, 0Y7 · C pro 0Y3, 0Y8 (ověř na PR štítku)"},
     {n:"Filtron / Mann",oe:"dle OE 5Q0 129 620 B",kc:null},
     {n:"K&N (sportovní, omyvatelný)",oe:"33-3005",kc:1380,note:"~$55"}],
    bundle:[]},
   {id:"palivo",n:"Palivový filtr",ico:"palivo",km:60000,
    symptoms:["cukání motoru","špatné startování"],
    v:[
-    {n:"UFI (OE dodavatel)",oe:"5Q0 127 177 C",tier:"OEM",kc:1000,note:"39,93 € (skoda-parts.com)"},
+    {n:"UFI (OE dodavatel)",oe:"5Q0 127 177 C",tier:"OEM",kc:1000,note:"39,93 € (skoda-parts.com) · ETKA 127-010, poz. 2"},
     {n:"Mann",oe:"PU 8028",kc:null},
     {n:"Bosch",oe:"1 457 070 014",kc:null}],
    bundle:[]},
@@ -187,7 +190,8 @@ const CATS = [
    v:[
     {n:"Mann (uhlíkový)",oe:"5Q0 819 653",tier:"OEM",kc:null,note:"Pro Octavii 3 2.0 TDI RS (skoda-parts.com)"},
     {n:"Febi uhlíkový",oe:"39048",kc:310,note:"~£10,49 (autodoc.co.uk)"},
-    {n:"Filtron",oe:"dle OE 5Q0 819 653",kc:null}],
+    {n:"Filtron",oe:"dle OE 5Q0 819 653",kc:null},
+    {n:"Škoda Original – prachový a pylový",oe:"5Q0 819 644 A",tier:"OEM",kc:null,note:"ETKA 820-010, poz. 6 (bez uhlíku)"}],
    bundle:[]},
   {id:"brzdkap",n:"Brzdová kapalina",ico:"kapalina",mo:24,
    symptoms:["měkký brzdový pedál"],
@@ -209,10 +213,11 @@ const CATS = [
   {id:"termostat",n:"Termostat",ico:"termostat",
    symptoms:["motor se pomalu zahřívá","nízká teplota motoru"],dtc:["P0128"],
    v:[
-    {n:"Škoda Original",oe:"dle VIN",kc:null},
-    {n:"Mahle / Behr",oe:"dle VIN",kc:null},
-    {n:"Wahler",oe:"dle VIN",kc:null}],
-   bundle:[{n:"Chladicí kapalina G13",oe:"VW TL 774 J",kc:null,on:1}]},
+    {n:"Škoda Original – vložka termostatu",oe:"04L 121 113 C / D",tier:"OEM",kc:null,note:"ETKA 121-005, poz. 25"},
+    {n:"Mahle / Behr",oe:"dle OE 04L 121 113",kc:null},
+    {n:"Wahler",oe:"dle OE 04L 121 113",kc:null},
+    {n:"Škoda Original – celé těleso s termostatem",oe:"04L 121 026 F / Q",tier:"OEM",kc:null,note:"ETKA 121-005, poz. 20 (výrobce Joop / Geiger)"}],
+   bundle:[{n:"Chladicí kapalina G13",oe:"VW TL 774 J",kc:null,on:1},{n:"Těsnění termostatu",oe:"WHT 007 713",kc:null,note:"ETKA 121-005, poz. 24"}]},
   {id:"ventilator",n:"Ventilátor chladiče",ico:"ventilator",
    symptoms:["ventilátor neběží","přehřívání v koloně"],
    v:[
@@ -237,10 +242,10 @@ const CATS = [
   {id:"pumpa",n:"Vodní pumpa",ico:"pumpa",
    symptoms:["únik kapaliny","přehřívání"],
    v:[
-    {n:"Škoda Original",oe:"04L 121 011 L",tier:"OEM",kc:null,note:"Mění se s rozvody"},
+    {n:"Škoda Original",oe:"04L 121 011 L",tier:"OEM",kc:null,note:"Mění se s rozvody · ETKA 121-005, poz. 1: L do 2. 7. 2018, P od 3. 7. 2018"},
     {n:"Pierburg",oe:"7.10942.00.0",kc:null},
     {n:"Hepu",oe:"dle OE 04L 121 011",kc:null}],
-   bundle:[{ref:"rozvody"}]}]},
+   bundle:[{ref:"rozvody"},{n:"O-kroužek pumpy",oe:"04L 121 119 F",kc:null,note:"ETKA 121-005, poz. 2",on:1}]}]},
  {id:"elektro",n:"Elektro",asm:[
   {id:"baterie",n:"Autobaterie",ico:"baterie",mo:60,
    symptoms:["špatné startování","nefunguje start-stop"],
@@ -269,10 +274,11 @@ const CATS = [
    sp:"3 ks bez snímače + 1 „chytrá“ zvlášť",
    symptoms:["špatné startování za mrazu","kontrolka žhavení"],dtc:["P0380","P0671","P0672","P0673","P0674"],
    v:[
-    {n:"Bosch Duraterm",oe:"03L 963 319 D",kc:null},
-    {n:"NGK",oe:"03L 963 319 D",kc:null},
-    {n:"BERU",oe:"03L 963 319 D",kc:null}],
-   bundle:[{ref:"zhaveniS"}]},
+    {n:"Bosch",oe:"03L 963 319",tier:"OEM",kc:null,note:"ETKA 905-010, poz. 5 (CUNA)"},
+    {n:"NGK",oe:"03L 963 319 C",tier:"OEM",kc:null,note:"ETKA 905-010, poz. 5"},
+    {n:"BorgWarner (BERU)",oe:"059 963 319 S / AB",tier:"OEM",kc:null,note:"S do 19. 3. 2018, AB od 19. 3. 2018 (ETKA)"},
+    {n:"Hidria",oe:"04L 963 319 B / D",tier:"OEM",kc:null,note:"B 17. 2. 2017 – 19. 3. 2018, D od 19. 3. 2018 (ETKA)"}],
+   bundle:[{ref:"zhaveniS"},{n:"Silikonová pasta na svíčky 20 g",oe:"G 052 565 A1",kc:null,note:"ETKA 905-010, poz. 7"}]},
   {id:"pdc",n:"Parkovací senzory",ico:"pdc",
    symptoms:["parkovací senzory pípají trvale","chyba parkovacího asistenta"],
    v:[
@@ -283,7 +289,7 @@ const CATS = [
    sp:"1 ze 4 svíček · měří tlak ve válci",
    symptoms:["kontrolka motoru","tvrdý chod za studena"],dtc:["P0671"],
    v:[
-    {n:"Škoda Original",oe:"03L 905 061 K",tier:"OEM",kc:null,note:"Pro CUNA 02/2017→07/2018 (skoda-parts.com); dříve i F/G/H/L"},
+    {n:"Škoda Original",oe:"03L 905 061 G / H / K",tier:"OEM",kc:null,note:"ETKA 905-010, poz. 6: G do 31. 10. 2017, H 1. 11. 2017 – 19. 3. 2018, K od 19. 3. 2018 – podle data výroby"},
     {n:"BERU PSG007",oe:"náhrada za 03L 905 061",kc:3500,note:"~140 € (eBay)"}],
    bundle:[]}]},
  {id:"svetla",n:"Světla",asm:[

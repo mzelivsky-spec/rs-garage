@@ -132,6 +132,8 @@ AKCE.schPlus = () => SZ && SZ.zoom(1.5); AKCE.schMinus = () => SZ && SZ.zoom(1 /
 
 function znicX3() { x3Zeton++; if (X3) { try { X3.dispose(); } catch (e) { } X3 = null; } }
 function zrusMedia() { znicX3(); if (navRO) { navRO.disconnect(); navRO = null; } if (schUrl) { URL.revokeObjectURL(schUrl); schUrl = null; } SZ = null; }
+/* díly, jejichž rozložený model je vysoký – dostanou čtvercové okno jako díly s mnoha pozicemi */
+const VYSOKE = new Set(['olej', 'vzduch', 'palivo']);
 function kresliMedia() {
   const a = ASM[aktDil], m = $('#dil-media'); if (!a || !m) return; zrusMedia();
   const f = fotoDilu(a.id), h = navH(a);
@@ -144,7 +146,7 @@ function kresliMedia() {
     navRO = new ResizeObserver(navRozloz); navRO.observe($('#nav')); navRozloz(); return;
   }
   const sch = R === 'schema';
-  m.className = 'media m3d' + (sch ? ' msch' : '') + ((ETKA_POZ[a.id] || []).length > 9 ? ' mnoho' : '');
+  m.className = 'media m3d' + (sch ? ' msch' : '') + ((ETKA_POZ[a.id] || []).length > 9 || VYSOKE.has(a.id) ? ' mnoho' : '');
   m.innerHTML = `<div class="x3w"><div class="x3" id="x3">${a.glb ? `<img class="x3-n" src="assets/nahledy/${a.id}.webp" alt="${esc(a.n)}" width="480" height="360">` : `<span class="x3-i">${dilIkona(a.ico)}</span>`}<span class="x3-s" id="x3-s">${sch ? 'Kreslím schéma…' : 'Načítám 3D…'}</span></div><div class="media-b">${sch ? '' : `<button type="button" class="cip" data-act="rozloz" aria-pressed="true" hidden>Rozložené</button>`}</div></div><div class="media-a">${seg}</div><ol class="leg" id="x3-leg" hidden></ol><p class="leg-i" id="x3-inf" hidden></p>${sch ? `<div class="sch-vl" id="sch-vl"></div>` : ''}`;
   if (sch) schMoje(a); else nactiX3(a);
 }
