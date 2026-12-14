@@ -28,7 +28,7 @@ const VUZ = {
   motor: 'CUNA',
   pr: '1LG, 1KU, 7MM, G1C',
   fakta: [['Motor', '2.0 TDI'], ['Výkon', '157 kW · 450 N·m', 'chip; sériově 135 kW · 380 N·m'], ['Převodovka', '6st. manuál'], ['Emise', 'Euro 6 plus']],
-  prPopis: { '1LG': 'v ETKA patří k červeným předním brzdám 340 mm (615-040); tvoje kotouče 312×25 odpovídají PR 1ZA (ETKA 615-025)', '1ZA': 'přední brzdy 312×25, jednopístkový třmen (ETKA 615-025)', '1KU': 'zadní brzdy 272×10 mm – potvrzeno díly 7/2025', '7MM': 'Euro 6 plus', 'G1C': '' }
+  prPopis: { '1LG': 'v ETKA patří k červeným předním brzdám 340 mm (615-040); tvoje kotouče 312×25 odpovídají PR 1ZA (ETKA 615-025)', '1ZA': 'přední brzdy 312×25, jednopístkový třmen (ETKA 615-025)', '1KT': 'zadní brzdy 272×10, červené třmeny (ETKA 615-062)', '1KU': 'zadní brzdy 272×10 mm – potvrzeno díly 7/2025', '7MM': 'Euro 6 plus', 'G1C': '' }
 };
 
 const CATS = [
@@ -90,16 +90,16 @@ const CATS = [
     {n:"Škoda – sada manžet vodicích čepů",oe:"7N0 698 647 A",tier:"OEM",kc:null,note:"ETKA 615-025, poz. 7 · 2 sady na nápravu"},
     {n:"ATE / TRW",oe:"dle OE 7N0 698 647 A",kc:null,note:"Měň preventivně s brzdami"}],
    bundle:[{n:"Šrouby třmenu M8×22 samojistné",oe:"WHT 003 250",kc:null,note:"ETKA 615-025, poz. 8"},{n:"Lithiový mazací tuk 180 g",oe:"G 052 150 A2",kc:null,note:"ETKA 615-025, poz. 17 – na vodicí čepy"}]},
-  {id:"zbrzdy",n:"Zadní brzdové kotouče",glb:1,pr:"1KU",
-   sp:"272×10 mm · červený třmen RS · ověřeno díly 7/2025",
+  {id:"zbrzdy",n:"Zadní brzdové kotouče",pr:"1KT",
+   sp:"272×10 mm plný · červený třmen RS · ETKA 615-062",
    symptoms:["pískání vzadu","ruční brzda nedrží"],
    v:[
-    {n:"Škoda Original 272×10",oe:"5Q0 615 601 D",tier:"OEM",kc:null,note:"RS s červenými zadními třmeny 5Q0 615 423 C / 424 C"},
-    {n:"Brembo 310×22 (větší brzdy)",oe:"5Q0 615 601 E",kc:2700,note:"54,80 €/ks (skoda-parts.com) – jen pokud máš 310 mm"},
-    {n:"Zimmermann 310×22",oe:"5Q0 615 601 E",kc:5400,note:"108,09 €/ks (skoda-parts.com)"},
+    {n:"Škoda Original 272×10",oe:"5Q0 615 601 D",tier:"OEM",kc:null,note:"ETKA 615-062, poz. 7 (PR 1KT, červené třmeny 5Q0 615 423 C / 424 C)"},
+    {n:"Brembo 310×22 (větší brzdy)",oe:"5Q0 615 601 E",kc:2700,note:"Na tvé auto nesedí – 310×22 patří k PR 1KW (ETKA 615-065) · 54,80 €/ks (skoda-parts.com)"},
+    {n:"Zimmermann 310×22",oe:"5Q0 615 601 E",kc:5400,note:"Na tvé auto nesedí – 310×22 patří k PR 1KW · 108,09 €/ks (skoda-parts.com)"},
     {n:"TRW / ATE 272×10",oe:"dle OE 5Q0 615 601 D",kc:null},
     {n:"Brembo Xtra (vrtané) 08.B413.1X",oe:"dle OE 5Q0 615 601 D",kc:3634,note:"272×10 mm · tvůj nákup 7/2025 na autodilyparts.cz, cena za 2 ks"}],
-   bundle:[{n:"Zadní destičky – Škoda",oe:"JZW 698 451 AC",kc:1218,note:"TRW 598 Kč · Brembo 503 Kč · skoda-dily.cz 12/2026",on:1},{n:"Zadní destičky – Brembo Xtra",oe:"P 85 135X",kc:1123,note:"Tvůj nákup 7/2025. Pozor: P 85 020X nesedí, ty jsou pro menší zadní brzdy"},{n:"Brzdová kapalina DOT 4",oe:"VW 501 14",kc:null}]},
+   bundle:[{n:"Zadní destičky – Škoda",oe:"5Q0 698 451 AL",kc:null,note:"ETKA 615-062, poz. 10 (dříve 5Q0 698 451 F / L)",on:1},{n:"Zadní destičky – Škoda (číslo skoda-dily.cz)",oe:"JZW 698 451 AC",kc:1218,note:"TRW 598 Kč · Brembo 503 Kč · skoda-dily.cz 12/2026"},{n:"Šroub kotouče M6×16",oe:"N 106 483 01",kc:null,note:"ETKA 615-062, poz. 15"},{n:"Kryt kotouče levý / pravý",oe:"5Q0 615 611 R / 612 R",kc:null,note:"ETKA 615-062, poz. 8"},{n:"Šrouby třmenu M8×22",oe:"N 010 241 24",kc:null,note:"ETKA 615-062, poz. 3"},{n:"Sada manžet vodicích čepů (TRW)",oe:"5Q0 698 470 A",kc:null,note:"ETKA 615-062, poz. 11 · s tukem G 055 150 A1"},{n:"Zadní destičky – Brembo Xtra",oe:"P 85 135X",kc:1123,note:"Tvůj nákup 7/2025. Pozor: P 85 020X nesedí, ty jsou pro menší zadní brzdy"},{n:"Brzdová kapalina DOT 4",oe:"VW 501 14",kc:null}]},
   {id:"tlumice",n:"Tlumiče a pružiny",ico:"tlumic",
    symptoms:["klepe předek","houpání auta","nerovnoměrně sjeté pneu"],
    v:[
@@ -118,13 +118,13 @@ const CATS = [
     {n:"Použité (vrakoviště)",oe:"5Q0 407 151 L",tier:"bazar",kc:450,note:"~18 € (partan.eu)"}],
    bundle:[{n:"Silentbloky ramene",oe:"5Q0 407 183 L / 5Q0 407 182",kc:null},{n:"Kulový čep",oe:"3C0 407 366 B (P)",kc:null},{n:"Geometrie",oe:"služba",kc:null,on:1}]},
   {id:"trmeny",n:"Brzdové třmeny",ico:"trmen",
-   sp:"Vpředu TRW 1 píst Ø 60 · vzadu červené RS",
+   sp:"Vpředu jednopístkový (ETKA 615-025) · vzadu červené RS s ruční brzdou (ETKA 615-062)",
    v:[
     {n:"Zadní třmen L – Škoda (červený RS)",oe:"5Q0 615 423 C",tier:"OEM",kc:6852,note:"Pravý 5Q0 615 424 C · skoda-dily.cz 12/2026"},
     {n:"Zadní třmen L – TRW",oe:"5Q0 615 423 C",kc:2401,note:"Nelakovaný · skoda-dily.cz 12/2026"},
     {n:"Přední třmen – Škoda",oe:"8V0 615 123 A",tier:"OEM",kc:null,note:"Levý · pravý 8V0 615 124 A · ETKA 615-025, poz. 1 (PR 1ZA)"},
     {n:"Opravná sada pouzder třmenu",oe:"7N0 698 647 B",kc:574,note:"Pro přední i zadní třmen; náhrada 294 Kč · skoda-dily.cz 12/2026"}],
-   bundle:[{ref:"cepy"},{n:"Lak na třmeny Foliatec",oe:"LAK NAT RME N",kc:716,note:"skoda-dily.cz 12/2026"}]}]},
+   bundle:[{ref:"cepy"},{n:"Zadní držák třmenu levý / pravý",oe:"5Q0 615 425 B / 426 B",kc:null,note:"ETKA 615-062, poz. 2 (PR 1KT)"},{n:"Šrouby zadního držáku M12×1,5×65",oe:"N 911 689 01",kc:null,note:"ETKA 615-062, poz. 16"},{n:"Sada těsnění zadního třmenu",oe:"8D0 698 671",kc:null,note:"ETKA 615-062, poz. 12"},{n:"Pružina páky ruční brzdy L / P",oe:"1K0 615 295 / 296",kc:null,note:"ETKA 615-062, poz. 17"},{n:"Odvzdušňovací ventil zadní",oe:"1K0 615 273 C",kc:null,note:"ETKA 615-062, poz. 4 · krytka 4H0 611 483"},{n:"Sada těsnění předního třmenu",oe:"5Q0 698 471",kc:null,note:"ETKA 615-025, poz. 5"},{n:"Lak na třmeny Foliatec",oe:"LAK NAT RME N",kc:716,note:"skoda-dily.cz 12/2026"}]}]},
  {id:"dpf",n:"Pohon a DPF",asm:[
   {id:"dpfjed",n:"DPF + oxidační katalyzátor",ico:"dpf",
    sp:"CUNA · Euro 6 plus (PR 7MM)",

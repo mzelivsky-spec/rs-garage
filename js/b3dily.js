@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 function cvs(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d')]; }
 const car = { vin: '', pr: '' };
-export const DRUH = {"rozvody":"timing","drazkovy":"belt","lambda":"sensor","spojka":"clutch","pbrzdy":"brakeF","pdes":"brakeF","cepy":"brakeF","tlumice":"strut","ramena":"arm","trmeny":"brake","dpfjed":"dpf","dpfsen":"sensor","egr":"egr","olej":"oil","vzduch":"panel","palivo":"fuel","kabina":"cabin","brzdkap":"fluid","chladic":"radiator","termostat":"thermostat","ventilator":"fan","kondenzator":"radiator","kompresor":"compressor","pumpa":"thermostat","baterie":"battery","alternator":"alternator","starter":"starter","zhaveni":"glow","pdc":"pdc","zhaveniS":"glow","spz":"fog","spoiler":"spoiler","podbehy":"arch","lapace":"flap","krytmotor":"undertray","sterace":"wiper","sterz":"sensor","tesneni":"seal","loziska":"hub","stab":"arm","koberce":"mat","mrizkufr":"grille"};
+export const DRUH = {"rozvody":"timing","drazkovy":"belt","lambda":"sensor","spojka":"clutch","pbrzdy":"brakeF","pdes":"brakeF","cepy":"brakeF","tlumice":"strut","ramena":"arm","trmeny":"brakeR","zbrzdy":"brakeR","dpfjed":"dpf","dpfsen":"sensor","egr":"egr","olej":"oil","vzduch":"panel","palivo":"fuel","kabina":"cabin","brzdkap":"fluid","chladic":"radiator","termostat":"thermostat","ventilator":"fan","kondenzator":"radiator","kompresor":"compressor","pumpa":"thermostat","baterie":"battery","alternator":"alternator","starter":"starter","zhaveni":"glow","pdc":"pdc","zhaveniS":"glow","spz":"fog","spoiler":"spoiler","podbehy":"arch","lapace":"flap","krytmotor":"undertray","sterace":"wiper","sterz":"sensor","tesneni":"seal","loziska":"hub","stab":"arm","koberce":"mat","mrizkufr":"grille"};
 const V3=(x,y,z)=>new THREE.Vector3(x,y,z);
 const MT={
  steel:()=>new THREE.MeshPhysicalMaterial({color:0xc8ccd2,metalness:.9,roughness:.22,clearcoat:.2,clearcoatRoughness:.3}),
@@ -204,6 +204,83 @@ function bBrakeF(){const parts=[],P=(c,n,g,ex,pin,rel)=>{if(rel)pin=[g.position.
   g.rotation.set(-PI/2+.25,0,PI/2.6);return g};
  const t16=tuba(.75,.12,0xb9bdc2,0x1f4f9a);t16.position.set(-1.3,0,0);P('16','Tuhá mazací pasta 100 g',t16,S(-4.4,-3.0,.4),[0,.15,0],1);
  const t17=tuba(1.0,.14,0xcfd3d8,0xc8102e);t17.position.set(-1.3,0,0);P('17','Lithiový mazací tuk 180 g',t17,S(-4.4,-3.75,.4),[0,.17,0],1);
+ return parts.sort((x,y)=>(+x.c||99)-(+y.c||99))}
+
+/* --- zadní brzda podle ETKA 615-062 (PR 1KT, kotouč 272×10 plný, červený třmen TRW s mechanickou ruční brzdou) --- */
+function bBrakeR(){const parts=[],P=(c,n,g,ex,pin,rel)=>{if(rel)pin=[g.position.x+pin[0],g.position.y+pin[1],g.position.z+pin[2]];const p=part(n,g,ex,pin);p.c=c;parts.push(p)};
+ const S=(r,u,d)=>[r*.825+(d||0)*.55,u,-r*.565+(d||0)*.8],PI=Math.PI,AC=PI;
+ const cerv=()=>new THREE.MeshPhysicalMaterial({color:0xb8121c,metalness:.15,roughness:.3,clearcoat:1,clearcoatRoughness:.08});
+ /* 7 kotouč 272×10 plný, 5/112 */
+ const disc=new THREE.Group(),tr=MB.trecny(),li=MB.litina();
+ const pl=M3(exZ(vysec(.84,1.36,0,PI*2),.1,.006,96),tr);pl.position.z=-.05;disc.add(pl);
+ const ok=M3(new THREE.CylinderGeometry(1.36,1.36,.1,96,1,true).rotateX(PI/2),li);ok.material.side=THREE.DoubleSide;disc.add(ok);
+ disc.add(rotZ([[.84,.05],[.82,.06],[.79,.1],[.78,.36],[.77,.41],[.75,.43]],72,li));
+ const dira=[];for(let i=0;i<5;i++)dira.push([...pol(.56,PI/2+i/5*PI*2).slice(0,2),.075]);dira.push([...pol(.56,PI/2+PI/5).slice(0,2),.033]);
+ const cel=M3(exZ((()=>{const s=new THREE.Shape();s.absarc(0,0,.77,0,PI*2,false);s.holes.push(circlePath(0,0,.33,true));dira.forEach(([x,y,r])=>s.holes.push(circlePath(x,y,r,true)));return s})(),.05,.008,64),li);cel.position.z=.41;disc.add(cel);
+ P('7','Brzdový kotouč 272×10',disc,S(2.2,.6),[.8,1.15,.06]);
+ /* 15 šroub kotouče M6×16 */
+ const scr=new THREE.Group();scr.add(rotZ([[0,0],[.07,0],[.032,.035],[.03,.035]],32,MB.zinek()));const sd=M3(new THREE.CylinderGeometry(.03,.03,.16,16),MB.zinek(5));sd.rotation.x=PI/2;sd.position.z=-.1;scr.add(sd);scr.rotation.x=PI;
+ scr.position.set(...pol(.56,PI/2+PI/5,.46));P('15','Šroub kotouče M6×16',scr,S(3.9,0,1),[0,.07,0],1);
+ /* 8 kryt kotouče: plech s velkým výřezem pro třmen a lemem */
+ const shg=new THREE.Group(),pm=MB.plech(),gap=.85;
+ const shG=exZ(vysec(.62,1.42,AC+gap,AC-gap+PI*2),.02,0,96);bendGeo(shG,(x,y)=>{const r=Math.hypot(x,y);return -.07*Math.max(0,(r-.7)/.7)});shg.add(M3(shG,pm));
+ const lem=M3(new THREE.CylinderGeometry(1.42,1.42,.12,96,1,true,PI/2-AC+gap,PI*2-2*gap).rotateX(PI/2),pm);lem.position.z=-.02;shg.add(lem);
+ const t=M3(new THREE.TorusGeometry(1.05,.018,8,96,PI*2-2*gap-.3),pm);t.rotation.z=AC+gap+.15;t.position.z=-.03;shg.add(t);
+ shg.position.z=-.3;P('8','Kryt kotouče',shg,S(.2,2.0,-.6),[...pol(1.1,1.3,-.34)]);
+ /* 14 šrouby krytu M6×12 */
+ const b14=new THREE.Group();[1.6,PI*1.5+.2].forEach(a=>{const b=new THREE.Group();b.add(rotZ([[0,0],[.075,0],[.07,.02],[.045,.045],[0,.05]],24,MB.zinek()));const tt=M3(new THREE.CylinderGeometry(.03,.03,.12,12),MB.zinek(4));tt.rotation.x=PI/2;tt.position.z=-.06;b.add(tt);b.position.set(...pol(.7,a,-.27));b14.add(b)});
+ P('14','Šrouby krytu M6×12',b14,S(1.4,2.7,-.3),[...pol(.7,1.6,-.22)]);
+ /* 2 držák třmenu */
+ const car=new THREE.Group(),cm=MB.surovy(),aw=.5;
+ [-1,1].forEach(sg=>{const n=M3(exZ(vysec(.88,1.42,sg<0?AC-aw:AC+aw-.15,sg<0?AC-aw+.15:AC+aw),.1,.02,24),cm);n.position.z=-.36;car.add(n);
+  const a=AC+sg*(aw-.06);const most=M3(exZ(vysec(1.38,1.5,a-.06,a+.06),.6,.015,16),cm);most.position.z=-.34;car.add(most);
+  const ven=M3(exZ(vysec(1.05,1.5,a-.07,a+.07),.07,.012,16),cm);ven.position.z=.2;car.add(ven);
+  const oko=rotZ([[.05,-.09],[.12,-.09],[.13,-.07],[.13,.07],[.12,.09],[.05,.09]],28,cm);oko.position.set(...pol(1.0,AC+sg*.6,-.4));car.add(oko)});
+ const pr=M3(exZ(vysec(.8,.92,AC-aw,AC+aw),.1,.02,40),cm);pr.position.z=-.36;car.add(pr);
+ P('2','Držák třmenu',car,S(.2,-2.2),[...pol(1.5,AC+.42,-.05)]);
+ /* 16 šrouby držáku M12×1,5×65 s vnitřním vícehranem */
+ const b16=new THREE.Group();[-1,1].forEach(sg=>{const b=new THREE.Group();b.add(rotZ([[0,-.13],[.12,-.13],[.13,-.11],[.13,0],[0,0]],32,MB.zinek()));
+  const v=M3(new THREE.CylinderGeometry(.06,.06,.02,12),MB.plast());v.rotation.x=PI/2;v.position.z=-.135;b.add(v);const d=M3(new THREE.CylinderGeometry(.06,.06,.65,20),MB.zinek(8));d.rotation.x=PI/2;d.position.z=.32;b.add(d);
+  b.position.set(...pol(1.0,AC+sg*.6,-.95));b16.add(b)});P('16','Šrouby držáku M12×1,5×65',b16,S(-2.4,2.6),[...pol(1.0,AC+.6,-1.1)]);
+ /* 10 destičky */
+ const pad=()=>{const g=new THREE.Group(),a0=.3;const s=new THREE.Shape();s.absarc(0,0,1.34,AC-a0,AC+a0,false);s.lineTo(...pol(1.26,AC+a0+.06).slice(0,2));s.lineTo(...pol(1.1,AC+a0+.06).slice(0,2));s.absarc(0,0,.92,AC+a0,AC-a0,true);s.lineTo(...pol(1.1,AC-a0-.06).slice(0,2));s.lineTo(...pol(1.26,AC-a0-.06).slice(0,2));s.closePath();
+  g.add(M3(exZ(s,.045,.005,40),MB.lak()));const ob=M3(exZ(vysec(.95,1.31,AC-a0+.03,AC+a0-.03),.09,.01,32),MB.oblozeni());ob.position.z=.045;g.add(ob);
+  const pz=M3(exZ(vysec(.97,1.29,AC-a0+.05,AC+a0-.05),.008,0,32),MB.zinek());pz.position.z=-.008;g.add(pz);return g};
+ const pads=new THREE.Group();const pa=pad();pa.position.z=-.19;pads.add(pa);const pb=pad();pb.scale.z=-1;pb.position.z=.19;pads.add(pb);
+ P('10','Sada destiček',pads,S(.9,-.2,.8),[...pol(1.34,AC-.15,.18)]);
+ /* 1 těleso třmenu (červené): válec pístu s mechanismem ruční brzdy, most, prst, oka */
+ const cal=new THREE.Group(),cr=cerv(),ab=.36,pc=pol(1.12,AC);
+ const val=rotZ([[0,-.95],[.16,-.95],[.24,-.9],[.3,-.8],[.32,-.6],[.32,-.25],[.34,-.22],[.34,-.18]],48,cr);val.position.set(pc[0],pc[1],0);cal.add(val);
+ [-1,1].forEach(sg=>{const m=M3(exZ(vysec(1.42,1.62,sg<0?AC-ab+.04:AC+.08,sg<0?AC-.08:AC+ab-.04),.66,.035,24),cr);m.position.z=-.36;cal.add(m)});
+ const pas=M3(exZ(vysec(1.42,1.62,AC-ab,AC+ab),.12,.03,32),cr);pas.position.z=.2;cal.add(pas);
+ const pf=new THREE.Shape();pf.absarc(0,0,1.44,AC-ab+.06,AC+ab-.06,false);pf.lineTo(...pol(1.12,AC+ab-.1).slice(0,2));pf.quadraticCurveTo(...pol(.95,AC).slice(0,2),...pol(1.12,AC-ab+.1).slice(0,2));pf.closePath();
+ const prst=M3(exZ(pf,.11,.03,32),cr);prst.position.z=.21;cal.add(prst);
+ const wb=M3(exZ(vysec(1.36,1.52,AC-.18,AC+.18),.26,.02,16),cr);wb.position.z=-.48;cal.add(wb);
+ [-1,1].forEach(sg=>{const q=pol(1.0,AC+sg*.6);const o=rotZ([[.05,-.55],[.11,-.55],[.13,-.52],[.13,-.3],[.11,-.27],[.05,-.27]],28,cr);o.position.set(q[0],q[1],0);cal.add(o);
+  const zb=M3(new THREE.BoxGeometry(.22,.2,.26),cr);zb.position.set(...pol(1.08,AC+sg*.4,-.42));zb.rotation.z=AC+sg*.4;cal.add(zb)});
+ // páka ruční brzdy na zadní straně + držák lanka
+ const hrid=M3(new THREE.CylinderGeometry(.06,.06,.12,16),MB.zinek());hrid.rotation.x=PI/2;hrid.position.set(pc[0],pc[1],-1.0);cal.add(hrid);
+ const paka=M3(exZ(shapeXY([[-.05,-.05],[.05,-.05],[.07,.55],[-.03,.58]]),.05,.01),MB.lak());paka.position.set(pc[0]-.03,pc[1],-1.08);paka.rotation.z=-.5;cal.add(paka);
+ const drz=M3(exZ(shapeXY([[0,0],[.3,.05],[.33,.14],[.03,.11]]),.05,.01),cr);drz.position.set(pc[0]+.05,pc[1]-.3,-.88);drz.rotation.z=PI*1.25;cal.add(drz);
+ P('1','Brzdový třmen (těleso) – červený',cal,S(-2.2,-.8,.4),[...pol(1.62,AC-.2,-.1)]);
+ /* 17 vratná pružina páky */
+ const sp=new THREE.Group();const hel=[];for(let i=0;i<=80;i++){const t=i/80,a=t*PI*2*3.2;hel.push(V3(Math.cos(a)*.09,Math.sin(a)*.09,-t*.12))}hel.push(V3(.25,-.05,-.12));hel.push(V3(.4,.05,-.12));
+ sp.add(M3(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(hel),160,.012,6),MB.zinek()));sp.position.set(pc[0],pc[1],-.98);
+ P('17','Pružina páky ruční brzdy',sp,S(-3.6,.4,.2),[0,.12,-.05],1);
+ /* 4 odvzdušňovací ventil, 5 krytka */
+ const vp=pol(1.05,AC-.25,-.6);const v4=new THREE.Group();v4.add(M3(new THREE.CylinderGeometry(.05,.05,.055,6),MB.zinek()));const vz=M3(new THREE.CylinderGeometry(.034,.034,.13,16),MB.zinek(3));vz.position.y=-.09;v4.add(vz);
+ const vt=rotZ([[0,.03],[.025,.03],[.018,.11],[0,.11]],16,MB.zinek());vt.rotation.x=-PI/2;v4.add(vt);v4.position.set(vp[0],vp[1]+.4,vp[2]);
+ P('4','Odvzdušňovací ventil',v4,S(-3.4,-1.6,.4),[0,.13,0],1);
+ const c5=new THREE.Group();c5.add(rotZ([[0,0],[.042,0],[.042,-.055],[.032,-.065],[0,-.065]],20,MB.guma()));c5.rotation.x=PI/2;c5.position.set(vp[0],vp[1]+.55,vp[2]);
+ P('5','Krytka ventilu',c5,S(-3.4,-2.2,.4),[0,.05,0],1);
+ /* 12 sada těsnění */
+ const g12=new THREE.Group();g12.add(rotZ([[.19,-.015],[.22,-.015],[.22,.015],[.19,.015]],40,MB.guma()));const mech=[];for(let i=0;i<=10;i++){const k=i/10;mech.push([.2+.05*k+(i%2?.02:0),.04+k*.11])}g12.add(rotZ([[.2,.03],...mech],40,MB.guma()));g12.position.set(pc[0],pc[1],-.25);
+ P('12','Sada těsnění třmenu',g12,S(-1.6,-3.0,1),[0,.3,.1],1);
+ /* 11 manžety vodicích čepů, 3 šrouby M8×22 */
+ const g11=new THREE.Group();[-1,1].forEach(sg=>{const q=pol(1.0,AC+sg*.6);const pr11=[[.045,-.27]];for(let i=0;i<=7;i++)pr11.push([.068+(i%2?.024:0),-.27+i*.028]);pr11.push([.045,-.05]);const m=rotZ(pr11,24,MB.guma());m.position.set(q[0],q[1],0);g11.add(m)});
+ P('11','Manžety vodicích čepů',g11,S(.2,-3.0,.6),[...pol(1.0,AC+.6,-.15)]);
+ const g3=new THREE.Group();[-1,1].forEach(sg=>{const q=pol(1.0,AC+sg*.6);const b=sroubPrir(.22,.08,null,true);b.position.set(q[0],q[1],-.62);g3.add(b)});
+ P('3','Šrouby třmenu M8×22',g3,S(-1.2,2.3),[...pol(1.0,AC+.6,-.68)]);
  return parts.sort((x,y)=>(+x.c||99)-(+y.c||99))}
 
 /* --- rozvody --- */
@@ -516,7 +593,7 @@ function bGrilleRS(){const parts=[];const O=smoothPts(GR_OUT,60);const inner=O.m
  const logo=new THREE.Group();logo.add(M3(new THREE.TorusGeometry(.17,.02,10,40),MT.ss()));const disc=M3(new THREE.CircleGeometry(.16,40),MX.paint());logo.add(disc);const ar=M3(ex([[-.1,-.02],[.08,.06],[.11,-.01],[-.05,-.07]],.01,.004),MT.ss());logo.add(ar);logo.position.set(0,.62,.05);
  parts.push(part('Znak Škoda',logo,[0,.4,.4],[0,.62,.05]));
  const vrs=M3(new THREE.BoxGeometry(.3,.08,.02),MX.redlens());vrs.position.set(-.85,-.25,.08);parts.push(part('Znak vRS',G(vrs),[-.2,-.2,.4],[-.85,-.25,.09]));return parts}
-const B3={tail:bTailFL,bumper:bBumperRS,grille:bGrilleRS,radiator:bRadiator,fan:bFan,thermostat:bThermostat,compressor:bCompressor,alternator:bAlternator,starter:bStarter,glow:bGlow,pdc:bPDC,fog:bFog,bumperR:()=>bBumper(true),fender:bFender,hood:bHood,door:bDoor,tailgate:bTailgate,mirror:bMirror,spoiler:bSpoiler,arch:bArch,flap:bFlap,undertray:bUndertray,windshield:bWindshield,rearglass:bRearGlass,sideglass:bSideGlass,seal:bSeal,tire:bTire,hub:bHub,mat:bMat,brake:bBrake,brakeF:bBrakeF,timing:bTiming,dpf:bDPF,egr:bEGR,oil:bOil,panel:()=>bPanel(false),cabin:()=>bPanel(true),fuel:bFuel,fluid:bFluid,sensor:bSensor,strut:bStrut,arm:bArm,clutch:bClutch,exhaust:bExhaust,battery:bBattery,light:headlampFL,wiper:bWiper,
+const B3={tail:bTailFL,bumper:bBumperRS,grille:bGrilleRS,radiator:bRadiator,fan:bFan,thermostat:bThermostat,compressor:bCompressor,alternator:bAlternator,starter:bStarter,glow:bGlow,pdc:bPDC,fog:bFog,bumperR:()=>bBumper(true),fender:bFender,hood:bHood,door:bDoor,tailgate:bTailgate,mirror:bMirror,spoiler:bSpoiler,arch:bArch,flap:bFlap,undertray:bUndertray,windshield:bWindshield,rearglass:bRearGlass,sideglass:bSideGlass,seal:bSeal,tire:bTire,hub:bHub,mat:bMat,brake:bBrake,brakeF:bBrakeF,brakeR:bBrakeR,timing:bTiming,dpf:bDPF,egr:bEGR,oil:bOil,panel:()=>bPanel(false),cabin:()=>bPanel(true),fuel:bFuel,fluid:bFluid,sensor:bSensor,strut:bStrut,arm:bArm,clutch:bClutch,exhaust:bExhaust,battery:bBattery,light:headlampFL,wiper:bWiper,
  vin:()=>bPlate(car.vin||'VIN','VIN vozu'),pr:()=>bPlate((car.pr||'PR').replace(/\s/g,''),'PR kódy (štítek v kufru)'),engine:bEngine,
  belt:()=>{const p=bTiming();return[p[0],p[2]].map((x,i)=>({...x,n:i?'Napínák':'Drážkový řemen'}))}};
 /* ===== samostatné modely (dřív si je díly půjčovaly od jiných) ===== */
@@ -637,7 +714,7 @@ function bGlowSensor(){const parts=[];
  parts.push(part('Konektor (napájení + signál tlaku)',k,[0,.6,0],[.22,1.8,0]));
  const m=M3(new THREE.TorusGeometry(.13,.03,8,24),MT.copper());m.rotation.x=Math.PI/2;m.position.y=.68;parts.push(part('Těsnicí sedlo',G(m),[.8,0,0],[.13,.68,0]));return parts}
 Object.assign(B3,{pads:bPads,pins:bPins,caliper:bCaliper,dpfsensor:bDpfSensor,waterpump:bWaterPump,condenser:bCondenser,cargoguard:bCargoGuard,platelight:bPlateLight,stablink:bStabLink,rearwiper:bRearWiper,glowsensor:bGlowSensor});
-Object.assign(DRUH,{pdes:'pads',cepy:'pins',trmeny:'caliper',dpfsen:'dpfsensor',pumpa:'waterpump',kondenzator:'condenser',mrizkufr:'cargoguard',spz:'platelight',stab:'stablink',sterz:'rearwiper',zhaveniS:'glowsensor'});
+Object.assign(DRUH,{dpfsen:'dpfsensor',pumpa:'waterpump',kondenzator:'condenser',mrizkufr:'cargoguard',spz:'platelight',stab:'stablink',sterz:'rearwiper',zhaveniS:'glowsensor'});
 
 /* ===== druhá várka: zpřesněné modely podle Octavie III RS (MQB, 2.0 TDI) ===== */
 const lathe=(pts,mat,seg)=>M3(new THREE.LatheGeometry(pts.map(([r,y])=>new THREE.Vector2(r,y)),seg||40),mat);
