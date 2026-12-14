@@ -980,6 +980,43 @@ button.por-st::after{content:"";width:6px;height:6px;margin:0 0 3px 8px;display:
 .cst-r.on .cst-v b{color:#ffb066}
 .cst-b .btn.on{border-color:var(--acc);background:var(--acc-soft);color:#ffb066}
 
+
+/* ===== servisní intervaly: panel s pruhovanými lištami ===== */
+.ivp{margin-top:18px;padding:14px 14px 4px;border-radius:16px;border:1px solid rgba(255,138,31,.22);background:linear-gradient(180deg,rgba(255,138,31,.07),rgba(255,255,255,.015) 38%);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.ivp-h{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.ivp-h h2{margin:0;font:700 19px/1.1 var(--fd);letter-spacing:.8px;text-transform:uppercase;color:#ff9a3c}
+.ivp .dn-odo .odo-b{font-size:13.5px}
+.ivp .dn-odo .odo-b b{font:700 16px/1 var(--fd);letter-spacing:.4px}
+.ivp .dn-odo .odo-b .i{width:17px;height:17px}
+.ivp-h .odo:has(.odo-f){flex-basis:100%}
+.ivp .iv:last-child{border-bottom:0}
+.ivr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"h r" "b r";column-gap:12px;align-items:center;padding:12px 0 13px}
+.ivr .iv-h{grid-area:h;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:2px 10px;min-height:0;padding:0 0 8px;text-align:left}
+.ivr .iv-n{display:flex;align-items:baseline;gap:8px;min-width:0}
+.ivr .iv-n b{display:inline;font-size:15px}
+.ivr .iv-n small{display:inline;font-size:12px}
+.iv-v{margin-left:auto;font-size:12.5px;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums}
+.iv-v b{font-weight:700;color:var(--lv,var(--ink))}
+.iv-v em{font-style:normal;font-weight:600;color:var(--lv,var(--dim))}
+.ivr .iv-reset{grid-area:r;align-self:center}
+.ivr .iv-pil{font-size:12px;padding:4px 9px}
+.ivbar{grid-area:b;position:relative;display:block;height:11px;border-radius:6px;background:rgba(255,255,255,.06);box-shadow:inset 0 1px 2px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.04);overflow:hidden}
+.ivbar i{display:block;height:100%;border-radius:6px;background:repeating-linear-gradient(-45deg,rgba(255,255,255,.22) 0 5px,transparent 5px 11px),linear-gradient(90deg,var(--lv2),var(--lv));box-shadow:0 0 12px var(--lvg)}
+.iv.l1{--lv:#4fdc8b;--lv2:#1f9c5a;--lvg:rgba(79,220,139,.45)}
+.iv.l2{--lv:#3cc9ec;--lv2:#1b7fa6;--lvg:rgba(60,201,236,.45)}
+.iv.l3{--lv:#ff9a3c;--lv2:#d9600f;--lvg:rgba(255,138,31,.5)}
+.iv.l4{--lv:#ff6b6b;--lv2:#c22f2f;--lvg:rgba(255,107,107,.5)}
+@media (prefers-reduced-motion:no-preference){.ivbar i{background-size:15.5px 15.5px,100% 100%;animation:ivpruh 1.6s linear infinite}@keyframes ivpruh{to{background-position:15.5px 0,0 0}}}
+.ivp-h .odo{flex:none;margin:0 0 0 auto}
+.ivp-h .odo .odo-b{margin:0 -6px 0 0}
+.ivp-h{flex-wrap:nowrap}
+.ivp-h h2{flex:1 1 auto;min-width:0;width:auto}
+.ivp-h:has(.odo-f){flex-wrap:wrap}
+.ivp-h h2{font-size:16.5px;letter-spacing:.5px;white-space:nowrap}
+.ivp .dn-odo .odo-b{font-size:12.5px}
+.ivp .dn-odo .odo-b b{font-size:15px}
+.ivp .dn-odo .odo-b .i{width:15px;height:15px;margin-left:5px}
+
 /* samostatná appka mimo Clauda: poradna se otevírá ve verzi v Claudovi, instalace z Clauda tu není, VIN se ukáže, až ho majitel zadá */
 .samostatna #uvod-app{display:none!important}
 .uvod-vin:has(#uvod-vin:empty){visibility:hidden}

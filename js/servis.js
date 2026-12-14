@@ -19,12 +19,23 @@ function ivZbyva(s) {
   const zb = z.length ? (z.every(t => /přetaženo|po termínu/.test(t)) ? z.join(' · ') : 'zbývá ' + z.join(' · ')) : '';
   return [nap ? 'naposledy ' + nap : '', zb].filter(Boolean).join(' · ');
 }
+/* hlavní údaj řádku: zbývá X / Y (Z %) – podle toho, co nastane dřív (km, nebo čas) */
+const ivRoky = mo => mo % 12 === 0 ? mo / 12 + ' ' + sklon(mo / 12, 'rok', 'roky', 'let') : mo + ' měs.';
+function ivHodnota(it, s) {
+  const p = Math.round((s.u || 0) * 100), kmVic = s.zbKm != null && (s.zbMes == null || (s.uk ?? 0) >= (s.um ?? 0));
+  if (kmVic) return s.zbKm < 0 ? { t: 'přetaženo o', v: fmt(-s.zbKm) + ' km', z: '', p } : { t: 'zbývá', v: fmt(s.zbKm) + ' km', z: it.km ? ' / ' + fmt(it.km) + ' km' : '', p };
+  return s.zbMes < 0 ? { t: 'po termínu', v: mesice(-s.zbMes), z: '', p } : { t: 'zbývá', v: mesice(s.zbMes), z: it.mo ? ' / ' + ivRoky(it.mo) : '', p };
+}
+/* barva lišty podle toho, kolik z intervalu už ubylo */
+const ivUroven = s => s.c === 'over' || s.u >= .9 ? 'l4' : s.u >= .6 ? 'l3' : s.u >= .3 ? 'l2' : 'l1';
 function intervalHTML(x) {
-  const it = x.it, s = x.s, otv = ivOtv === it.id, r = s.r, znamo = s.u != null;
+  const it = x.it, s = x.s, otv = ivOtv === it.id, r = s.r, znamo = s.u != null, h = znamo ? ivHodnota(it, s) : null;
   const nasl = [s.dalsiKm != null ? 'při ' + fmt(s.dalsiKm) + ' km' : '', s.kdy ? 'do ' + mesRok(s.kdy) : ''].filter(Boolean).join(' · ');
   const nap = r ? [r.km != null ? fmt(r.km) + ' km' : '', datumText(r)].filter(Boolean).join(' · ') : '';
-  return `<li class="iv ${s.c}${otv ? ' otv' : ''}"><button type="button" class="iv-h" data-act="ivOtevri" data-id="${it.id}" aria-expanded="${otv}"><span class="iv-n"><b>${esc(it.n)}</b><small>${esc(popisIntervalu(it))}${it.sp ? ' · ' + esc(it.sp) : ''}</small></span>${znamo ? `<span class="iv-s"><i class="tecka" aria-hidden="true"></i><span>${esc(ivKratce(s))}</span></span>` : `<span class="iv-pil">${esc(s.txt)}</span>`}${ui('dolu', 'iv-sip')}</button>
-  ${znamo ? `<div class="iv-p"><span class="bar" aria-hidden="true"><i style="width:${Math.max(3, Math.min(100, s.u * 100)).toFixed(0)}%"></i></span><button type="button" class="iv-reset" data-act="ivHotovo" data-id="${it.id}" aria-label="${esc(it.n)}: hotovo dnes">Reset</button><small class="iv-z">${esc(ivZbyva(s))}</small></div>` : ''}${otv ? `<div class="iv-d">
+  return `<li class="iv ${s.c}${znamo ? ' ' + ivUroven(s) : ''}${otv ? ' otv' : ''}"><div class="ivr"><button type="button" class="iv-h" data-act="ivOtevri" data-id="${it.id}" aria-expanded="${otv}"><span class="iv-n"><b>${esc(it.n)}</b>${it.sp ? `<small>${esc(it.sp)}</small>` : ''}</span><span class="iv-v">${znamo ? `${h.t} <b>${esc(h.v)}</b>${esc(h.z)}${h.p <= 100 && h.t === 'zbývá' ? ` <em>(${h.p} %)</em>` : ''}` : '<span class="iv-pil">zatím nezapsáno</span>'}</span></button>`
+    + (znamo ? `<span class="ivbar" aria-hidden="true"><i style="width:${Math.max(4, Math.min(100, s.u * 100)).toFixed(0)}%"></i></span>` : '')
+    + `<button type="button" class="iv-reset" data-act="${znamo ? 'ivHotovo' : 'ivZapis'}" data-id="${it.id}" aria-label="${esc(it.n)}: ${znamo ? 'hotovo dnes' : 'zapsat poslední výměnu'}">${znamo ? 'Reset' : 'Zapsat'}</button></div>
+  ${otv ? `<div class="iv-d">
    <div class="iv-st"><div><small>Naposledy</small><b>${esc(nap || 'nezapsáno')}</b></div><div><small>Příště</small><b>${esc(nasl || (r ? 'chybí údaj' : '—'))}</b></div></div>
    ${it.rada ? `<p class="iv-rada">${esc(it.rada)}</p>` : ''}
    <div class="radek"><button type="button" class="btn pri sm" data-act="ivHotovo" data-id="${it.id}">${ui('ok')}Hotovo dnes</button><button type="button" class="btn sm" data-act="ivZapis" data-id="${it.id}">${ui('tuzka')}${r ? 'Zapsat jinou výměnu' : 'Zapsat poslední výměnu'}</button>${it.dily.length ? `<button type="button" class="btn sm" data-act="ivDily" data-id="${it.id}">Díly${ui('dal')}</button>` : ''}</div></div>` : ''}</li>`;
@@ -124,9 +135,9 @@ function kresliServis() {
   HI.forEach(r => { const y = r.d ? r.d.slice(0, 4) : 'Bez data'; if (y !== rok) { rok = y; hist += `<li class="rok"><span>${y}</span>${rokKc[y] ? `<span class="rok-kc">${cena(rokKc[y])}</span>` : ''}</li>`; } hist += zaznamHTML(r); });
   const vin = D.car.vin || '', o = D.car.odo;
   $('#servis-in').innerHTML = `
-  <div class="dn-top"><div class="dn-strip">${vin ? `<span class="dn-vin"><span class="dn-l">VIN</span><b>${esc(vin)}</b>${ui('ok', 'dn-ok')}<span class="sr">ověřeno</span></span>` : ''}<div class="odo dn-odo"><button type="button" class="odo-b" data-act="najezd" aria-label="Nájezd ${o == null ? 'není zadaný' : fmt(o) + ' kilometrů'}. Upravit."><span class="dn-l">Nájezd</span><b>${o == null ? 'zadej' : fmt(o) + ' km'}</b>${ui('tuzka')}</button></div></div>
+  <div class="dn-top"><div class="dn-strip">${vin ? `<span class="dn-vin"><span class="dn-l">VIN</span><b>${esc(vin)}</b>${ui('ok', 'dn-ok')}<span class="sr">ověřeno</span></span>` : ''}</div>
   <button type="button" class="btn pri dn-cta" data-act="zaznamNovy">${ui('servis')}Zapsat servis</button></div>
-  <section class="blok"><div class="blok-h"><h2>Intervaly údržby</h2><span class="souhrn">${poc.over ? `<span class="stav over"><i class="tecka" aria-hidden="true"></i>${poc.over} po termínu</span>` : ''}${poc.soon ? `<span class="stav soon"><i class="tecka" aria-hidden="true"></i>${poc.soon} brzy</span>` : ''}</span></div><ul class="ivs">${S.map(intervalHTML).join('')}</ul></section>
+  <section class="blok ivp" aria-labelledby="ivp-t"><div class="ivp-h"><h2 id="ivp-t">Servisní intervaly</h2><div class="odo dn-odo"><button type="button" class="odo-b" data-act="najezd" aria-label="Nájezd ${o == null ? 'není zadaný' : fmt(o) + ' kilometrů'}. Upravit."><span class="dn-l">Nájezd:</span><b>${o == null ? 'zadej' : fmt(o) + ' km'}</b>${ui('tachometr')}</button></div></div><ul class="ivs">${S.map(intervalHTML).join('')}</ul></section>
   <section class="blok"><div class="blok-h"><h2>Historie</h2><span class="souhrn">${HI.length ? HI.length + ' ' + sklon(HI.length, 'záznam', 'záznamy', 'záznamů') : ''}</span></div>${celkem ? `<div class="hist-sum"><span>Do auta celkem</span><b>${cena(celkem)}</b></div>` : ''}${HI.length ? `<ol class="hist">${hist}</ol>` : `<p class="prazdno">Historie je zatím prázdná. Zapiš první servis – třeba poslední výměnu oleje – a intervaly se z ní začnou počítat.</p>`}</section>`;
 }
 AKCE.ivOtevri = el => { ivOtv = ivOtv === el.dataset.id ? null : el.dataset.id; kresliServis(); const b = $(`.iv-h[data-id="${ivOtv || el.dataset.id}"]`); if (b) b.focus({ preventScroll: true }); };
