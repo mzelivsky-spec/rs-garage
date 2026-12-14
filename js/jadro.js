@@ -168,11 +168,17 @@ function cenaVar(a, i) {
   if (m) for (const s in m) { const p = m[s] && m[s].p; if (p != null && (best == null || p < best)) { best = p; kde = s; } }
   return best != null ? { kc: best, moje: true, kde } : { kc: a.v[i].kc, moje: false, kde: '' };
 }
-function polozkaBalicku(x) {
-  if (!x.ref) return x;
+/* položka „K tomu se hodí“: odkaz na jiný díl katalogu, nebo vlastní položka (ceny z obchodů pod klíčem dil:b<pořadí>) */
+const klicBal = (a, k) => a.id + ':b' + k;
+function polozkaBalicku(x, a, k) {
+  if (!x.ref) {
+    const m = a ? D.shop[klicBal(a, k)] : null; let best = null, kde = '';
+    if (m) for (const s in m) { const p = m[s] && m[s].p; if (p != null && (best == null || p < best)) { best = p; kde = s; } }
+    return best != null ? { ...x, kc: best, moje: true, kde } : { ...x, moje: /Tvůj nákup/i.test(x.note || '') };   // cena z tvého nákupu není orientační
+  }
   const r = ASM[x.ref]; if (!r) return { n: x.ref, oe: '', kc: null };
   const i = vyber(r), v = r.v[i];
-  return { n: r.n + ' – ' + v.n, oe: v.oe, kc: cenaVar(r, i).kc, ref: x.ref, on: x.on };
+  const cv = cenaVar(r, i); return { n: r.n + ' – ' + v.n, oe: v.oe, kc: cv.kc, moje: cv.moje, kde: cv.kde, ref: x.ref, on: x.on };
 }
 const balicekVyber = a => { const u = D.bun[a.id]; return a.bundle.map((x, i) => u && u[i] != null ? !!u[i] : !!x.on); };
 const vSeznamu = id => D.list.items.find(x => x.asm === id && !x.sub);
@@ -182,7 +188,7 @@ function doSeznamu(a) {
   D.list.items = D.list.items.filter(x => x.asm !== a.id);
   D.list.items.push({ asm: a.id, n: a.n + ' – ' + v.n, oe: v.oe, kc: c.kc, note: nazevObchodu, st: 0 });
   const on = balicekVyber(a);
-  a.bundle.forEach((x, k) => { if (on[k]) { const b = polozkaBalicku(x); D.list.items.push({ asm: a.id, n: b.n, oe: b.oe, kc: b.kc, note: '', st: 0, sub: 1 }); } });
+  a.bundle.forEach((x, k) => { if (on[k]) { const b = polozkaBalicku(x, a, k); D.list.items.push({ asm: a.id, n: b.n, oe: b.oe, kc: b.kc, note: b.kde ? (OBCHODY.find(o => klicObchodu(o[1]) === b.kde) || [b.kde])[0] : '', st: 0, sub: 1 }); } });
   uloz('list');
 }
 function zeSeznamu(id) { D.list.items = D.list.items.filter(x => x.asm !== id); uloz('list'); }

@@ -54,8 +54,11 @@ function otevriDilyIntervalu(iv) {
 
 /* ---------- detail dílu ---------- */
 let aktDil = null, dilTab = 'var', X3 = null, x3Zeton = 0, mediaRezim = 'auto';
+const dilHist = [];   // díly, ze kterých jsi přešel přes „K tomu se hodí“ (Zpět se na ně vrací)
 function otevriDil(id, zHashe) {
   const a = ASM[id]; if (!a) return;
+  if (dilHist.length && dilHist[dilHist.length - 1] === id) dilHist.pop();
+  if (otevreny('bal')) zavri('bal', true);
   if (gDil().id !== id) vyberDil(id, true);   // garáž za detailem ukazuje stejný díl
   $('#g-vys').hidden = true;
   if (aktDil !== id) { aktDil = id; dilTab = 'var'; mediaRezim = 'auto'; cenaOtv = null; }
@@ -65,11 +68,12 @@ function otevriDil(id, zHashe) {
 }
 function zavriDil(zHashe) {
   if (!otevreny('dil')) return;
-  znicX3(); zavri('dil'); aktDil = null;
+  znicX3(); if (otevreny('bal')) zavri('bal', true); zavri('dil'); aktDil = null; dilHist.length = 0;
   if (!zHashe && location.hash.startsWith('#dil-')) { try { location.replace('#' + pohled); } catch (e) { } }
   prekresli();
 }
 AKCE.dil = el => otevriDil(el.dataset.id);
+AKCE.dilZpet = () => { if (dilHist.length) otevriDil(dilHist[dilHist.length - 1]); else zavriDil(); };
 AKCE.tab = el => { dilTab = el.dataset.t; kresliPanel(listEl('dil')); $('#dil-panel').focus({ preventScroll: true }); };
 
 /* horní část detailu: 3D rozklad (díly z modelu), vlastní fotka, nebo ikona */
@@ -191,7 +195,7 @@ function cisloCasti(a, n, i) {
   const OBECNE = /^(brzd|predn|zadn|levy|prav|sada|dilu|motor|horni|dolni|vnitr|vnej)/;   // slova, podle kterých se díl nedá poznat
   const slova = t => bezDia(t).split(/[^a-z0-9]+/).filter(x => x.length > 3 && !OBECNE.test(x)).map(x => x.slice(0, 5));
   const w = slova(n); if (!w.length) return null;
-  const pol = a.bundle.map(polozkaBalicku).filter(x => x && x.oe && jeCislo(x.oe));
+  const pol = a.bundle.map((x, k) => polozkaBalicku(x, a, k)).filter(x => x && x.oe && jeCislo(x.oe));
   const hit = pol.find(x => { const s = slova(x.n); return w.every(k => s.includes(k)); });
   return hit ? hit.oe : null;
 }
@@ -312,10 +316,10 @@ function kresliPanel(sh) {
   kresliPatu(sh, a);
 }
 function kresliPatu(sh, a) {
-  const i = vyber(a), on = balicekVyber(a), pol = [{ kc: cenaVar(a, i).kc }].concat(a.bundle.map(polozkaBalicku).filter((x, k) => on[k]));
+  const i = vyber(a), on = balicekVyber(a), pol = [{ kc: cenaVar(a, i).kc }].concat(a.bundle.map((x, k) => polozkaBalicku(x, a, k)).filter((x, k) => on[k]));
   const zname = pol.filter(x => x.kc != null), suma = zname.reduce((s, x) => s + x.kc, 0), ma = vSeznamu(a.id);
   const f = $('.sh-f', sh); f.hidden = false;
-  f.innerHTML = `<nav class="lista" aria-label="Akce"><button type="button" class="hl" data-act="doSeznamu">${ui('nakup')}<span>${ma ? 'AKTUALIZOVAT' : pol.length > 1 ? 'S BALÍČKEM DO SEZNAMU' : 'DO SEZNAMU'}</span>${zname.length ? `<b>${cena(suma)}</b>` : ''}</button><button type="button" data-act="zavrit">${ui('zpet')}ZPĚT</button>${ma ? `<button type="button" data-act="zeSeznamu">${ui('zavrit')}ODEBRAT</button>` : `<button type="button" data-act="poradna">${ui('poradna')}PORADNA</button>`}</nav>`;
+  f.innerHTML = `<nav class="lista" aria-label="Akce"><button type="button" class="hl" data-act="doSeznamu">${ui('nakup')}<span>${ma ? 'AKTUALIZOVAT' : pol.length > 1 ? 'S BALÍČKEM DO SEZNAMU' : 'DO SEZNAMU'}</span>${zname.length ? `<b>${cena(suma)}</b>` : ''}</button><button type="button" data-act="dilZpet">${ui('zpet')}ZPĚT</button>${ma ? `<button type="button" data-act="zeSeznamu">${ui('zavrit')}ODEBRAT</button>` : `<button type="button" data-act="poradna">${ui('poradna')}PORADNA</button>`}</nav>`;
 }
 AKCE.doSeznamu = () => { const a = ASM[aktDil]; doSeznamu(a); toast('V seznamu: ' + a.n, 'Zobrazit', () => AKCE.seznam()); kresliPatu(listEl('dil'), a); prekresliPohled(); };
 AKCE.zeSeznamu = () => { const a = ASM[aktDil]; zeSeznamu(a.id); toast('Odebráno ze seznamu'); kresliPatu(listEl('dil'), a); prekresliPohled(); };
@@ -336,7 +340,7 @@ function srovnaniHTML(a) {
   return `<section class="srovnani" aria-label="Originál a náhrada"><div class="srov-r">${dlazdice(o, 'Originál Škoda', 'orig')}${dlazdice(n, 'Nejlevnější náhrada', 'nahr')}</div>${uspora}</section>`;
 }
 function panelVarianty(a) {
-  const si = vyber(a), on = balicekVyber(a), B = a.bundle.map(polozkaBalicku), jedna = a.v.length === 1;
+  const si = vyber(a), on = balicekVyber(a), B = a.bundle.map((x, k) => polozkaBalicku(x, a, k)), jedna = a.v.length === 1;
   /* úspora: nejlevnější originál vs. nejlevnější náhrada (jen když známe obě ceny) */
   const ceny = a.v.map((v, i) => ({ i, v, c: cenaVar(a, i).kc })).filter(x => x.c != null && x.v.tier !== 'bazar' && x.v.tier !== 'servis');
   const nej = l => l.sort((x, y) => x.c - y.c)[0], o = nej(ceny.filter(x => jeOriginal(x.v, x.i))), n = nej(ceny.filter(x => !jeOriginal(x.v, x.i)));
@@ -344,7 +348,7 @@ function panelVarianty(a) {
   return `<h3 class="vars-t">${jedna ? 'Díl' : 'Vyber díl'}</h3>
   <div class="vars${jedna ? ' jedna' : ''}" id="vars" role="radiogroup" aria-label="Varianty dílu">${a.v.map((v, i) => { const c = cenaVar(a, i), h = hledani(a, v), tier = v.tier === 'bazar' ? 'Použitý' : v.tier === 'servis' ? 'Služba' : jeOriginal(v, i) ? 'Originál' : 'Náhrada';
     return `<div class="var" role="radio" tabindex="${i === si ? 0 : -1}" aria-checked="${i === si}" data-act="var" data-i="${i}"><i class="rad" aria-hidden="true"></i><span class="var-b"><span class="var-h"><span class="tier ${tier === 'Originál' ? 'orig' : ''}">${tier}</span>${/ověř/i.test(v.note || '') || /^dle (VIN|PR)/i.test(v.oe) ? '<span class="overit">k ověření</span>' : ''}</span><b>${esc(v.n)}</b><span class="var-oe">${oeHTML(v.oe)}${h && !h.odkaz ? `<button type="button" class="ibtn sm" data-act="kopie" data-t="${esc(h.oe)}" aria-label="Zkopírovat číslo ${esc(h.oe)}">${ui('kopie')}</button>` : ''}</span>${v.note ? `<span class="var-p">${esc(v.note)}</span>` : ''}</span><span class="var-c">${c.kc != null ? `<b class="${c.moje ? 'moje' : ''}">${c.moje ? '' : '~'}${fmt(c.kc)}<small>Kč</small></b>${c.moje ? `<span class="var-ob">${esc(jmenoObchodu(c.kde))}</span>` : ''}` : ''}</span></div>`; }).join('')}</div>${usp}
-  ${B.length ? `<section class="blok"><h3>K tomu se hodí</h3><ul class="bal">${B.map((x, i) => `<li><label><input type="checkbox" data-ch="bal" data-i="${i}"${on[i] ? ' checked' : ''}><span class="bal-t"><b>${esc(x.n)}</b>${x.oe ? `<small>${esc(x.oe)}</small>` : ''}${x.note ? `<small>${esc(x.note)}</small>` : ''}</span><em>${x.kc == null ? '' : cena(x.kc)}</em></label></li>`).join('')}</ul></section>` : ''}`;
+  ${B.length ? `<section class="blok"><h3>K tomu se hodí</h3><ul class="bal">${B.map((x, i) => `<li><label class="bal-ch"><input type="checkbox" data-ch="bal" data-i="${i}"${on[i] ? ' checked' : ''} aria-label="Přidat k balíčku: ${esc(x.n)}"></label><button type="button" class="bal-t" data-act="balDet" data-i="${i}"><span><b>${esc(x.n)}</b>${x.oe ? `<small>${esc(x.oe)}</small>` : ''}${x.note ? `<small>${esc(x.note)}</small>` : ''}</span><em>${x.kc == null ? '' : (x.moje ? '' : '~\u00a0') + cena(x.kc)}</em>${ui('dal')}</button></li>`).join('')}</ul></section>` : ''}`;
 }
 function vyberVar(i) {
   const a = ASM[aktDil], n = a.v.length; i = (i + n) % n; D.sel[a.id] = i; uloz('sel');
@@ -359,34 +363,76 @@ document.addEventListener('keydown', e => {
 });
 ZMENA.bal = () => { const a = ASM[aktDil]; D.bun[a.id] = $$('#dil-panel [data-ch=bal]').map(x => x.checked); uloz('bun'); kresliPatu(listEl('dil'), a); };
 
+/* K tomu se hodí – ťuknutí na položku: díl z katalogu otevře jeho detail (Zpět vrátí sem),
+   ostatní otevře kartu s číslem ke zkopírování, obchody, cenami a dohledáním cen */
+let BAL = null;
+const balAkt = () => { const a = BAL && ASM[BAL.id], x = a && a.bundle[BAL.k]; return x ? { a, k: BAL.k, x: polozkaBalicku(x, a, BAL.k) } : null; };
+function hledaniBal(x) {
+  const s = (x.oe || '').replace(/\s*\(.*\)$/, '').split(' / ')[0].trim();
+  if (!s || !jeCislo(s)) return null;
+  const cislo = VAG.test(s) || /^(N|WHT)\s?\d/.test(s);
+  return { q: cislo ? s.replace(/\s/g, '') : s, oe: s, odkaz: false };
+}
+AKCE.balDet = el => {
+  const a = ASM[aktDil], k = +el.dataset.i, x = a && a.bundle[k]; if (!x) return;
+  if (x.ref && ASM[x.ref]) { dilHist.push(a.id); otevriDil(x.ref); return; }
+  BAL = { id: a.id, k }; cenaOtv = null;
+  kresliBal(otevri('bal', { nad: 'K tomu se hodí · ' + a.n, titul: x.n, telo: '', pata: ' ', kresli: kresliBal }));
+};
+function kresliBal(sh) {
+  const b = balAkt(); if (!b || !sh) return;
+  const { a, k, x } = b, h = hledaniBal(x), klic = klicBal(a, k), on = balicekVyber(a)[k];
+  const hl = `<div class="kk">${x.oe ? `<span class="var-oe">${oeHTML(x.oe)}${h ? `<button type="button" class="ibtn sm" data-act="kopie" data-t="${esc(h.oe)}" aria-label="Zkopírovat číslo ${esc(h.oe)}">${ui('kopie')}</button>` : ''}</span>` : ''}${x.note ? `<small class="kk-n">${esc(x.note)}</small>` : ''}</div>`;
+  $('.sh-b', sh).innerHTML = hl + (h ? obchodyHTML(klic, h.q) + zadaniBlokBal(klic)
+    : `<div class="radek"><a class="btn pri" href="${esc(urlGoogle(x.n.replace(/\s*\(.*\)/, '') + ' Octavia 3 RS 2.0 TDI'))}" target="_blank" rel="noopener">Hledat na Googlu${ui('ven')}</a></div>`);
+  $('.sh-f', sh).hidden = false;
+  $('.sh-f', sh).innerHTML = `<nav class="lista" aria-label="Akce"><button type="button" class="hl${on ? ' je' : ''}" data-act="balPrepni" aria-pressed="${on}">${ui(on ? 'ok' : 'plus')}<span>${on ? 'V BALÍČKU' : 'PŘIDAT K BALÍČKU'}</span>${x.kc != null ? `<b>${(x.moje ? '' : '~ ') + cena(x.kc)}</b>` : ''}</button><button type="button" data-act="zavrit">${ui('zpet')}ZPĚT</button></nav>`;
+}
+const zadaniBlokBal = klic => zadaniBlok(klic).replace('data-act="zadaniDil"', 'data-act="zadaniBal"');
+AKCE.balPrepni = () => {
+  const b = balAkt(); if (!b) return;
+  const on = balicekVyber(b.a); on[b.k] = !on[b.k]; D.bun[b.a.id] = on; uloz('bun');
+  const d = listEl('dil'); if (d) { const sb = $('.sh-b', d), y = sb.scrollTop; kresliPanel(d); sb.scrollTop = y; }
+  kresliBal(listEl('bal'));
+};
+
 /* záložka Kde koupit: obchody se zapsanou cenou nahoře (od nejlevnější), lišta porovná ceny mezi sebou */
 const jmenoObchodu = k => (OBCHODY.find(o => klicObchodu(o[1]) === k) || [k])[0];
-function panelKde(a) {
-  const i = vyber(a), v = a.v[i], h = hledani(a, v), m = D.shop[a.id + ':' + i] || {};
-  const hl = `<div class="kk"><b>${esc(v.n)}</b><span class="var-oe">${oeHTML(v.oe)}${h && !h.odkaz ? `<button type="button" class="ibtn sm" data-act="kopie" data-t="${esc(h.oe)}" aria-label="Zkopírovat číslo ${esc(h.oe)}">${ui('kopie')}</button>` : ''}</span></div>`;
-  if (!h) return hl + `<p class="kk-ov"><span class="overit">bez přesného čísla</span>Ověř číslo podle VIN, pak půjde hledat v obchodech.</p><div class="radek"><a class="btn" href="${esc(urlGoogle([v.n.replace(/\s*\(.*\)/, ''), a.n.replace(/\s*\(.*\)/, ''), 'Octavia 3 RS'].join(' ')))}" target="_blank" rel="noopener">Hledat na Googlu${ui('ven')}</a></div>${zadaniBlok()}`;
+function obchodyHTML(klic, q) {
+  const m = D.shop[klic] || {};
   const S = OBCHODY.map(([jm, dom], poradi) => { const k = klicObchodu(dom), p = m[k]; return { jm, dom, k, poradi, p: p && p.p != null ? p : null }; });
   const ceny = S.filter(x => x.p).map(x => x.p.p), max = Math.max(1, ...ceny), min = Math.min(...ceny);
   S.sort((x, y) => (x.p ? 0 : 1) - (y.p ? 0 : 1) || (x.p && y.p ? x.p.p - y.p.p : x.poradi - y.poradi));
-  return hl + `<div class="radek"><a class="btn pri" href="${esc(urlZbozi(h.q))}" target="_blank" rel="noopener">Porovnat na Zboží.cz${ui('ven')}</a></div>
-  <ul class="obch ob">${S.map(x => { const nej = x.p && ceny.length > 1 && x.p.p === min, edit = cenaOtv === x.k;
+  return `<div class="radek"><a class="btn pri" href="${esc(urlZbozi(q))}" target="_blank" rel="noopener">Porovnat na Zboží.cz${ui('ven')}</a></div>
+  <ul class="obch ob">${S.map(x => { const nej = x.p && ceny.length > 1 && x.p.p === min, edit = cenaOtv === klic + '|' + x.k, id = 'oc-' + klic.replace(/[^a-z0-9]/gi, '') + '-' + x.k;
     return `<li class="${x.p ? 'ma' : ''}${nej ? ' nej' : ''}${edit ? ' edit' : ''}"><span class="ob-n"><b>${esc(x.jm)}</b>${nej ? '<span class="ob-tag">Nejlevnější</span>' : ''}${x.p && x.p.d && !edit ? (x.p.u ? `<a class="ob-u" href="${esc(x.p.u)}" target="_blank" rel="noopener noreferrer" aria-label="Zdroj ceny v obchodě ${esc(x.jm)}">${esc(datum(x.p.d))}${ui('ven')}</a>` : `<small>${esc(datum(x.p.d))}</small>`) : ''}</span>`
-      + (edit ? `<label class="sr" for="oc-${x.k}">Cena v obchodě ${esc(x.jm)} v Kč</label><input id="oc-${x.k}" inputmode="numeric" autocomplete="off" placeholder="Kč" data-ch="cenaObch" data-s="${x.k}" value="${x.p ? fmt(x.p.p) : ''}" enterkeyhint="done">`
-        : x.p ? `<button type="button" class="ob-c" data-act="cenaZapis" data-s="${x.k}" aria-label="Cena v obchodě ${esc(x.jm)}: ${fmt(x.p.p)} Kč. Upravit.">${fmt(x.p.p)}<small>Kč</small></button>`
-        : `<button type="button" class="ob-z" data-act="cenaZapis" data-s="${x.k}" aria-label="Zapsat cenu v obchodě ${esc(x.jm)}">+ Cena</button>`)
-      + `<a class="ob-h" href="${esc(urlObchod(x.dom, h.q))}" target="_blank" rel="noopener" aria-label="Hledat v obchodě ${esc(x.jm)}">Hledat${ui('ven')}</a>`
-      + (x.p && !edit ? `<span class="ob-bar" aria-hidden="true"><i style="width:${(x.p.p / max * 100).toFixed(1)}%"></i></span>` : '') + `</li>`; }).join('')}</ul>${zadaniBlok()}`;
+      + (edit ? `<label class="sr" for="${id}">Cena v obchodě ${esc(x.jm)} v Kč</label><input id="${id}" inputmode="numeric" autocomplete="off" placeholder="Kč" data-ch="cenaObch" data-k="${esc(klic)}" data-s="${x.k}" value="${x.p ? fmt(x.p.p) : ''}" enterkeyhint="done">`
+        : x.p ? `<button type="button" class="ob-c" data-act="cenaZapis" data-k="${esc(klic)}" data-s="${x.k}" aria-label="Cena v obchodě ${esc(x.jm)}: ${fmt(x.p.p)} Kč. Upravit.">${fmt(x.p.p)}<small>Kč</small></button>`
+        : `<button type="button" class="ob-z" data-act="cenaZapis" data-k="${esc(klic)}" data-s="${x.k}" aria-label="Zapsat cenu v obchodě ${esc(x.jm)}">+ Cena</button>`)
+      + `<a class="ob-h" href="${esc(urlObchod(x.dom, q))}" target="_blank" rel="noopener" aria-label="Hledat v obchodě ${esc(x.jm)}">Hledat${ui('ven')}</a>`
+      + (x.p && !edit ? `<span class="ob-bar" aria-hidden="true"><i style="width:${(x.p.p / max * 100).toFixed(1)}%"></i></span>` : '') + `</li>`; }).join('')}</ul>`;
 }
-const zadaniBlok = () => CENY ? `<div class="radek kk-z"><button type="button" class="btn kk-zb on" data-act="zadaniDil" aria-label="Zrušit hledání cen"><span class="kk-sp" aria-hidden="true"></span><span aria-live="polite">${esc(CENY.stav)}</span><small>Zrušit</small></button></div>`
+function panelKde(a) {
+  const i = vyber(a), v = a.v[i], h = hledani(a, v), klic = a.id + ':' + i;
+  const hl = `<div class="kk"><b>${esc(v.n)}</b><span class="var-oe">${oeHTML(v.oe)}${h && !h.odkaz ? `<button type="button" class="ibtn sm" data-act="kopie" data-t="${esc(h.oe)}" aria-label="Zkopírovat číslo ${esc(h.oe)}">${ui('kopie')}</button>` : ''}</span></div>`;
+  if (!h) return hl + `<p class="kk-ov"><span class="overit">bez přesného čísla</span>Ověř číslo podle VIN, pak půjde hledat v obchodech.</p><div class="radek"><a class="btn" href="${esc(urlGoogle([v.n.replace(/\s*\(.*\)/, ''), a.n.replace(/\s*\(.*\)/, ''), 'Octavia 3 RS'].join(' ')))}" target="_blank" rel="noopener">Hledat na Googlu${ui('ven')}</a></div>${zadaniBlok(klic)}`;
+  return hl + obchodyHTML(klic, h.q) + zadaniBlok(klic);
+}
+const zadaniBlok = klic => CENY && CENY.klic === klic ? `<div class="radek kk-z"><button type="button" class="btn kk-zb on" data-act="zadaniDil" aria-label="Zrušit hledání cen"><span class="kk-sp" aria-hidden="true"></span><span aria-live="polite">${esc(CENY.stav)}</span><small>Zrušit</small></button></div>`
   : `<div class="radek kk-z"><button type="button" class="btn kk-zb" data-act="zadaniDil">${ui('hledat')}Dohledat ceny</button></div>`;
 let cenaOtv = null;
-AKCE.cenaZapis = el => { cenaOtv = el.dataset.s; const sb = $('.sh-b', listEl('dil')), y = sb.scrollTop; kresliPanel(listEl('dil')); sb.scrollTop = y; const i = $('#oc-' + cenaOtv); if (i) { i.focus(); i.select(); } };
+/* překreslí, kde se ceny ukazují: detail dílu (Kde koupit, balíček, součet v patě) a otevřenou položku balíčku */
+function prekresliCeny(sPohledem) {
+  [['dil', kresliPanel], ['bal', kresliBal]].forEach(([id, f]) => { const sh = listEl(id); if (!sh) return; const sb = $('.sh-b', sh), y = sb.scrollTop; f(sh); sb.scrollTop = y; });
+  if (sPohledem) prekresliPohled();
+}
+AKCE.cenaZapis = el => { cenaOtv = el.dataset.k + '|' + el.dataset.s; prekresliCeny(); const i = $(`[data-ch=cenaObch][data-k="${el.dataset.k}"][data-s="${el.dataset.s}"]`, zasobnik[zasobnik.length - 1].sh); if (i) { i.focus(); i.select(); } };
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.ch === 'cenaObch') { e.preventDefault(); e.target.blur(); } });
 ZMENA.cenaObch = el => { cenaOtv = null;
-  const a = ASM[aktDil], klic = a.id + ':' + vyber(a), m = D.shop[klic] || (D.shop[klic] = {}), p = cislo(el.value);
+  const klic = el.dataset.k, m = D.shop[klic] || (D.shop[klic] = {}), p = cislo(el.value);
   if (p == null) delete m[el.dataset.s]; else m[el.dataset.s] = { p, d: dnes() };
   if (!Object.keys(m).length) delete D.shop[klic]; uloz('shop');
-  const sb = $('.sh-b', listEl('dil')), y = sb.scrollTop; kresliPanel(listEl('dil')); sb.scrollTop = y; prekresliPohled();
+  prekresliCeny(true);
 };
 function zadaniCen(radky) { return 'Ahoj, prosím dohledej aktuální ceny těchto dílů pro moji Škodu Octavia III RS Combi 2.0 TDI ' + (D.car.motor || '') + ' (VIN ' + (D.car.vin || '?') + ') a aktualizuj je v appce RS GARAGE. U každé ceny uveď zdroj a datum, nic neodhaduj.\n\n' + radky.join('\n'); }
 const zadaniKopie = a => kopiruj(zadaniCen(a.v.map(v => '- ' + a.n + ' – ' + v.n + ' – ' + v.oe + (v.kc != null ? ' (v katalogu ~' + fmt(v.kc) + ' Kč, ' + CENY_K + ')' : ' (cena chybí)'))), 'Zadání zkopírováno – vlož ho do chatu s Claudem');
@@ -394,17 +440,25 @@ const zadaniKopie = a => kopiruj(zadaniCen(a.v.map(v => '- ' + a.n + ' – ' + v
    do obchodů vybrané varianty i s odkazem na stránku, ze které je má (u, c = od Clauda). Nic neodhaduje.
    Mimo Clauda (GitHub/PWA) se jen zkopíruje zadání do chatu. Druhé ťuknutí hledání zruší. */
 let CENY = null;
-const cenyPrekresli = () => { if (!otevreny('dil')) return; const sb = $('.sh-b', listEl('dil')), y = sb.scrollTop; kresliPanel(listEl('dil')); sb.scrollTop = y; prekresliPohled(); };
-AKCE.zadaniDil = async () => {
+const cenyPrekresli = () => prekresliCeny(true);
+AKCE.zadaniDil = () => {
   const a = ASM[aktDil]; if (!a) return;
   if (CENY) { CENY.ctl.abort(); return; }
   const i = vyber(a), v = a.v[i], h = hledani(a, v);
+  hledejCeny({ klic: a.id + ':' + i, popis: a.n + ' – ' + v.n, h, kopie: () => zadaniKopie(a) });
+};
+AKCE.zadaniBal = () => {
+  if (CENY) { CENY.ctl.abort(); return; }
+  const b = balAkt(); if (!b) return;
+  hledejCeny({ klic: klicBal(b.a, b.k), popis: b.a.n + ' – ' + b.x.n, h: hledaniBal(b.x), kopie: () => kopiruj(zadaniCen(['- ' + b.x.n + ' (k dílu ' + b.a.n + ')' + (b.x.oe ? ' – ' + b.x.oe : '')]), 'Zadání zkopírováno – vlož ho do chatu s Claudem') });
+};
+async function hledejCeny({ klic, popis, h, kopie }) {
   const [S, M] = await Promise.all([schopnost('sample'), schopnost('mcp')]);
-  if (!S || !M || !h) { zadaniKopie(a); return; }
-  const klic = a.id + ':' + i, ctl = new AbortController(); CENY = { klic, ctl, stav: 'Hledám ceny…', n: 0, hledani: 0 }; cenyPrekresli();
+  if (!S || !M || !h) { kopie(); return; }
+  const ctl = new AbortController(); CENY = { klic, ctl, stav: 'Hledám ceny…', n: 0, hledani: 0 }; cenyPrekresli();
   const obch = OBCHODY.map(([jm, dom]) => jm + ' (' + dom + ')').join(', ');
   const zadani = `Najdi aktuální ceny jednoho dílu v českých e-shopech. Vůz: Škoda Octavia III RS Combi 2018, 2.0 TDI ${D.car.motor || 'CUNA'}.
-DÍL: ${a.n} – ${v.n}. Číslo dílu: ${h.oe}.${h.odkaz ? ` Je to náhrada originálu ${h.oe} od značky a s číslem z názvu (${v.n}) – hledej podle obou, ale zapisuj jen cenu přesně této značky a tohoto výrobku, ne jiné značky se stejným číslem originálu.` : ''}
+DÍL: ${popis}. Číslo dílu: ${h.oe}.${h.odkaz ? ` Je to náhrada originálu ${h.oe} od značky a s číslem z názvu (${popis}) – hledej podle obou, ale zapisuj jen cenu přesně této značky a tohoto výrobku, ne jiné značky se stejným číslem originálu.` : ''}
 OBCHODY: ${obch}.
 Postup: použij nástroj hledej_na_webu (do dotazu dej číslo dílu bez mezer a doménu obchodu). Když ve výsledku u některého z obchodů vidíš cenu přesně tohoto dílu (stejné číslo), zavolej zapis_cenu s obchodem, cenou v Kč s DPH a adresou stránky. Cenu nikdy neodhaduj, nepřepočítávej z jiného dílu ani z jiné měny; když ji nenajdeš, nic nezapisuj. Hledej nejvýš 8×. Nakonec napiš jen jednu krátkou větu, co jsi našel.`;
   try {
@@ -419,11 +473,11 @@ Postup: použij nástroj hledej_na_webu (do dotazu dej číslo dílu bez mezer a
           if (host !== dom && !host.endsWith('.' + dom)) throw new Error('Adresa nepatří obchodu ' + dom);
           const m = D.shop[klic] || (D.shop[klic] = {}); m[klicObchodu(dom)] = { p: cena, d: dnes(), u: url, c: 1 }; uloz('shop');
           CENY.n++; CENY.stav = 'Nalezeno ' + CENY.n + '×'; cenyPrekresli(); return { ok: true }; } }] });
-    const n = CENY.n; toast(n ? 'Ceny doplněny: ' + n + ' ' + sklon(n, 'obchod', 'obchody', 'obchodů') : 'Cenu jsem v obchodech nenašel', n ? '' : 'Zadání', n ? null : () => zadaniKopie(a));
+    const n = CENY.n; toast(n ? 'Ceny doplněny: ' + n + ' ' + sklon(n, 'obchod', 'obchody', 'obchodů') : 'Cenu jsem v obchodech nenašel', n ? '' : 'Zadání', n ? null : kopie);
     void r;
   } catch (e) {
     const k = e && e.code;
-    if (!ctl.signal.aborted) toast(k === 'not_granted' ? 'Bez tvého souhlasu s dotazy na Clauda to nejde' : k === 'rate_limited' ? 'Teď je dotazů moc, zkus to za chvíli' : 'Hledání cen se nepovedlo', 'Zadání', () => zadaniKopie(a));
+    if (!ctl.signal.aborted) toast(k === 'not_granted' ? 'Bez tvého souhlasu s dotazy na Clauda to nejde' : k === 'rate_limited' ? 'Teď je dotazů moc, zkus to za chvíli' : 'Hledání cen se nepovedlo', 'Zadání', kopie);
     else toast('Hledání cen zrušeno');
   }
   CENY = null; cenyPrekresli();

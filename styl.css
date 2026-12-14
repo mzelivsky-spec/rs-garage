@@ -1306,6 +1306,17 @@ button.por-st::after{content:"";width:6px;height:6px;margin:0 0 3px 8px;display:
 .x3pin.tecka:hover::before{background:var(--acc)}
 .mnoho .x3pin.tecka{margin:0;width:30px;height:30px}
 
+/* K tomu se hodí: zaškrtnutí = do balíčku, ťuknutí na řádek = detail položky */
+.bal li{display:grid;grid-template-columns:40px minmax(0,1fr);align-items:stretch}
+.bal .bal-ch{display:grid;grid-template-columns:none;place-items:center start;min-height:52px;padding:0;cursor:pointer}
+.bal-t{display:grid;grid-template-columns:minmax(0,1fr) auto 16px;gap:10px;align-items:center;min-height:52px;padding:8px 0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.bal-t>span{display:flex;flex-direction:column;min-width:0}
+.bal-t>.i{width:16px;height:16px;color:var(--dim)}
+.bal-t:active b{color:var(--acc-t)}
+.kk-n{display:block;font-size:12.5px;line-height:1.35;color:var(--dim)}
+.lista .hl.je{background:var(--acc);color:#14110d}
+.lista .hl.je b{color:#14110d}
+
 /* samostatná appka mimo Clauda: poradna se otevírá ve verzi v Claudovi, instalace z Clauda tu není, VIN se ukáže, až ho majitel zadá */
 .samostatna #uvod-app{display:none!important}
 .uvod-vin:has(#uvod-vin:empty){visibility:hidden}
