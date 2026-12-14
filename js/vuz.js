@@ -114,5 +114,12 @@ AKCE.m3Domu = () => M3 && M3.home();
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#m3').hidden) { e.stopPropagation(); AKCE.m3Zavri(); } }, true);
 
 /* ---------- úvod ---------- */
+/* startovací tlačítko: rysky se rozsvítí dokola, bliknou světla, auto se otřese a jede se do garáže */
+AKCE.start = () => {
+  const u = $('#uvod'); if (!u || u.classList.contains('pryc') || u.classList.contains('startuje')) return;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { AKCE.vstup(); return; }
+  u.classList.add('startuje'); try { if (navigator.vibrate) navigator.vibrate([25, 60, 90]); } catch (e) { }
+  setTimeout(AKCE.vstup, 1100);
+};
 AKCE.vstup = () => { const u = $('#uvod'); if (!u || u.classList.contains('pryc')) return; u.classList.add('pryc'); try { sessionStorage.setItem('rsg.in', '1'); } catch (e) { } document.documentElement.classList.add('bez-uvodu'); setTimeout(() => u.remove(), 450); };
-document.addEventListener('keydown', e => { const u = $('#uvod'); if (u && !u.classList.contains('pryc') && !document.documentElement.classList.contains('bez-uvodu') && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); AKCE.vstup(); } });
+document.addEventListener('keydown', e => { const u = $('#uvod'); if (u && !u.classList.contains('pryc') && !document.documentElement.classList.contains('bez-uvodu') && (e.key === 'Enter' || e.key === 'Escape')) { e.preventDefault(); if (e.key === 'Enter') AKCE.start(); else AKCE.vstup(); } });

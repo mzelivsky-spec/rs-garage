@@ -528,14 +528,15 @@ h2,h3,.sh-h h2{font-family:var(--fd);text-transform:uppercase;letter-spacing:.3p
 .uvod-n{margin-top:10px;font:700 clamp(34px,11vw,52px)/1 var(--fd);letter-spacing:2px}
 .uvod-pod{margin-top:6px;font:600 13px/1 var(--f);letter-spacing:.3em;text-transform:uppercase;color:var(--acc-t)}
 .uvod-vuz{margin-top:20px;font-size:14.5px;color:var(--mute)}
-.uvod-foto{display:block;width:calc(100% + 48px);max-width:none;height:auto;margin:6px -24px 0;-webkit-mask-image:radial-gradient(ellipse at 50% 52%,#000 46%,transparent 72%);mask-image:radial-gradient(ellipse at 50% 52%,#000 46%,transparent 72%)}
+.uvod-fw{position:relative;width:calc(100% + 48px);margin:6px -24px 0}
+.uvod-foto{display:block;width:100%;max-width:none;height:auto;margin:0;-webkit-mask-image:radial-gradient(ellipse at 50% 52%,#000 46%,transparent 72%);mask-image:radial-gradient(ellipse at 50% 52%,#000 46%,transparent 72%)}
 .uvod-vin{margin-top:4px;font:500 13px/1 var(--fm);color:var(--dim)}
 .uvod-vin b{font-weight:500;color:var(--ink);letter-spacing:.06em}
-.uvod-go{width:100%;min-height:56px;margin-top:22px;font-size:18px;letter-spacing:.06em}
+
 .uvod-ver{margin-top:18px;font:500 12px/1 var(--fm);letter-spacing:.08em;color:var(--dim)}
 @media (prefers-reduced-motion:no-preference){
   .uvod-znak,.uvod-n{animation:najezd .6s cubic-bezier(.2,.8,.2,1) both}
-  .uvod-foto{animation:objev .9s .15s ease both}
+  .uvod-fw{animation:objev .9s .15s ease both}
   .uvod-go{animation:objev .5s .5s ease both}
 }
 @keyframes najezd{from{opacity:0;transform:translateX(-28px) skewX(-6deg)}}
@@ -1187,6 +1188,45 @@ button.por-st::after{content:"";width:6px;height:6px;margin:0 0 3px 8px;display:
   @keyframes kdblik{50%{stroke:rgba(255,160,60,.12)}}
   .kd-k.pristi .kd-pas.k{animation:kdin .55s cubic-bezier(.2,.8,.2,1) both,kdpr 1.8s ease-in-out 1s infinite;animation-delay:calc(var(--w) * 45ms + var(--i) * 35ms),1s}
   @keyframes kdpr{50%{fill-opacity:.35}}
+}
+
+/* ===== úvod: startovací tlačítko ENGINE START STOP, rozsvícená světla ===== */
+.uv-s{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(235,245,255,.95),rgba(190,215,255,.35) 45%,transparent);mix-blend-mode:screen;filter:blur(2px);opacity:.8;pointer-events:none}
+.uv-s.l{left:12%;top:52%;width:15%;height:9%}
+.uv-s.r{left:73%;top:52%;width:15%;height:9%}
+.uv-s.l2{left:24%;top:56%;width:8%;height:7%;opacity:.65}
+.uv-s.r2{left:68.5%;top:56%;width:8%;height:7%;opacity:.65}
+.uv-floor{position:absolute;left:18%;right:18%;top:86%;height:10%;background:radial-gradient(closest-side,rgba(255,138,31,.35),transparent);filter:blur(6px);pointer-events:none}
+.st{position:relative;display:grid;place-items:center;flex:none;width:156px;height:156px;margin-top:22px;border-radius:50%;background:radial-gradient(circle at 50% 30%,#3b3f48,#16181c 62%,#0e0f12);box-shadow:0 0 0 7px #0b0c0e,0 0 0 8px rgba(255,255,255,.14),0 22px 44px rgba(0,0,0,.7),0 0 46px rgba(255,138,31,.28);transition:transform .12s ease}
+.st:active{transform:scale(.96)}
+.st:focus-visible{outline:2px solid #fff;outline-offset:10px}
+.st svg{position:absolute;inset:8px;width:140px;height:140px;overflow:visible}
+.st line{stroke:rgba(255,255,255,.2);stroke-width:2;stroke-linecap:round}
+.st line.M{stroke:rgba(255,255,255,.45)}
+.st-o{fill:none;stroke:rgba(255,138,31,.35);stroke-width:1}
+.st-p{fill:none;stroke:var(--acc);stroke-width:3;stroke-linecap:round;stroke-dasharray:414.7;stroke-dashoffset:414.7;filter:drop-shadow(0 0 5px var(--acc))}
+.st-b{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px}
+.st-b small{font:700 10px/1 var(--fd);letter-spacing:3px;color:var(--dim)}
+.st-b b{font:700 30px/1 var(--fd);font-style:italic;letter-spacing:2px;color:#fff;text-shadow:0 0 6px #fff,0 0 18px var(--acc),0 0 36px rgba(255,138,31,.7)}
+@media (prefers-reduced-motion:no-preference){
+  .uvod-go.st{animation:objev .5s .5s ease both,stDech 2.6s 1.2s ease-in-out infinite}
+  @keyframes stDech{50%{box-shadow:0 0 0 7px #0b0c0e,0 0 0 8px rgba(255,255,255,.2),0 22px 44px rgba(0,0,0,.7),0 0 70px rgba(255,138,31,.5)}}
+  .uv-s{animation:svDech 3.2s ease-in-out infinite}
+  @keyframes svDech{50%{opacity:.95}}
+  /* start */
+  .startuje .uvod-go.st{animation:none;transform:scale(.97)}
+  .startuje .st line{animation:stRyska .18s calc(var(--i) * 11ms) ease forwards}
+  @keyframes stRyska{to{stroke:var(--acc);filter:drop-shadow(0 0 3px var(--acc))}}
+  .startuje .st-p{animation:stOkruh .7s cubic-bezier(.4,0,.2,1) forwards}
+  @keyframes stOkruh{to{stroke-dashoffset:0}}
+  .startuje .st-b b{animation:stText .9s ease forwards}
+  @keyframes stText{40%{text-shadow:0 0 8px #fff,0 0 26px var(--acc),0 0 60px var(--acc)}100%{text-shadow:0 0 10px #fff,0 0 30px var(--acc),0 0 70px var(--acc)}}
+  .startuje .uv-s{animation:svStart .9s .45s ease forwards}
+  @keyframes svStart{0%{opacity:.8}25%{opacity:.2}55%{opacity:1;transform:scale(1.5)}100%{opacity:1;transform:scale(1.25)}}
+  .startuje .uv-floor{animation:svPodl .9s .45s ease forwards}
+  @keyframes svPodl{to{opacity:1;background:radial-gradient(closest-side,rgba(255,170,90,.6),transparent)}}
+  .startuje .uvod-fw{animation:otres .45s .5s linear}
+  @keyframes otres{0%,100%{transform:none}20%{transform:translate(1.5px,-1px)}40%{transform:translate(-1.5px,1px)}60%{transform:translate(1px,1px)}80%{transform:translate(-1px,-1px)}}
 }
 
 /* samostatná appka mimo Clauda: poradna se otevírá ve verzi v Claudovi, instalace z Clauda tu není, VIN se ukáže, až ho majitel zadá */
