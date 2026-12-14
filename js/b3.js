@@ -193,6 +193,58 @@ export async function thumb(url, w, h) {
   r.render(sc, cam); const url2 = r.domElement.toDataURL('image/png'); disposeTree(m.g); return url2;
 }
 
+/* Produktová fotka dílu na bílém pozadí pro karty v Garáži (vykresluje se jen offline nástrojem tools/karty.py).
+   o.ex = míra rozložení, o.skryt(p) = část vynechat, o.dir = směr pohledu, o.plni = jak moc má díl vyplnit záběr */
+let PR = null;
+export async function produkt(src, w, h, o = {}) {
+  if (!PR) {
+    const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = .92; r.outputColorSpace = THREE.SRGBColorSpace;
+    r.shadowMap.enabled = true; r.shadowMap.type = THREE.VSMShadowMap;
+    const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+    const pm = new THREE.PMREMGenerator(r); const env = pm.fromScene(new RoomEnvironment(), .03).texture; pm.dispose();
+    PR = { r, env };
+  }
+  const { r, env } = PR; r.setPixelRatio(1); r.setSize(w, h, false);
+  const m = await nacti(typeof src === 'string' ? { url: src } : src);
+  m.parts.forEach(p => { if (o.skryt && o.skryt(p)) p.g.visible = false; });
+  /* sklo na bílém pozadí: tónované, aby nesplývalo */
+  m.g.traverse(q => { if (q.isMesh) (Array.isArray(q.material) ? q.material : [q.material]).forEach(t => { if (t.transparent && t.opacity < .9 && t.color && t.color.getHSL({}).s < .25) { t.color.set(0x55606c); t.opacity = .62; t.roughness = .05; t.metalness = .2; } }); });
+  explode(m, o.ex || 0);
+  const sc = new THREE.Scene(); sc.environment = env; sc.environmentIntensity = o.env || .85;
+  const [c, x] = (() => { const c = document.createElement('canvas'); c.width = 512; c.height = 512; return [c, c.getContext('2d')]; })();
+  const gr = x.createRadialGradient(256, 210, 30, 256, 256, 380); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.6, '#f3f4f6'); gr.addColorStop(1, '#dfe2e6');
+  x.fillStyle = gr; x.fillRect(0, 0, 512, 512); const bg = new THREE.CanvasTexture(c); bg.colorSpace = THREE.SRGBColorSpace; sc.background = bg;
+  sc.add(m.g);
+  const bb = new THREE.Box3(); m.parts.forEach(p => { if (p.g.visible) bb.expandByObject(p.g); });
+  const ctr = bb.getCenter(V3()), sz = bb.getSize(V3()).length();
+  const k = new THREE.DirectionalLight(0xffffff, 2.6); k.position.copy(ctr).add(V3(sz * .35, sz * 1.2, sz * .5)); k.target.position.copy(ctr); sc.add(k, k.target);
+  k.castShadow = true; k.shadow.mapSize.set(2048, 2048); k.shadow.radius = 12; k.shadow.blurSamples = 20; k.shadow.bias = -.0005;
+  Object.assign(k.shadow.camera, { left: -sz, right: sz, top: sz, bottom: -sz, near: .01, far: sz * 4 });
+  const f = new THREE.DirectionalLight(0xffffff, .7); f.position.copy(ctr).add(V3(-sz, sz * .4, sz * .8)); sc.add(f);
+  const rim = new THREE.DirectionalLight(0xffffff, 1.1); rim.position.copy(ctr).add(V3(sz * .2, sz * .6, -sz * 1.2)); sc.add(rim);
+  m.g.traverse(q => { if (q.isMesh) { q.castShadow = true; q.receiveShadow = true; } });
+  const zem = new THREE.Mesh(new THREE.PlaneGeometry(sz * 12, sz * 12), new THREE.ShadowMaterial({ opacity: o.stin ?? .3 }));
+  zem.rotation.x = -Math.PI / 2; zem.position.y = bb.min.y - sz * .002; zem.receiveShadow = true; sc.add(zem);
+  /* kamera: vzdálenost a střed se doladí tak, aby díl vyplnil záběr (podle průmětu rohů obálky) */
+  const cam = new THREE.PerspectiveCamera(o.fov || 22, w / h, sz * .01, sz * 50), dir = (o.dir ? V3(...o.dir) : V3(1.25, .62, 1.7)).normalize();
+  const rohy = []; m.g.updateMatrixWorld(true);
+  m.g.traverse(q => { if (!q.isMesh || !q.geometry.attributes.position) return; let v = q; while (v) { if (!v.visible) return; v = v.parent; }
+    const pa = q.geometry.attributes.position, krok = Math.max(1, Math.floor(pa.count / 300));
+    for (let i = 0; i < pa.count; i += krok) rohy.push(V3(pa.getX(i), pa.getY(i), pa.getZ(i)).applyMatrix4(q.matrixWorld)); });
+  let d = sz * 2.2, cil = ctr.clone(); const plni = o.plni || .86;
+  for (let it = 0; it < 8; it++) {
+    cam.position.copy(cil).addScaledVector(dir, d); cam.lookAt(cil); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; rohy.forEach(p => { const q = p.clone().project(cam); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); });
+    const s = Math.max((x1 - x0) / 2 / plni, (y1 - y0) / 2 / (plni * .92)); d *= s;
+    const sx = (x0 + x1) / 2, sy = (y0 + y1) / 2 + (o.posun || .04);
+    const right = V3().setFromMatrixColumn(cam.matrixWorld, 0), up = V3().setFromMatrixColumn(cam.matrixWorld, 1);
+    const half = Math.tan(cam.fov * Math.PI / 360) * d; cil.addScaledVector(right, sx * half * cam.aspect).addScaledVector(up, sy * half);
+  }
+  cam.position.copy(cil).addScaledVector(dir, d); cam.lookAt(cil);
+  r.render(sc, cam); const url = r.domElement.toDataURL('image/png'); disposeTree(m.g); bg.dispose(); return url;
+}
+
 /* Celý vůz. Uzly s extras open_axis/open_angle (kapota, dveře, 5. dveře) jdou otevírat. */
 export async function carViewer(host, url, opts = {}) {
   const { r, env } = makeRenderer(false);
