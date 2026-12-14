@@ -5,6 +5,7 @@
 'use strict';
 
 const G_UHLY = ['Zepředu', 'Předek zleva', 'Levý bok', 'Zadek zleva', 'Zadek zprava', 'Pravý bok', 'Shora'];
+const G_STUPNE = ['0°', '45°', '90°', '135°', '225°', '270°', ''];   // úhel pohledu v oblouku pod vozem
 const GW = 390, GH = 318;            // souřadnice fotky a hologramů (kotvy v holo.js jsou v těchto jednotkách)
 const pas = $('#g-pas'), gsc = $('#g-sc');
 let akt = 1, gObr = [], gCas = null;
@@ -100,6 +101,8 @@ function kresliHolo() {
   $('#g-ldp').setAttribute('d', an ? `M${ax.toFixed(1)} ${(ay - 2).toFixed(1)}L${lx.toFixed(1)} ${(ly + 20 / z).toFixed(1)}` : '');
   const c = $('#g-kr'); c.setAttribute('cx', kr ? an[2] : 0); c.setAttribute('cy', kr ? an[3] : 0); c.setAttribute('r', kr); c.style.opacity = kr ? 1 : 0;
   $('#g-neni').hidden = !!an || !h;
+  /* oblouk pod vozem: nájezd a odkud se na vůz díváš */
+  $('#g-serv').innerHTML = '<tspan class="g-tec">●</tspan> ' + esc(((G_STUPNE[akt] ? G_STUPNE[akt] + ' · ' : '') + G_UHLY[akt]).toUpperCase());
   $$('#g-tecky button').forEach((b, i) => b.setAttribute('aria-current', String(i === akt)));
   $('#g-tecky').setAttribute('aria-label', 'Pohled: ' + G_UHLY[akt].toLowerCase());
 }
@@ -118,8 +121,6 @@ function kresliGaraz() {
   $('#g-karty').innerHTML = c.asm.map(x => kartaHTML(x, x.id === a.id)).join('');
   $('#g-karty').scrollLeft = drz;
   $('#g-km').textContent = D.car.odo != null ? fmt(D.car.odo) + ' KM' : 'ZADEJ NÁJEZD';
-  const iv = intervalyPodleNutnosti().filter(x => x.s.u != null)[0], sv = $('#g-serv');
-  sv.setAttribute('class', iv ? iv.s.c : ''); sv.textContent = '● ' + (iv ? iv.it.n.split(' ')[0] + ' ' + (iv.s.zbKm != null ? (iv.s.zbKm < 0 ? 'přetažen' : 'za ' + fmt(iv.s.zbKm) + ' km') : iv.s.txt) : 'zapiš první servis').toUpperCase();
   kresliHolo();
 }
 function doStredu(el, hned) { const w = el && el.parentElement; if (w) w.scrollTo({ left: el.offsetLeft - (w.clientWidth - el.offsetWidth) / 2, top: el.offsetTop - (w.clientHeight - el.offsetHeight) / 2, behavior: hned || klidne() ? 'auto' : 'smooth' }); }

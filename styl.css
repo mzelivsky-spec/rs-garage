@@ -520,8 +520,8 @@ h2,h3,.sh-h h2{font-family:var(--fd);text-transform:uppercase;letter-spacing:.3p
 .g-zoom{position:absolute;inset:0;transform-origin:195px 232px}
 .g-oblouk{top:252px;height:76px;pointer-events:none;overflow:visible}
 .g-oblouk text{pointer-events:auto;cursor:pointer;font:700 14px var(--fd);letter-spacing:2.2px;fill:#fff}
-.g-oblouk #g-serv{fill:var(--dim)}
-.g-oblouk #g-serv.ok{fill:var(--ok)}.g-oblouk #g-serv.soon{fill:var(--soon)}.g-oblouk #g-serv.over{fill:var(--over)}
+.g-oblouk #g-serv{fill:rgba(255,255,255,.78)}
+.g-oblouk .g-tec{fill:var(--acc)}
 .g-neni{top:206px}
 .sz-n{display:grid;place-items:center;min-width:18px;height:18px;margin-left:-2px;padding:0 5px;border-radius:9px;background:var(--acc);color:var(--acc-ink);font:700 12px/1 var(--fd)}
 
