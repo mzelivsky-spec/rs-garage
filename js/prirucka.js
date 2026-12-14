@@ -8,7 +8,7 @@ const ZAV_Z = { 3: ['over', 'Vážné'], 2: ['soon', 'Střední'], 1: ['drob', '
 const ZAV_STAV = { sleduji: 'Sleduji', ok: 'Vyřešeno', ne: 'Netýká se' };
 const URL_SVOLAVACKY = 'https://recallactions.skoda-auto.com/260/cs-CZ';
 const VYROBA = [['?', 'Nevím'], ['2017-02', 'Do 4/2017'], ['2017-05', '5–10/2017'], ['2017-11', 'Od 11/2017']];
-const M = { tab: LS.get('m.tab', 'zav'), filtr: 'vse', otv: null, q: '' };
+const M = { tab: LS.get('m.tab', 'zav'), filtr: 'vse', otv: null, q: '', sk: new Set() };
 const zavStav = id => (D.zav && D.zav[id]) || '';
 const ZAV = {}; ZAVADY.forEach(z => { ZAV[z.id] = z; });
 
@@ -82,18 +82,19 @@ function kresliPrirucku() {
 const tecka = z => `<i class="zv-t ${ZAV_Z[z][0]}" aria-hidden="true"></i>`;
 function zavRadek(z, proc) {
   const st = zavStav(z.id);
-  return `<li><button type="button" class="zv-r" data-act="zav" data-id="${z.id}">${tecka(z.z)}<span class="zv-x"><b>${esc(z.n)}</b><small>${esc(proc || (ZAV_Z[z.z][1] + (z.km ? ' · ' + z.km : '')))}</small></span>${st ? `<span class="zv-st ${st}">${ZAV_STAV[st]}</span>` : ''}${ui('dal')}</button></li>`;
+  return `<li><button type="button" class="zv-r${st === 'ne' ? ' netyka' : ''}" data-act="zav" data-id="${z.id}">${tecka(z.z)}<span class="zv-x"><b>${esc(z.n)}</b><small>${esc(proc || (ZAV_Z[z.z][1] + (z.km ? ' · ' + z.km : '')))}</small></span>${st && st !== 'ne' ? `<span class="zv-st ${st}">${st === 'ok' ? ui('ok') : ''}${ZAV_STAV[st]}</span>` : ''}${ui('dal')}</button></li>`;
 }
 function zavadyHTML() {
   const F = { vse: () => true, vazne: z => z.z >= 2 && z.z < 9, akce: z => z.z === 9, moje: z => !!zavStav(z.id) && zavStav(z.id) !== 'ne' };
   const pocet = k => ZAVADY.filter(F[k]).length;
   let h = `
-  <div class="m-filtr" role="group" aria-label="Filtr">${[['vse', 'Vše'], ['vazne', 'Vážné'], ['akce', 'Svolávací akce'], ['moje', 'Moje']].map(([k, n]) => `<button type="button" class="cip" data-act="mFiltr" data-f="${k}" aria-pressed="${M.filtr === k}">${n}<small>${pocet(k)}</small></button>`).join('')}</div>`;
+  <div class="vyb m-filtr" role="group" aria-label="Filtr">${[['vse', 'Vše'], ['vazne', 'Vážné'], ['akce', 'Akce'], ['moje', 'Moje']].map(([k, n]) => `<button type="button" data-act="mFiltr" data-f="${k}" aria-pressed="${M.filtr === k}">${n}<small>${pocet(k)}</small></button>`).join('')}</div>`;
   const vyb = ZAVADY.filter(F[M.filtr]);
-  if (!vyb.length) return h + `<p class="prazdno">${M.filtr === 'moje' ? 'Zatím nic nesleduješ. U závady dej Sleduji nebo Vyřešeno a objeví se tady.' : 'Nic.'}</p>`;
+  if (!vyb.length) return h + `<p class="prazdno">${M.filtr === 'moje' ? 'Zatím nic nesleduješ.' : 'Nic.'}</p>`;
   ZAV_SK.forEach((n, i) => {
     const zz = vyb.filter(z => z.sk === i).sort((a, b) => (b.z % 9) - (a.z % 9)); if (!zz.length) return;
-    h += `<section class="blok"><div class="blok-h"><h2>${esc(n)}</h2><span class="souhrn">${zz.length}</span></div><ul class="zv-l">${zz.map(z => zavRadek(z)).join('')}</ul>${i === 7 ? `<div class="radek m-akce"><button type="button" class="lnk" data-act="mVin">Ověřit VIN u Škody${ui('ven')}</button></div>` : ''}</section>`;
+    const vz = zz.filter(z => z.z === 3).length, otv = M.filtr !== 'vse' || M.sk.has(i);
+    h += `<details class="rozb m-sk"${otv ? ' open' : ''}><summary data-act="mSk" data-i="${i}"><span class="rozb-t">${esc(n)}</span><span class="rozb-m">${vz ? `<span class="m-vz">${vz} ${sklon(vz, 'vážná', 'vážné', 'vážných')}</span>` : ''}<b>${zz.length}</b></span>${ui('dolu', 'rozb-s')}</summary><ul class="zv-l">${zz.map(z => zavRadek(z)).join('')}</ul>${i === 7 ? `<div class="radek m-akce"><button type="button" class="lnk" data-act="mVin">Ověřit VIN u Škody${ui('ven')}</button></div>` : ''}</details>`;
   });
   return h;
 }
@@ -148,6 +149,8 @@ AKCE.mqSmaz = () => { M.q = ''; $('#mq').value = ''; kresliPrirucku(); $('#mq').
 AKCE.mTab = el => { M.tab = el.dataset.t; LS.set('m.tab', M.tab); kresliPrirucku(); const b = $('#mt-' + M.tab); if (b) b.focus({ preventScroll: true }); };
 document.addEventListener('keydown', e => { const t = e.target; if (!t.closest || !t.closest('.m-taby') || !/^Arrow(Left|Right)$/.test(e.key)) return; const k = ['zav', 'el', 'poj'], i = (k.indexOf(M.tab) + (e.key === 'ArrowRight' ? 1 : 2)) % 3; AKCE.mTab({ dataset: { t: k[i] } }); e.preventDefault(); });
 AKCE.mFiltr = el => { M.filtr = el.dataset.f; kresliPrirucku(); };
+/* kategorie závad jsou rozbalovací; co máš otevřené, appka si pamatuje, dokud ji nezavřeš */
+AKCE.mSk = el => { const i = +el.dataset.i; setTimeout(() => { if (el.parentElement.open) M.sk.add(i); else M.sk.delete(i); }); };
 AKCE.mSys = el => { M.otv = M.otv === el.dataset.id ? null : el.dataset.id; kresliPrirucku(); const b = $(`.el-h[data-id="${el.dataset.id}"]`); if (b) b.focus({ preventScroll: true }); };
 ZMENA.mVyroba = el => { LS.set('m.vyroba', el.value); kresliPrirucku(); toast(el.value === '?' ? 'Ukazuju nejnovější verze schémat' : 'Schémata pro výrobu ' + VYROBA.find(v => v[0] === el.value)[1].toLowerCase()); };
 AKCE.mStrana = el => otevriSchema(+el.dataset.p, el.dataset.k ? [el.dataset.k] : []);
@@ -173,7 +176,7 @@ function otevriZavadu(id) {
     ${z.el.length ? `<section class="zv-sek"><h3>Ve schématech</h3><ul class="sc-l" id="zv-el"></ul></section>` : ''}
     <section class="zv-sek"><h3>Zdroje</h3><ul class="zv-zdr">${z.zdroje.map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}${ui('ven')}</a></li>`).join('')}</ul></section>`;
     if (z.el.length) nactiElektro().then(() => kresliZavEl(z, sh)).catch(() => { const u = $('#zv-el', sh); if (u) u.innerHTML = '<li class="note">Rejstřík schémat se nepodařilo načíst.</li>'; });
-    $('.sh-f', sh).hidden = false; $('.sh-f', sh).innerHTML = `<div class="zv-pata"><div class="seg" role="group" aria-label="Můj stav">${Object.keys(ZAV_STAV).map(k => `<button type="button" class="cip" data-act="zavStav" data-id="${z.id}" data-s="${k}" aria-pressed="${st === k}">${ZAV_STAV[k]}</button>`).join('')}</div><button type="button" class="btn sm" data-act="zavPoradna" data-id="${z.id}">${ui('poradna')}Poradna</button></div>`;
+    $('.sh-f', sh).hidden = false; $('.sh-f', sh).innerHTML = `<div class="zv-pata"><div class="vyb" role="group" aria-label="Můj stav">${Object.keys(ZAV_STAV).map(k => `<button type="button" data-act="zavStav" data-id="${z.id}" data-s="${k}" aria-pressed="${st === k}">${ZAV_STAV[k]}</button>`).join('')}</div><button type="button" class="btn sm" data-act="zavPoradna" data-id="${z.id}">${ui('poradna')}Poradna</button></div>`;
   };
   const sh = otevri('zavada', { velky: true, nad: ZAV_SK[z.sk], titul: z.n, telo: '', pata: '', kresli });
   kresli(sh);

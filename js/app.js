@@ -11,8 +11,11 @@ function kresliHlavu() {
 /* po změně dat: stránka + hlavička + otevřené listy (detail dílu se překresluje sám, ať neposkakuje) */
 function prekresliPohled() { kresli(pohled); kresliHlavu(); zasobnik.forEach(z => { if (z.id !== 'dil' && z.kresli) z.kresli(z.sh); }); }
 function prekresli() { kresli(pohled); kresliHlavu(); prekresliListy(); }
+/* tlačítko Zpět na stránkách: vrací po stránkách, kterými jsi prošel (celou obrazovku nezruší) */
+const navZpet = []; let navZpetJde = false;
 function ukaz(p) {
   if (!POHLEDY.includes(p)) p = 'vuz';
+  if (!navZpetJde && pohled && p !== pohled) { navZpet.push(pohled); if (navZpet.length > 20) navZpet.shift(); } navZpetJde = false;
   skrol[pohled] = scrollY; const stejny = p === pohled; pohled = p;
   POHLEDY.forEach(x => { $('#v-' + x).hidden = x !== p; });
   $$('[data-nav]').forEach(b => { if (b.dataset.nav === p) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
@@ -32,6 +35,7 @@ function smeruj() {
 }
 addEventListener('hashchange', smeruj);
 AKCE.nav = el => jdi(el.dataset.nav);
+AKCE.zpet = () => { if (zasobnik.length) { zavri(); return; } let p = navZpet.pop(); while (p === pohled) p = navZpet.pop(); navZpetJde = true; jdi(p || 'vuz'); };
 
 /* start */
 {
@@ -104,8 +108,9 @@ function kresliFs() {
 }
 AKCE.cela = () => { if (document.fullscreenElement) { LS.set('fs.ne', true); document.exitFullscreen(); } else { LS.set('fs.ne', false); fsZap(); } };
 document.addEventListener('fullscreenchange', kresliFs);
-document.addEventListener('pointerup', function prvni(e) {
-  document.removeEventListener('pointerup', prvni, true);
+/* celou obrazovku ruší jen tlačítko: když ji zruší cokoli jiného (systémové zpět, odkaz do obchodu, výběr fotky),
+   appka ji při dalším ťuknutí sama vrátí (bez ťuknutí to prohlížeč nedovolí) */
+document.addEventListener('pointerup', e => {
   if (e.target.closest && e.target.closest('.g-fs')) return;
   if (fsJde() && !document.fullscreenElement && !LS.get('fs.ne', false) && matchMedia('(pointer: coarse)').matches) fsZap();
 }, true);

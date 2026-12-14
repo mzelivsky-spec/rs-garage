@@ -1238,6 +1238,52 @@ button.por-st::after{content:"";width:6px;height:6px;margin:0 0 3px 8px;display:
 .ob-u .i{width:13px;height:13px;color:var(--acc)}
 .ob-u:hover{color:var(--ink)}
 
+/* ===== jednotný výběr (šikmý přepínač) – filtry, stavy, volby ===== */
+.vyb{display:flex;gap:2px;padding:4px 8px;background:#121317;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);overflow-x:auto;scrollbar-width:none}
+.vyb::-webkit-scrollbar{display:none}
+.vyb button{position:relative;isolation:isolate;flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 12px;font:700 13.5px/1 var(--fd);font-style:italic;letter-spacing:.6px;text-transform:uppercase;color:var(--mute);white-space:nowrap}
+.vyb button::before{content:"";position:absolute;inset:0;z-index:-1;transform:skewX(-14deg);transition:background .15s,box-shadow .15s}
+.vyb button:hover::before{background:rgba(255,255,255,.06)}
+.vyb button[aria-pressed=true]{color:var(--acc-ink)}
+.vyb button[aria-pressed=true]::before{background:var(--acc);box-shadow:0 0 14px rgba(255,138,31,.45)}
+.vyb button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
+.vyb small{font:600 12px/1 var(--fd);font-style:normal;letter-spacing:0;opacity:.7}
+.m-filtr.vyb{margin:14px 0 6px}
+/* Příručka: kategorie v rozbalovátkách, závažnost jako šikmý proužek */
+.m-sk{margin-top:8px}
+.m-sk .zv-l{margin-top:-4px}
+.m-sk .zv-r:last-child{border-bottom:0}
+.rozb-m b{margin-left:8px;font:700 15px/1 var(--fd);font-style:italic;color:#fff}
+.m-vz{display:inline-block;padding:3px 7px;background:var(--acc-soft);color:var(--acc-t);font:700 11px/1 var(--fd);font-style:italic;letter-spacing:.6px;text-transform:uppercase;clip-path:polygon(3px 0,100% 0,calc(100% - 3px) 100%,0 100%)}
+.zv-t{flex:none;width:6px;height:22px;border-radius:0;transform:skewX(-14deg);background:rgba(255,255,255,.28)}
+.zv-t.over{background:var(--acc);box-shadow:0 0 8px rgba(255,138,31,.7)}.zv-t.soon{background:#ffc27a}.zv-t.drob{background:rgba(255,255,255,.28)}.zv-t.prev{background:#3cc9ec}.zv-t.akce{background:#fff}
+.zv-b .zv-t{height:14px;width:5px}
+.zv-b.over{color:var(--acc-t)}.zv-b.soon{color:#ffc27a}.zv-b.akce{color:#fff}.zv-b.prev{color:#3cc9ec}.zv-b.drob{color:var(--mute)}
+.zv-st{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:0;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%);font:700 11.5px/1 var(--fd);font-style:italic;letter-spacing:.6px;text-transform:uppercase}
+.zv-st.sleduji{background:var(--acc-soft);color:var(--acc-t)}
+.zv-st.ok{background:#fff;color:#111}
+.zv-st .i{width:13px;height:13px;stroke-width:3}
+.zv-r.netyka .zv-x,.zv-r.netyka .zv-t{opacity:.4}
+.zv-pata .vyb{flex:1;min-width:0;padding:3px 6px}
+.zv-pata .vyb button{flex:1 1 0;min-width:0;padding:0 6px;font-size:12.5px}
+/* Poradna: stavy řešení ve stejném stylu – bez zelené a šedé */
+.por-st{border-radius:0!important;clip-path:polygon(4px 0,100% 0,calc(100% - 4px) 100%,0 100%);font-style:italic}
+.por-st.reseni{background:var(--acc-soft);box-shadow:none;color:var(--acc-t)}
+.por-st.ok{background:#fff;box-shadow:none;color:#111}
+.por-st.ne{background:transparent;box-shadow:inset 0 0 0 1.5px rgba(255,194,122,.6);color:#ffc27a}
+
+/* tlačítko Zpět v hlavičce stránek */
+.zpet-b{position:relative;isolation:isolate;display:grid;place-items:center;flex:none;width:44px;height:44px;margin-right:4px;color:#fff}
+.zpet-b::before{content:"";position:absolute;inset:4px 2px;z-index:-1;background:rgba(255,255,255,.07);transform:skewX(-14deg);transition:background .15s}
+.zpet-b:hover::before{background:rgba(255,255,255,.13)}
+.zpet-b:active::before{background:var(--acc-soft)}
+.zpet-b .i{width:20px;height:20px;stroke-width:2.4;color:var(--acc)}
+.d-top{justify-content:flex-start;gap:6px}
+.d-top .znak{margin-right:auto}
+.d-top .znak span{min-width:0}
+.d-top .znak small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+@media (max-width:399px){.d-top .znak img{width:50px;height:auto}}
+
 /* samostatná appka mimo Clauda: poradna se otevírá ve verzi v Claudovi, instalace z Clauda tu není, VIN se ukáže, až ho majitel zadá */
 .samostatna #uvod-app{display:none!important}
 .uvod-vin:has(#uvod-vin:empty){visibility:hidden}
