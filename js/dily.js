@@ -148,7 +148,7 @@ function kresliMedia() {
   }
   const sch = R === 'schema';
   m.className = 'media m3d' + (sch ? ' msch' : '') + ((ETKA_POZ[a.id] || []).length > 9 || VYSOKE.has(a.id) ? ' mnoho' : '');
-  m.innerHTML = `<div class="x3w"><div class="x3" id="x3">${a.glb ? `<img class="x3-n" src="assets/nahledy/${a.id}.webp" alt="${esc(a.n)}" width="480" height="360">` : `<span class="x3-i">${dilIkona(a.ico)}</span>`}<span class="x3-s" id="x3-s">${sch ? 'Kreslím schéma…' : 'Načítám 3D…'}</span></div><div class="media-b">${sch ? '' : `<button type="button" class="cip" data-act="rozloz" aria-pressed="true" hidden>Rozložené</button>`}</div></div><div class="media-a">${seg}</div><ol class="leg" id="x3-leg" hidden></ol><div class="leg-i" id="x3-inf" hidden></div>${sch ? `<div class="sch-vl" id="sch-vl"></div>` : ''}`;
+  m.innerHTML = `<div class="x3w"><div class="x3" id="x3">${a.glb ? `<img class="x3-n" src="assets/nahledy/${a.id}.webp" alt="${esc(a.n)}" width="480" height="360">` : `<span class="x3-i">${dilIkona(a.ico)}</span>`}<span class="x3-s" id="x3-s">${sch ? 'Kreslím schéma…' : 'Načítám 3D…'}</span></div><div class="media-b">${sch ? '' : `<button type="button" class="cip" data-act="rozloz" aria-pressed="true" hidden>Rozložené</button><button type="button" class="cip" data-act="x3Cisla" aria-pressed="${x3Cisla}" hidden>Čísla</button>`}</div></div><div class="media-a">${seg}</div><ol class="leg" id="x3-leg" hidden></ol><div class="leg-i" id="x3-inf" hidden></div>${sch ? `<div class="sch-vl" id="sch-vl"></div>` : ''}`;
   if (sch) schMoje(a); else nactiX3(a);
 }
 /* ve Schématu: když má Milan uložený vlastní obrázek, ukáže ho; jinak kreslené schéma + nabídka nahrání */
@@ -173,7 +173,7 @@ async function nactiX3(a) {
   const z = ++x3Zeton, host = $('#x3');
   try {
     const B = await import(m3Url('js/b3.js')); if (z !== x3Zeton) return;
-    const v = await B.partViewer(host, a.glb ? { url: m3Url(soubor('dily/' + a.id + '.glb')) } : { dil: a.id }, { schema: mediaRezim === 'schema', onSelect: i => zvyrazniCast(i, true), onTouch: () => { const s = $('#x3-tip'); if (s) s.remove(); }, posun: mediaRezim === 'schema' ? [0, -.07] : [0, -.06], okraj: mediaRezim === 'schema' ? .8 : (ETKA_POZ[a.id] || []).length > 9 ? .97 : .88, prekazky: () => { const hb = host.getBoundingClientRect(); return $$('#dil-media .media-a, #dil-media .media-b, #x3-tip').map(e => { const r = e.getBoundingClientRect(); return r.width ? { l: r.left - hb.left, t: r.top - hb.top, r: r.right - hb.left, b: r.bottom - hb.top } : null; }).filter(Boolean); } });
+    const v = await B.partViewer(host, a.glb ? { url: m3Url(soubor('dily/' + a.id + '.glb')) } : { dil: a.id }, { schema: mediaRezim === 'schema', cisla: x3Cisla, onSelect: i => zvyrazniCast(i, true), onTouch: () => { const s = $('#x3-tip'); if (s) s.remove(); }, posun: mediaRezim === 'schema' ? [0, -.07] : [0, -.06], okraj: mediaRezim === 'schema' ? .8 : (ETKA_POZ[a.id] || []).length > 9 ? .97 : .88, prekazky: () => { const hb = host.getBoundingClientRect(); return $$('#dil-media .media-a, #dil-media .media-b, #x3-tip').map(e => { const r = e.getBoundingClientRect(); return r.width ? { l: r.left - hb.left, t: r.top - hb.top, r: r.right - hb.left, b: r.bottom - hb.top } : null; }).filter(Boolean); } });
     if (z !== x3Zeton) { v.dispose(); return; }
     X3 = v;
     const sch = mediaRezim === 'schema';
@@ -181,6 +181,7 @@ async function nactiX3(a) {
     leg.innerHTML = sadaChip(a) + v.names.map((n, i) => { const c = sch ? etkaCislo(a, v.cisla && v.cisla[i]) || cisloCasti(a, n, i) : null; return `<li><button type="button" data-act="cast" data-i="${i}" aria-pressed="false"><i>${v.cisla ? v.cisla[i] : i + 1}</i><span>${esc(n)}${c ? `<small>${esc(c)}</small>` : ''}</span></button></li>`; }).join('')
       + (sch ? `<li class="leg-7zap"><a class="lnk" href="${esc(urlEtka(a.id))}" target="_blank" rel="noopener">${(ETKA[a.id] || '').length === 6 ? 'Originální schéma ETKA s čísly' : 'Katalog ETKA – skupina'}${ui('ven')}</a><a class="lnk lnk2" href="${esc(URL_7ZAP)}" target="_blank" rel="noopener">7zap${ui('ven')}</a></li>` : '');
     const r = $('#dil-media [data-act="rozloz"]'); if (r) r.hidden = sch;
+    const cb = $('#dil-media [data-act="x3Cisla"]'); if (cb) cb.hidden = sch;
   } catch (e) { console.warn('3D díl', e); const s = $('#x3-s'); if (s) s.textContent = '3D se nepodařilo načíst'; }
 }
 /* k části ze schématu najde v katalogu sestavy OE číslo (varianta nebo balíček se stejným slovem v názvu) */
@@ -293,6 +294,9 @@ AKCE.castSeznam = el => { if (!CAST) return; const x = CAST.cisla[+el.dataset.k]
   if (D.list.items.some(y => (y.oe || '').replace(/\s/g, '') === x.q)) { toast('Už je v seznamu', 'Zobrazit', () => AKCE.seznam()); return; }
   D.list.items.push({ asm: a.id + '#' + (CAST.poz || ''), n: CAST.n + (x.t && x.t !== CAST.n ? ' – ' + x.t : ''), oe: x.c, kc: null, note: a.n + (CAST.poz ? ' · ETKA poz. ' + CAST.poz : ''), st: 0 });
   uloz('list'); prekresliPohled(); toast('V seznamu: ' + CAST.n, 'Zobrazit', () => AKCE.seznam()); };
+/* Čísla ve 3D: vypnuté = jen tečky (čistý model), zapnuté = všechna čísla po obvodu; pamatuje se, dokud je appka otevřená */
+let x3Cisla = false;
+AKCE.x3Cisla = el => { x3Cisla = !x3Cisla; el.setAttribute('aria-pressed', String(x3Cisla)); if (X3 && X3.setCisla) X3.setCisla(x3Cisla); };
 AKCE.rozloz = el => { const on = el.getAttribute('aria-pressed') !== 'true'; el.setAttribute('aria-pressed', String(on)); el.textContent = on ? 'Rozložené' : 'Složené'; if (X3) X3.setExplode(on); };
 AKCE.media = el => { mediaRezim = el.dataset.m; kresliMedia(); };
 AKCE.dilFoto = () => { const id = aktDil; vyberFoto('dily', id, [1200, 1200, false], () => { if (aktDil === id) { mediaRezim = 'foto'; kresliMedia(); kresliPanel(listEl('dil')); } prekresliPohled(); }); };

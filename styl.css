@@ -1297,6 +1297,15 @@ button.por-st::after{content:"";width:6px;height:6px;margin:0 0 3px 8px;display:
 .odh-b .i{width:16px;height:16px}
 .odh-b[hidden]{display:none}
 
+/* čísla dílů: ve 3D tečky, po obvodu se zalomenou čárou */
+.x3lead polyline{fill:none;stroke:rgba(255,255,255,.45);stroke-width:1}
+.x3lead polyline.on{stroke:var(--acc)}
+.msch .x3lead polyline{stroke:#141518}.msch .x3lead polyline.on{stroke:#e8590c}
+.x3pin.tecka{border:0;background:transparent;color:transparent;font-size:0}
+.x3pin.tecka::before{content:"";position:absolute;left:50%;top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(11,11,13,.75),0 0 8px rgba(255,255,255,.5)}
+.x3pin.tecka:hover::before{background:var(--acc)}
+.mnoho .x3pin.tecka{margin:0;width:30px;height:30px}
+
 /* samostatná appka mimo Clauda: poradna se otevírá ve verzi v Claudovi, instalace z Clauda tu není, VIN se ukáže, až ho majitel zadá */
 .samostatna #uvod-app{display:none!important}
 .uvod-vin:has(#uvod-vin:empty){visibility:hidden}
