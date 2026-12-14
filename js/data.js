@@ -114,14 +114,14 @@ const CATS = [
     {n:"Škoda Original zadní",oe:"5Q0 513 049 KQ",tier:"OEM",kc:2938,note:"Za kus – ověř podle VIN (sportovní podvozek) · skoda-dily.cz 12/2026"},
     {n:"Kayaba zadní",oe:"5Q0 513 049 KQ",kc:1418,note:"Za kus · skoda-dily.cz 12/2026"},
     {n:"Bilstein zadní",oe:"5Q0 513 049 KQ",kc:1482,note:"Za kus · skoda-dily.cz 12/2026"}],
-   bundle:[{n:"Ložisko horního uložení – Škoda",oe:"5Q0 412 249 E",kc:851,note:"skoda-dily.cz 12/2026",on:1},{n:"Ložisko horního uložení – SKF",oe:"5Q0 412 249 E",kc:355,note:"skoda-dily.cz 12/2026"},{n:"Doraz předního tlumiče 55 mm (sport)",oe:"1K0 412 303 F",kc:617,note:"Náhrada 363 Kč · skoda-dily.cz 12/2026"},{n:"Manžeta předního tlumiče",oe:"5Q0 413 175 C",kc:548,note:"Náhrada 173 Kč · skoda-dily.cz 12/2026"},{n:"Geometrie",oe:"služba",kc:null}]},
+   bundle:[{n:"Ložisko horního uložení – Škoda",oe:"5Q0 412 249 E",kc:851,note:"skoda-dily.cz 12/2026",on:1},{n:"Ložisko horního uložení – SKF",oe:"5Q0 412 249 E",kc:355,note:"skoda-dily.cz 12/2026"},{n:"Doraz předního tlumiče",oe:"podle PR podvozku – ověř",kc:null,note:"ETKA 411-005, poz. 3: délka 55–90 mm podle PR kódu podvozku (55 mm = 1K0 412 303 E); dřív tu bylo 1K0 412 303 F, které ETKA pro tvůj vůz neuvádí"},{n:"Manžeta předního tlumiče",oe:"5Q0 413 175 C",kc:548,note:"Náhrada 173 Kč · skoda-dily.cz 12/2026 · ETKA 411-005, poz. 9"},{n:"Geometrie",oe:"služba",kc:null},{n:"Horní uložení vzpěry",oe:"5Q0 412 331 C",kc:null,note:"ETKA 411-005, poz. 4 (výroba do 2. 9. 2019)"},{n:"Matice pístnice M14×1,5",oe:"N 910 216 01",kc:null,note:"ETKA 411-005, poz. 5"}]},
   {id:"ramena",n:"Přední spodní ramena",ico:"rameno",
    symptoms:["klepe předek","ťukání v zatáčce","auto táhne do strany"],
    v:[
-    {n:"Škoda Original L",oe:"5WA 407 151",tier:"OEM",kc:null,note:"Pravé 5WA 407 152 · 58–189 € (skoda-parts.com); starší č. 5Q0 407 151 L"},
+    {n:"Škoda Original L",oe:"5WA 407 151",tier:"OEM",kc:null,note:"Pravé 5WA 407 152 · 58–189 € (skoda-parts.com) · ETKA 407-005 uvádí 5Q0 407 151 L / 152 L"},
     {n:"Lemförder",oe:"5WA 407 151",kc:null},
     {n:"Použité (vrakoviště)",oe:"5Q0 407 151 L",tier:"bazar",kc:450,note:"~18 € (partan.eu)"}],
-   bundle:[{n:"Silentbloky ramene",oe:"5Q0 407 183 L / 5Q0 407 182",kc:null},{n:"Kulový čep",oe:"3C0 407 366 B (P)",kc:null},{n:"Geometrie",oe:"služba",kc:null,on:1}]},
+   bundle:[{n:"Silentbloky ramene",oe:"5Q0 407 183 E / 5Q0 407 182",kc:null,note:"ETKA 407-005, poz. 2 (přední) a 3 (zadní)"},{n:"Kulový čep L / P",oe:"3C0 407 365 B / 366 B",kc:null,note:"ETKA 407-005, poz. 12"},{n:"Geometrie",oe:"služba",kc:null,on:1},{n:"Šrouby ramene M12×1,5×80",oe:"N 106 405 01",kc:null,note:"ETKA 407-005, poz. 4 a 5"},{n:"Matice kulového čepu M10 (3×)",oe:"N 103 320 02",kc:null,note:"ETKA 407-005, poz. 14"}]},
   {id:"trmeny",n:"Brzdové třmeny",ico:"trmen",
    sp:"Vpředu jednopístkový (ETKA 615-025) · vzadu červené RS s ruční brzdou (ETKA 615-062)",
    v:[
@@ -457,15 +457,15 @@ const CATS = [
    v:[
     {n:"Ložisko zadního kola – SKF",oe:"5Q0 598 611",kc:1375,note:"Náboj s ložiskem, přední pohon · skoda-dily.cz 12/2026"},
     {n:"Ložisko zadního kola – SNR",oe:"5WA 501 611",kc:1481,note:"skoda-dily.cz 12/2026"},
-    {n:"Přední ložisko",oe:"dle VIN",kc:null}],
-   bundle:[]},
+    {n:"Přední ložisko s nábojem – Škoda Original",oe:"8V0 498 625 A",tier:"OEM",kc:null,note:"ETKA 407-005, poz. 9 (85 mm, s montážními díly, PR 1ZA)"}],
+   bundle:[{n:"Šrouby předního ložiska M12 (3× na stranu)",oe:"WHT 000 237 C",kc:null,note:"ETKA 407-005, poz. 10 – modře značené"},{n:"Šroub hnací hřídele M16×1,5×70",oe:"WHT 005 437",kc:null,note:"ETKA 407-005, poz. 11"}]},
   {id:"stab",n:"Tyčky stabilizátoru",ico:"tycka",
    symptoms:["klepání přes nerovnosti"],
    v:[
-    {n:"Tyčka stabilizátoru přední – Lemförder",oe:"5Q0 411 315 C",kc:538,note:"Levá i pravá stejná · skoda-dily.cz 12/2026"},
+    {n:"Tyčka stabilizátoru přední – Lemförder",oe:"5Q0 411 315 C",kc:538,note:"Levá i pravá stejná · skoda-dily.cz 12/2026 · ETKA 411-005, poz. 18: 5Q0 411 315 B (do 22. 1. 2018) / A (od 22. 1. 2018)"},
     {n:"TRW",oe:"5Q0 411 315 C",kc:434,note:"skoda-dily.cz 12/2026"},
     {n:"Febi",oe:"5Q0 411 315 C",kc:374,note:"skoda-dily.cz 12/2026"}],
-   bundle:[]}]},
+   bundle:[{n:"Matice tyčky M12×1,5 (2×)",oe:"N 015 081 6",kc:null,note:"ETKA 411-005, poz. 19",on:1}]}]},
  {id:"interier",n:"Interiér",asm:[
   {id:"koberce",n:"Koberce / gumové rohože",ico:"koberec",
    v:[

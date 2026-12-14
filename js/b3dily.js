@@ -1269,4 +1269,84 @@ function bDpfSenE(){const{parts,P}=sada(),PI=Math.PI,kp=MG.plast(0x1b1c1f);
 Object.assign(B3,{clutchE:bClutchE,dpfE:bDPFE,egrE:bEGRE,lambdaE:bLambdaE,dpfsenE:bDpfSenE});
 Object.assign(DRUH,{spojka:'clutchE',dpfjed:'dpfE',egr:'egrE',lambda:'lambdaE',dpfsen:'dpfsenE'});
 
+/* ===== skupina 4 podle ETKA: přední náprava – vzpěra (411-005), rameno (407-005), tyčka stabilizátoru (411-005), těhlice a ložisko (407-005) ===== */
+const MK={lak:()=>new THREE.MeshStandardMaterial({color:0x1f2125,metalness:.35,roughness:.55}),chrom:()=>new THREE.MeshStandardMaterial({color:0xe2e5e8,metalness:1,roughness:.08}),
+ pena:()=>new THREE.MeshStandardMaterial({color:0xd9c27a,metalness:0,roughness:.95,bumpMap:texLitina(),bumpScale:2}),pruzina:()=>new THREE.MeshStandardMaterial({color:0x2b2d31,metalness:.4,roughness:.45})};
+function bStrutE(){const{parts,P}=sada(),PI=Math.PI,lk=MK.lak();
+ const t=new THREE.Group();t.add(at(cyl(.25,.25,1.55,40,lk),0,-1.12,0));t.add(at(cyl(.21,.25,.1,40,lk),0,-.3,0));t.add(at(cyl(.255,.255,.42,40,MB.zinek()),0,-1.68,0));
+ t.add(latheD([[.24,-.6],[.32,-.6],[.52,-.54],[.62,-.5],[.64,-.44],[.6,-.44],[.5,-.48],[.3,-.53],[.24,-.53]],lk,56));
+ t.add(at(box(.22,.34,.08,lk),.33,-.95,0));t.add(at(M3(ring(.08,.035,null,.08,20),lk),.42,-.95,-.04));t.add(at(box(.1,.16,.05,lk),-.3,-1.2,0));
+ t.add(at(cyl(.055,.055,1.45,20,MK.chrom()),0,.4,0));P('8','Tlumič přední',t,[0,0,0],[.25,-1.3,.1]);
+ const sp=M3(new THREE.TubeGeometry(new Spirala(.5,.5,.98,5.4),400,.068,12,false),MK.pruzina());sp.position.y=-.01;P('1','Pružina (411-030)',sp,[1.5,.2,0],[.5,.1,0]);
+ const vl=vlnovec([[0,-.3,0],[0,.45,0]],.14,MG.plast(0x141517),10);P('9','Prachová manžeta',vl,[-1.0,.2,0],[.15,.1,0]);
+ const dz=new THREE.Group();dz.add(lathe([[.055,.3],[.1,.32],[.115,.4],[.09,.47],[.115,.55],[.1,.6],[.055,.62]],MK.pena(),32));P('3','Doraz tlumiče',dz,[-1.0,.9,0],[.11,.45,0]);
+ const o13=lathe([[.2,.47],[.5,.47],[.52,.5],[.5,.53],[.2,.53]],MB.guma(),56);P('13','Opěrný prvek pružiny',G(o13),[0,1.0,0],[.5,.5,0]);
+ const l2=new THREE.Group();l2.add(lathe([[.12,.56],[.36,.56],[.38,.6],[.36,.66],[.12,.66]],MG.plast(0x1c1d20),48));l2.add(lathe([[.12,.58],[.2,.58],[.2,.64],[.12,.64]],MB.zinek(),32));P('2','Axiální ložisko uložení',l2,[0,1.4,0],[.37,.62,0]);
+ const u4=new THREE.Group();u4.add(lathe([[.06,.68],[.42,.68],[.46,.72],[.4,.86],[.22,.9],[.06,.9]],MB.guma(),56));
+ const fl=new THREE.Shape();for(let i=0;i<3;i++){const a=i/3*PI*2+PI/2,b=a+PI/3;fl[i?'lineTo':'moveTo'](Math.cos(a)*.62,Math.sin(a)*.62);fl.lineTo(Math.cos(b)*.4,Math.sin(b)*.4)}fl.closePath();
+ for(let i=0;i<3;i++){const a=i/3*PI*2+PI/2;fl.holes.push(circlePath(Math.cos(a)*.5,Math.sin(a)*.5,.045,true))}
+ u4.add(at(M3(exZ(fl,.04,.01,24).rotateX(-PI/2),MB.plech()),0,.86,0));P('4','Horní uložení vzpěry',u4,[0,1.85,0],[.55,.85,0]);
+ const m5=matice(.14);m5.rotation.x=-PI/2;m5.position.y=.92;P('5','Matice M14×1,5',m5,[0,2.25,0],[.12,.05,0]);
+ const k6=lathe([[0,1.03],[.12,1.03],[.15,.98],[.15,.94],[0,.94]],MG.plast(0x18191b),32);P('6','Krytka',G(k6),[0,2.6,0],[.15,.98,0]);
+ const s7=new THREE.Group();for(let i=0;i<3;i++){const a=i/3*PI*2+PI/2,b=sroubPrir(.39,.08);b.rotation.x=PI/2;b.position.set(Math.cos(a)*.5,1.25,-Math.sin(a)*.5);s7.add(b)}P('7','Šroub M8×39 (3×)',s7,[0,2.4,0],[.5,1.27,0]);
+ const s10=sroubPrir(.8,.12);s10.rotation.y=PI/2;s10.position.set(-.45,-1.75,.33);P('10','Šroub svěrného spoje M12×1,5×80',s10,[-.8,-.3,.4],[0,0,0]);
+ const m11=matice(.12);m11.rotation.y=PI/2;m11.position.set(.42,-1.75,.33);P('11','Matice M12×1,5',m11,[.7,-.3,.4],[.06,0,0]);
+ return poradi(parts)}
+
+/* rameno MQB: lisované z plechu, přední silentblok (osa podélně), zadní hydro-silentblok s konzolou, kulový čep na třech šroubech */
+function bArmE(){const{parts,P}=sada(),PI=Math.PI,lk=MK.lak();
+ const O=smoothPts([[-1.15,.28],[-.85,.36],[.2,.32],[1.05,.28],[1.3,.1],[1.25,-.22],[.9,-.32],[.1,-.35],[-.45,-.6],[-.62,-1.25],[-.92,-1.42],[-1.22,-1.15],[-1.2,-.4]],80);
+ const cx=-.1,cz=-.35,I=O.map(([x,z])=>[cx+(x-cx)*.93,cz+(z-cz)*.93]);
+ const r=new THREE.Group();r.add(M3(exS(O,.05,null,.01).rotateX(PI/2),lk));r.add(M3(exS(O,.16,[I.slice().reverse()],0).rotateX(PI/2).translate(0,-.05,0),lk));
+ r.add(at(cyl(.24,.24,.36,32,lk),-1.02,-.08,.05,PI/2,0,0));r.add(at(cyl(.36,.36,.3,40,lk),-.92,-.1,-1.18));
+ P('1','Rameno kompletní',r,[0,0,0],[.2,.03,-.05]);
+ const b2=new THREE.Group();b2.add(at(cyl(.2,.2,.34,32,MB.guma()),0,0,0,PI/2,0,0));b2.add(at(cyl(.075,.075,.42,20,MB.zinek()),0,0,0,PI/2,0,0));b2.add(at(M3(new THREE.CylinderGeometry(.215,.215,.32,32,1,true),MB.zinek()),0,0,0,PI/2,0,0));b2.position.set(-1.02,-.08,.05);
+ P('2','Silentblok přední',b2,[-.9,0,.6],[0,.2,0]);
+ const b3=new THREE.Group();b3.add(at(cyl(.32,.32,.28,40,MB.guma()),0,0,0));b3.add(at(cyl(.1,.1,.36,20,MB.zinek()),0,0,0));b3.add(at(M3(new THREE.CylinderGeometry(.34,.34,.27,40,1,true),MB.zinek()),0,0,0));
+ b3.add(at(M3(exS([[-.55,-.16],[.55,-.16],[.55,.16],[-.55,.16]],.04,[[[-.47,-.05],[-.37,-.05],[-.37,.05],[-.47,.05]].reverse(),[[.37,-.05],[.47,-.05],[.47,.05],[.37,.05]].reverse()],.01).rotateX(PI/2),MB.plech()),0,.2,0));b3.position.set(-.92,-.1,-1.18);
+ P('3','Silentblok zadní s konzolou',b3,[-.8,0,-.7],[.35,.1,0]);
+ const k12=new THREE.Group();k12.add(at(cyl(.24,.24,.05,32,MB.zinek()),0,0,0));k12.add(at(M3(new THREE.SphereGeometry(.2,24,16,0,PI*2,0,PI/2),MB.zinek()),0,.02,0));
+ k12.add(lathe([[.0,.2],[.15,.2],[.12,.3],[.07,.38],[.06,.38],[0,.38]],MB.guma(),24));k12.add(at(cyl(.05,.07,.25,16,MB.zinek(4)),0,.48,0));
+ for(let i=0;i<3;i++){const a=i/3*PI*2+.4;k12.add(at(cyl(.035,.035,.2,12,MB.zinek(3)),Math.cos(a)*.17,-.1,Math.sin(a)*.17))}k12.position.set(1.0,.06,0);
+ P('12','Kulový čep',k12,[0,.9,0],[.2,.4,0]);
+ const m14=new THREE.Group();for(let i=0;i<3;i++){const a=i/3*PI*2+.4,m=matice(.08);m.rotation.x=PI/2;m.position.set(1.0+Math.cos(a)*.17,-.26,Math.sin(a)*.17);m14.add(m)}P('14','Matice M10 (3×)',m14,[0,-.6,0],[1.17,-.3,0]);
+ const m13=matice(.12);m13.rotation.x=-PI/2;m13.position.set(1.0,.62,0);P('13','Matice kulového čepu M12×1,5',m13,[0,1.5,0],[.06,.05,0]);
+ const s4=sroubPrir(.8,.12);s4.position.set(-1.02,-.08,-.38);P('4','Šroub M12×1,5×80',s4,[-.9,0,-.4],[0,0,0]);
+ const m6=matice(.12);m6.position.set(-1.02,-.08,.3);P('6','Matice M12×1,5',m6,[-.9,0,1.0],[0,.1,.05]);
+ const s5=new THREE.Group();[-.42,.42].forEach(x=>{const b=sroubPrir(.8,.12);b.rotation.x=PI/2;b.position.set(-.92+x,.35,-1.18);s5.add(b)});P('5','Šroub M12×1,5×80 (2×)',s5,[-.8,.8,-.7],[-.5,.4,-1.18]);
+ return poradi(parts)}
+
+/* tyčka stabilizátoru MQB: plastové tělo, dva kulové čepy s manžetami, matice; konec stabilizátoru jako okolí */
+function bStabE(){const{parts,P}=sada(),PI=Math.PI;
+ const t=new THREE.Group(),pl=MG.plast(0x1a1b1e);t.add(at(cyl(.07,.07,2.2,20,pl),0,0,0));for(let i=0;i<5;i++)t.add(at(box(.03,.3,.16,pl),0,-.8+i*.4,0));
+ [[1.15,1],[-1.15,-1]].forEach(([y,k])=>{t.add(at(M3(new THREE.SphereGeometry(.16,24,16),pl),0,y,0));t.add(at(cyl(.1,.13,.14,24,MB.guma()),k*.14,y,0,0,0,PI/2));t.add(at(cyl(.06,.06,.08,6,MB.zinek()),k*.24,y,0,0,0,PI/2));t.add(at(cyl(.055,.055,.3,16,MB.zinek(5)),k*.42,y,0,0,0,PI/2))});
+ P('18','Tyčka stabilizátoru',t,[0,0,0],[.07,.5,0]);
+ [[1.15,1],[-1.15,-1]].forEach(([y,k])=>{const m=matice(.12);m.rotation.y=k*PI/2;m.position.set(k*.5,y,0);P('19','Matice M12×1,5',m,[k*.6,0,0],[k*.1,.08,0])});
+ const st=new THREE.Group(),lk=MK.lak();st.add(tube([[-.6,-1.15,0],[-1.0,-1.25,.1],[-1.6,-1.3,.6],[-1.9,-1.3,1.4]],.11,lk));st.add(at(box(.08,.32,.34,lk),-.6,-1.15,0));
+ st.add(at(box(.4,.25,.22,MB.guma()),-1.75,-1.3,1.0,0,.6,0));P('16','Stabilizátor (okolí)',st,[-.4,0,0],[-1.6,-1.15,.6]);
+ const s17=new THREE.Group();[-.13,.13].forEach(dz=>{const b=sroubPrir(.7,.08);b.rotation.x=PI/2;b.position.set(-1.75,-.95,1.0+dz*2.2);s17.add(b)});P('17','Šroub M8×70 držáku stabilizátoru',s17,[0,.5,0],[-1.75,-.9,1.0]);
+ return poradi(parts)}
+
+/* těhlice a přední ložisko: náboj s přírubou (závitové otvory pro šrouby kola), ložisko na 3 šroubech, šroub hnací hřídele */
+function bHubE(){const{parts,P}=sada(),PI=Math.PI,li=MH.litina();
+ const n=new THREE.Group();n.add(rotZ([[.15,0],[.7,0],[.72,.03],[.72,.1],[.3,.12],[.3,.24],[.27,.27],[.15,.27]],72,MB.trecny()));
+ const dz=[];for(let i=0;i<5;i++){const a=i/5*PI*2+PI/2;dz.push(new THREE.CylinderGeometry(.065,.065,.13,20).rotateX(PI/2).translate(Math.cos(a)*.56,Math.sin(a)*.56,.06))}n.add(M3(merge(dz),MG.plast(0x111214)));
+ n.add(rotZ([[.18,-.5],[.45,-.5],[.45,-.06],[.2,-.02],[.18,-.02]],56,MB.zinek()));
+ const fl=new THREE.Shape();for(let i=0;i<3;i++){const a=i/3*PI*2+PI/6;fl[i?'lineTo':'moveTo'](Math.cos(a)*.66,Math.sin(a)*.66);fl.lineTo(Math.cos(a+PI/3)*.47,Math.sin(a+PI/3)*.47)}fl.closePath();fl.holes.push(circlePath(0,0,.44,true));
+ for(let i=0;i<3;i++){const a=i/3*PI*2+PI/6;fl.holes.push(circlePath(Math.cos(a)*.56,Math.sin(a)*.56,.06,true))}n.add(at(M3(exZ(fl,.08,.01,24),MB.zinek()),0,0,-.3));
+ n.add(at(M3(exZ(vysec(.2,.32,0,PI*2),.03,0,48),MG.plast(0x202124)),0,0,-.53));
+ P('9','Ložisko předního kola s nábojem',n,[0,0,.9],[.7,.3,.05]);
+ const t8=new THREE.Group();t8.add(at(M3(exZ((()=>{const s=new THREE.Shape();s.absarc(0,0,.78,0,PI*2,false);s.holes.push(circlePath(0,0,.46,true));for(let i=0;i<3;i++){const a=i/3*PI*2+PI/6;s.holes.push(circlePath(Math.cos(a)*.56,Math.sin(a)*.56,.07,true))}return s})(),.35,.04,48),li),0,0,-.7));
+ t8.add(tube([[.2,.7,-.55],[.25,1.3,-.6],[.3,1.9,-.62]],.17,li));t8.add(at(cyl(.3,.3,.6,32,li),.3,2.15,-.62));t8.add(at(box(.08,.6,.5,li),.3,2.15,-.32));
+ t8.add(tube([[-.1,-.7,-.55],[-.15,-1.15,-.6],[-.1,-1.45,-.62]],.16,li));t8.add(at(cyl(.2,.2,.18,24,li),-.1,-1.55,-.62));
+ t8.add(tube([[-.65,.2,-.55],[-1.2,.3,-.65],[-1.55,.25,-.7]],.11,li));t8.add(at(cyl(.12,.12,.16,24,li),-1.6,.25,-.7));
+ [[.7,.62],[.7,-.62]].forEach(([x,y])=>{t8.add(at(cz(.14,.14,.3,24,li),x,y,-.55))});
+ P('8','Těhlice L / P',t8,[0,0,-.6],[-1.2,.35,-.6]);
+ const s10=new THREE.Group();for(let i=0;i<3;i++){const a=i/3*PI*2+PI/6,b=sroubPrir(.45,.12,null,true);b.position.set(Math.cos(a)*.56,Math.sin(a)*.56,-.76);s10.add(b)}
+ P('10','Šroub ložiska M12×1,5×45, modře značený (3×)',s10,[0,0,-1.2],[.56*.87,.28,-.8]);
+ const s11=new THREE.Group();s11.add(at(cz(.1,.1,.1,12,MB.zinek()),0,0,.32));s11.add(at(cz(.075,.075,.7,20,MB.zinek(8)),0,0,-.05));P('11','Šroub hnací hřídele M16×1,5×70',s11,[0,0,1.6],[.1,.05,.32]);
+ return poradi(parts)}
+Object.assign(B3,{strutE:bStrutE,armE:bArmE,stabE:bStabE,hubE:bHubE});
+Object.assign(DRUH,{tlumice:'strutE',ramena:'armE',stab:'stabE',loziska:'hubE'});
+
 export function stavba(id) { return (B3[DRUH[id]] || bSensor)(); }
