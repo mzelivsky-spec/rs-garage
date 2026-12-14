@@ -35,6 +35,7 @@ const UI = {
   mrakOk: '<path d="M7 18a4 4 0 0 1-.500-7.97A5.5 5.5 0 0 1 17.2 9 4.5 4.5 0 0 1 17 18z"/><path d="m9.5 13.5 2 2 3.5-3.5"/>',
   mrakNe: '<path d="M7 18a4 4 0 0 1-.500-7.97A5.5 5.5 0 0 1 17.2 9 4.5 4.5 0 0 1 17 18z"/><path d="M4 4l16 16"/>',
   otocit: '<path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5"/><path d="M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/>',
+  zaznam: '<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12.5h5M10 16.5h5"/>',
   kalendar: '<rect x="4" y="5.5" width="16" height="14.5" rx="2"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
   info: '<circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.7v.100"/>',
   vin: '<rect x="3" y="7" width="18" height="10" rx="2"/><path d="M7 10.5v3M10 10.5v3M13 10.5v3M17 10.5v3"/>',

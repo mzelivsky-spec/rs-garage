@@ -2,21 +2,47 @@
    Intervaly (počítají se z historie), historie servisů a zápis záznamu (jeden záznam = víc položek). */
 'use strict';
 
-let ivOtv = null;
+let ivOtv = null, hzOtv = null;
+const mesice = m => { const n = Math.round(m), y = Math.floor(n / 12); return n < 1 ? 'méně než měsíc' : n >= 24 ? y + ' ' + sklon(y, 'rok', 'roky', 'let') : n + ' ' + sklon(n, 'měsíc', 'měsíce', 'měsíců'); };
+/* krátký stav vpravo: jen to, co hlídá víc (km, nebo čas) */
+function ivKratce(s) {
+  if (s.c === 'na') return s.txt;
+  const kmVic = s.zbKm != null && (s.kdy == null || (s.uk ?? 0) >= (s.um ?? 0));
+  if (kmVic) return s.zbKm < 0 ? 'přetaženo o ' + fmt(-s.zbKm) + ' km' : 'za ' + fmt(s.zbKm) + ' km';
+  return (s.zbMes < 0 ? 'mělo být do ' : 'do ') + mesRok(s.kdy);
+}
+/* řádek pod lištou: kdy naposledy a kolik zbývá */
+function ivZbyva(s) {
+  const r = s.r, nap = r ? (r.d ? datumText(r) : fmt(r.km) + ' km') : '', z = [];
+  if (s.zbKm != null) z.push(s.zbKm < 0 ? 'přetaženo o ' + fmt(-s.zbKm) + ' km' : fmt(s.zbKm) + ' km');
+  if (s.zbMes != null) z.push(s.zbMes < 0 ? 'po termínu ' + mesice(-s.zbMes) : mesice(s.zbMes));
+  const zb = z.length ? (z.every(t => /přetaženo|po termínu/.test(t)) ? z.join(' · ') : 'zbývá ' + z.join(' · ')) : '';
+  return [nap ? 'naposledy ' + nap : '', zb].filter(Boolean).join(' · ');
+}
 function intervalHTML(x) {
-  const it = x.it, s = x.s, otv = ivOtv === it.id, r = s.r;
+  const it = x.it, s = x.s, otv = ivOtv === it.id, r = s.r, znamo = s.u != null;
   const nasl = [s.dalsiKm != null ? 'při ' + fmt(s.dalsiKm) + ' km' : '', s.kdy ? 'do ' + mesRok(s.kdy) : ''].filter(Boolean).join(' · ');
   const nap = r ? [r.km != null ? fmt(r.km) + ' km' : '', datumText(r)].filter(Boolean).join(' · ') : '';
-  return `<li class="iv ${s.c}${otv ? ' otv' : ''}"><button type="button" class="iv-h" data-act="ivOtevri" data-id="${it.id}" aria-expanded="${otv}"><span class="iv-n"><b>${esc(it.n)}</b><small>${esc(popisIntervalu(it))}${it.sp ? ' · ' + esc(it.sp) : ''}</small></span><span class="iv-s"><i class="tecka" aria-hidden="true"></i><span>${esc(s.txt)}</span></span><span class="bar" aria-hidden="true"><i style="width:${s.u != null ? Math.max(3, Math.min(100, s.u * 100)).toFixed(0) : 0}%"></i></span>${ui('dolu', 'iv-sip')}</button>${otv ? `<div class="iv-d">
+  return `<li class="iv ${s.c}${otv ? ' otv' : ''}"><button type="button" class="iv-h" data-act="ivOtevri" data-id="${it.id}" aria-expanded="${otv}"><span class="iv-n"><b>${esc(it.n)}</b><small>${esc(popisIntervalu(it))}${it.sp ? ' · ' + esc(it.sp) : ''}</small></span>${znamo ? `<span class="iv-s"><i class="tecka" aria-hidden="true"></i><span>${esc(ivKratce(s))}</span></span>` : `<span class="iv-pil">${esc(s.txt)}</span>`}${ui('dolu', 'iv-sip')}</button>
+  ${znamo ? `<div class="iv-p"><span class="bar" aria-hidden="true"><i style="width:${Math.max(3, Math.min(100, s.u * 100)).toFixed(0)}%"></i></span><button type="button" class="iv-reset" data-act="ivHotovo" data-id="${it.id}" aria-label="${esc(it.n)}: hotovo dnes">Reset</button><small class="iv-z">${esc(ivZbyva(s))}</small></div>` : ''}${otv ? `<div class="iv-d">
    <div class="iv-st"><div><small>Naposledy</small><b>${esc(nap || 'nezapsáno')}</b></div><div><small>Příště</small><b>${esc(nasl || (r ? 'chybí údaj' : '—'))}</b></div></div>
    ${it.rada ? `<p class="iv-rada">${esc(it.rada)}</p>` : ''}
    <div class="radek"><button type="button" class="btn pri sm" data-act="ivHotovo" data-id="${it.id}">${ui('ok')}Hotovo dnes</button><button type="button" class="btn sm" data-act="ivZapis" data-id="${it.id}">${ui('tuzka')}${r ? 'Zapsat jinou výměnu' : 'Zapsat poslední výměnu'}</button>${it.dily.length ? `<button type="button" class="btn sm" data-act="ivDily" data-id="${it.id}">Díly${ui('dal')}</button>` : ''}</div></div>` : ''}</li>`;
 }
+/* datum v historii: 22. 10. 2026 / 4/2026 / 180 tis. km / bez data */
+const hzKdy = r => r.d ? datumText(r) : r.km != null ? fmt(Math.round(r.km / 1000)) + ' tis. km' : 'Bez data';
 function zaznamHTML(r) {
-  const [, m, d] = (r.d || '--').split('-').map(Number), pod = [r.km != null ? fmt(r.km) + ' km' : '', r.kde || '', r.kc != null ? cena(r.kc) : ''].filter(Boolean).join(' · ');
-  const kdy = r.d ? (r.dp === 'm' ? m + '/' + r.d.slice(2, 4) : d + '. ' + m + '.') : r.km != null ? fmt(Math.round(r.km / 1000)) + ' tis.' : '—';
-  return `<li class="hz"><button type="button" data-act="zaznam" data-id="${esc(r.id)}"><span class="hz-d">${kdy}</span><span class="hz-t"><b>${esc(r.items.map(x => x.n).join(', '))}</b>${pod ? `<small>${esc(pod)}</small>` : ''}${r.note ? `<small class="hz-p">${esc(r.note)}</small>` : ''}</span>${ui('tuzka')}</button></li>`;
+  const otv = hzOtv === r.id, nazev = r.items.map(x => x.n).join(', ');
+  const pod = [r.km != null && r.d ? fmt(r.km) + ' km' : '', r.kde || ''].filter(Boolean).join(' · ') || (r.note || '').split(/(?<=\.)\s/)[0];
+  const pol = r.items.map(x => x.t === 'dil' && ASM[x.id] ? `<li><button type="button" class="hz-dil" data-act="dil" data-id="${esc(x.id)}">${esc(x.n)}${ui('dal')}</button></li>` : `<li><span>${esc(x.n)}</span></li>`).join('');
+  const fakta = [['Kdy', r.d ? (r.dp === 'm' ? datumText(r) + ' (měsíc)' : datumText(r)) : 'neznámo'], ['Nájezd', r.km != null ? fmt(r.km) + ' km' : 'neznámo'], ['Kde', r.kde || '—'], ['Cena', r.kc != null ? cena(r.kc) : '—']];
+  return `<li class="hz${otv ? ' otv' : ''}"><button type="button" class="hz-h" data-act="hzOtevri" data-id="${esc(r.id)}" aria-expanded="${otv}"><span class="hz-t"><b><span class="hz-d">${esc(hzKdy(r))}</span><span class="hz-tec" aria-hidden="true">•</span>${esc(nazev)}</b>${pod ? `<small>${esc(pod)}</small>` : ''}</span><span class="hz-c">${r.note ? ui('zaznam', 'hz-ik') : ''}<span class="${r.kc != null ? '' : 'nic'}">${r.kc != null ? esc(cena(r.kc)) : '—'}</span></span></button>${otv ? `<div class="hz-x">
+   <dl class="hz-f">${fakta.map(f => `<div><dt>${f[0]}</dt><dd>${esc(f[1])}</dd></div>`).join('')}</dl>
+   <ul class="hz-pol" aria-label="Co se dělalo">${pol}</ul>
+   ${r.note ? `<p class="hz-note">${esc(r.note)}</p>` : ''}
+   <div class="radek"><button type="button" class="btn sm" data-act="zaznam" data-id="${esc(r.id)}">${ui('tuzka')}Upravit záznam</button></div></div>` : ''}</li>`;
 }
+AKCE.hzOtevri = el => { const id = el.dataset.id; hzOtv = hzOtv === id ? null : id; kresliServis(); const b = $(`.hz-h[data-id="${CSS.escape(id)}"]`); if (b) b.focus({ preventScroll: true }); };
 
 /* ---------- datum: přesně / jen měsíc a rok / nevím ---------- */
 const DAT_REZ = [['d', 'Přesně'], ['m', 'Měsíc a rok'], ['n', 'Nevím']];
@@ -96,9 +122,11 @@ function kresliServis() {
   let rok = null, hist = '';
   const rokKc = {}, celkem = HI.reduce((s, r) => { const y = r.d ? r.d.slice(0, 4) : 'Bez data'; rokKc[y] = (rokKc[y] || 0) + (r.kc || 0); return s + (r.kc || 0); }, 0);
   HI.forEach(r => { const y = r.d ? r.d.slice(0, 4) : 'Bez data'; if (y !== rok) { rok = y; hist += `<li class="rok"><span>${y}</span>${rokKc[y] ? `<span class="rok-kc">${cena(rokKc[y])}</span>` : ''}</li>`; } hist += zaznamHTML(r); });
+  const vin = D.car.vin || '', o = D.car.odo;
   $('#servis-in').innerHTML = `
-  <div class="serv-top">${najezdHTML()}<button type="button" class="btn pri" data-act="zaznamNovy">${ui('plus')}Zapsat servis</button></div>
-  <section class="blok"><div class="blok-h"><h2>Intervaly</h2><span class="souhrn">${poc.over ? `<span class="stav over"><i class="tecka" aria-hidden="true"></i>${poc.over} po termínu</span>` : ''}${poc.soon ? `<span class="stav soon"><i class="tecka" aria-hidden="true"></i>${poc.soon} brzy</span>` : ''}</span></div><ul class="ivs">${S.map(intervalHTML).join('')}</ul></section>
+  <div class="dn-top"><div class="dn-strip">${vin ? `<span class="dn-vin"><span class="dn-l">VIN</span><b>${esc(vin)}</b>${ui('ok', 'dn-ok')}<span class="sr">ověřeno</span></span>` : ''}<div class="odo dn-odo"><button type="button" class="odo-b" data-act="najezd" aria-label="Nájezd ${o == null ? 'není zadaný' : fmt(o) + ' kilometrů'}. Upravit."><span class="dn-l">Nájezd</span><b>${o == null ? 'zadej' : fmt(o) + ' km'}</b>${ui('tuzka')}</button></div></div>
+  <button type="button" class="btn pri dn-cta" data-act="zaznamNovy">${ui('servis')}Zapsat servis</button></div>
+  <section class="blok"><div class="blok-h"><h2>Intervaly údržby</h2><span class="souhrn">${poc.over ? `<span class="stav over"><i class="tecka" aria-hidden="true"></i>${poc.over} po termínu</span>` : ''}${poc.soon ? `<span class="stav soon"><i class="tecka" aria-hidden="true"></i>${poc.soon} brzy</span>` : ''}</span></div><ul class="ivs">${S.map(intervalHTML).join('')}</ul></section>
   <section class="blok"><div class="blok-h"><h2>Historie</h2><span class="souhrn">${HI.length ? HI.length + ' ' + sklon(HI.length, 'záznam', 'záznamy', 'záznamů') : ''}</span></div>${celkem ? `<div class="hist-sum"><span>Do auta celkem</span><b>${cena(celkem)}</b></div>` : ''}${HI.length ? `<ol class="hist">${hist}</ol>` : `<p class="prazdno">Historie je zatím prázdná. Zapiš první servis – třeba poslední výměnu oleje – a intervaly se z ní začnou počítat.</p>`}</section>`;
 }
 AKCE.ivOtevri = el => { ivOtv = ivOtv === el.dataset.id ? null : el.dataset.id; kresliServis(); const b = $(`.iv-h[data-id="${ivOtv || el.dataset.id}"]`); if (b) b.focus({ preventScroll: true }); };

@@ -190,7 +190,7 @@ function stavIntervalu(it0) {
   if (kdy) p.push((zbMes < 0 ? 'mělo být do ' : 'do ') + (kdy.getMonth() + 1) + '/' + kdy.getFullYear());
   let txt = p.join(' · ');
   if (!znamo) txt = !r ? 'zatím nezapsáno' : it.km && r.km != null && odo == null ? 'zadej aktuální nájezd' : it.km && r.km == null ? 'chybí nájezd výměny' : 'chybí datum výměny';
-  return { r, u, zbKm, kdy, dalsiKm, c: !znamo ? 'na' : u >= 1 ? 'over' : u >= .8 ? 'soon' : 'ok', txt };
+  return { r, u, uk, um, zbKm, zbMes, kdy, dalsiKm, c: !znamo ? 'na' : u >= 1 ? 'over' : u >= .8 ? 'soon' : 'ok', txt };
 }
 const STAV_SLOVO = { ok: 'v pořádku', soon: 'brzy', over: 'po termínu', na: 'nezapsáno' };
 const intervalyPodleNutnosti = () => INTERVALY.map(it => ({ it: ivEff(it), s: stavIntervalu(it) })).sort((a, b) => (b.s.u ?? -1) - (a.s.u ?? -1));
