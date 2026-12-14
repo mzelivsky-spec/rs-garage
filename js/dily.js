@@ -366,14 +366,15 @@ function panelKde(a) {
   S.sort((x, y) => (x.p ? 0 : 1) - (y.p ? 0 : 1) || (x.p && y.p ? x.p.p - y.p.p : x.poradi - y.poradi));
   return hl + `<div class="radek"><a class="btn pri" href="${esc(urlZbozi(h.q))}" target="_blank" rel="noopener">Porovnat na Zboží.cz${ui('ven')}</a></div>
   <ul class="obch ob">${S.map(x => { const nej = x.p && ceny.length > 1 && x.p.p === min, edit = cenaOtv === x.k;
-    return `<li class="${x.p ? 'ma' : ''}${nej ? ' nej' : ''}${edit ? ' edit' : ''}"><span class="ob-n"><b>${esc(x.jm)}</b>${nej ? '<span class="ob-tag">Nejlevnější</span>' : ''}${x.p && x.p.d && !edit ? `<small>${esc(datum(x.p.d))}</small>` : ''}</span>`
+    return `<li class="${x.p ? 'ma' : ''}${nej ? ' nej' : ''}${edit ? ' edit' : ''}"><span class="ob-n"><b>${esc(x.jm)}</b>${nej ? '<span class="ob-tag">Nejlevnější</span>' : ''}${x.p && x.p.d && !edit ? (x.p.u ? `<a class="ob-u" href="${esc(x.p.u)}" target="_blank" rel="noopener noreferrer" aria-label="Zdroj ceny v obchodě ${esc(x.jm)}">${esc(datum(x.p.d))}${ui('ven')}</a>` : `<small>${esc(datum(x.p.d))}</small>`) : ''}</span>`
       + (edit ? `<label class="sr" for="oc-${x.k}">Cena v obchodě ${esc(x.jm)} v Kč</label><input id="oc-${x.k}" inputmode="numeric" autocomplete="off" placeholder="Kč" data-ch="cenaObch" data-s="${x.k}" value="${x.p ? fmt(x.p.p) : ''}" enterkeyhint="done">`
         : x.p ? `<button type="button" class="ob-c" data-act="cenaZapis" data-s="${x.k}" aria-label="Cena v obchodě ${esc(x.jm)}: ${fmt(x.p.p)} Kč. Upravit.">${fmt(x.p.p)}<small>Kč</small></button>`
         : `<button type="button" class="ob-z" data-act="cenaZapis" data-s="${x.k}" aria-label="Zapsat cenu v obchodě ${esc(x.jm)}">+ Cena</button>`)
       + `<a class="ob-h" href="${esc(urlObchod(x.dom, h.q))}" target="_blank" rel="noopener" aria-label="Hledat v obchodě ${esc(x.jm)}">Hledat${ui('ven')}</a>`
       + (x.p && !edit ? `<span class="ob-bar" aria-hidden="true"><i style="width:${(x.p.p / max * 100).toFixed(1)}%"></i></span>` : '') + `</li>`; }).join('')}</ul>${zadaniBlok()}`;
 }
-const zadaniBlok = () => `<div class="radek kk-z"><button type="button" class="btn" data-act="zadaniDil">${ui('kopie')}Dohledat ceny s Claudem</button></div>`;
+const zadaniBlok = () => CENY ? `<div class="radek kk-z"><button type="button" class="btn kk-zb on" data-act="zadaniDil" aria-label="Zrušit hledání cen"><span class="kk-sp" aria-hidden="true"></span><span aria-live="polite">${esc(CENY.stav)}</span><small>Zrušit</small></button></div>`
+  : `<div class="radek kk-z"><button type="button" class="btn kk-zb" data-act="zadaniDil">${ui('hledat')}Dohledat ceny</button></div>`;
 let cenaOtv = null;
 AKCE.cenaZapis = el => { cenaOtv = el.dataset.s; const sb = $('.sh-b', listEl('dil')), y = sb.scrollTop; kresliPanel(listEl('dil')); sb.scrollTop = y; const i = $('#oc-' + cenaOtv); if (i) { i.focus(); i.select(); } };
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.ch === 'cenaObch') { e.preventDefault(); e.target.blur(); } });
@@ -384,7 +385,45 @@ ZMENA.cenaObch = el => { cenaOtv = null;
   const sb = $('.sh-b', listEl('dil')), y = sb.scrollTop; kresliPanel(listEl('dil')); sb.scrollTop = y; prekresliPohled();
 };
 function zadaniCen(radky) { return 'Ahoj, prosím dohledej aktuální ceny těchto dílů pro moji Škodu Octavia III RS Combi 2.0 TDI ' + (D.car.motor || '') + ' (VIN ' + (D.car.vin || '?') + ') a aktualizuj je v appce RS GARAGE. U každé ceny uveď zdroj a datum, nic neodhaduj.\n\n' + radky.join('\n'); }
-AKCE.zadaniDil = () => { const a = ASM[aktDil]; kopiruj(zadaniCen(a.v.map(v => '- ' + a.n + ' – ' + v.n + ' – ' + v.oe + (v.kc != null ? ' (v katalogu ~' + fmt(v.kc) + ' Kč, ' + CENY_K + ')' : ' (cena chybí)'))), 'Zadání zkopírováno – vlož ho do chatu s Claudem'); };
+const zadaniKopie = a => kopiruj(zadaniCen(a.v.map(v => '- ' + a.n + ' – ' + v.n + ' – ' + v.oe + (v.kc != null ? ' (v katalogu ~' + fmt(v.kc) + ' Kč, ' + CENY_K + ')' : ' (cena chybí)'))), 'Zadání zkopírováno – vlož ho do chatu s Claudem');
+/* Dohledat ceny: v artefaktu to Claude udělá sám – hledá na webu (Parallel Search) a nalezené ceny zapíše
+   do obchodů vybrané varianty i s odkazem na stránku, ze které je má (u, c = od Clauda). Nic neodhaduje.
+   Mimo Clauda (GitHub/PWA) se jen zkopíruje zadání do chatu. Druhé ťuknutí hledání zruší. */
+let CENY = null;
+const cenyPrekresli = () => { if (!otevreny('dil')) return; const sb = $('.sh-b', listEl('dil')), y = sb.scrollTop; kresliPanel(listEl('dil')); sb.scrollTop = y; prekresliPohled(); };
+AKCE.zadaniDil = async () => {
+  const a = ASM[aktDil]; if (!a) return;
+  if (CENY) { CENY.ctl.abort(); return; }
+  const i = vyber(a), v = a.v[i], h = hledani(a, v);
+  const [S, M] = await Promise.all([schopnost('sample'), schopnost('mcp')]);
+  if (!S || !M || !h) { zadaniKopie(a); return; }
+  const klic = a.id + ':' + i, ctl = new AbortController(); CENY = { klic, ctl, stav: 'Hledám ceny…', n: 0, hledani: 0 }; cenyPrekresli();
+  const obch = OBCHODY.map(([jm, dom]) => jm + ' (' + dom + ')').join(', ');
+  const zadani = `Najdi aktuální ceny jednoho dílu v českých e-shopech. Vůz: Škoda Octavia III RS Combi 2018, 2.0 TDI ${D.car.motor || 'CUNA'}.
+DÍL: ${a.n} – ${v.n}. Číslo dílu: ${h.oe}.${h.odkaz ? ` Je to náhrada originálu ${h.oe} od značky a s číslem z názvu (${v.n}) – hledej podle obou, ale zapisuj jen cenu přesně této značky a tohoto výrobku, ne jiné značky se stejným číslem originálu.` : ''}
+OBCHODY: ${obch}.
+Postup: použij nástroj hledej_na_webu (do dotazu dej číslo dílu bez mezer a doménu obchodu). Když ve výsledku u některého z obchodů vidíš cenu přesně tohoto dílu (stejné číslo), zavolej zapis_cenu s obchodem, cenou v Kč s DPH a adresou stránky. Cenu nikdy neodhaduj, nepřepočítávej z jiného dílu ani z jiné měny; když ji nenajdeš, nic nezapisuj. Hledej nejvýš 8×. Nakonec napiš jen jednu krátkou větu, co jsi našel.`;
+  try {
+    const r = await S([{ role: 'user', content: zadani }], { cache: false, signal: ctl.signal, tools: [
+      { name: 'hledej_na_webu', description: 'Vyhledá na webu stránky obchodů s daným číslem dílu a vrátí úryvky textu.', inputSchema: { type: 'object', properties: { dotaz: { type: 'string' } }, required: ['dotaz'] },
+        execute: async inp => { if (++CENY.hledani > 8) throw new Error('Limit hledání vyčerpán'); const d = String(inp && inp.dotaz || '').slice(0, 200); if (!d) throw new Error('Chybí dotaz');
+          const o = OBCHODY.find(([, dom]) => d.toLowerCase().includes(klicObchodu(dom))); CENY.stav = o ? 'Hledám: ' + o[0] : 'Hledám ceny…'; cenyPrekresli(); return await porWeb(d); } },
+      { name: 'zapis_cenu', description: 'Zapíše nalezenou cenu dílu v jednom z obchodů. Jen cena, kterou opravdu vidíš u tohoto čísla dílu.', inputSchema: { type: 'object', properties: { obchod: { type: 'string', enum: OBCHODY.map(o => o[1]) }, cena: { type: 'number', description: 'Kč s DPH' }, url: { type: 'string', description: 'adresa stránky s cenou (https)' } }, required: ['obchod', 'cena', 'url'] },
+        execute: inp => { const dom = String(inp && inp.obchod || ''), o = OBCHODY.find(x => x[1] === dom), cena = Math.round(+inp.cena), url = String(inp.url || '');
+          if (!o) throw new Error('Neznámý obchod'); if (!(cena >= 20 && cena <= 500000)) throw new Error('Cena mimo rozsah');
+          let host = ''; try { const U = new URL(url); if (U.protocol !== 'https:') throw 0; host = U.hostname.replace(/^www\./, ''); } catch (e) { throw new Error('Neplatná adresa'); }
+          if (host !== dom && !host.endsWith('.' + dom)) throw new Error('Adresa nepatří obchodu ' + dom);
+          const m = D.shop[klic] || (D.shop[klic] = {}); m[klicObchodu(dom)] = { p: cena, d: dnes(), u: url, c: 1 }; uloz('shop');
+          CENY.n++; CENY.stav = 'Nalezeno ' + CENY.n + '×'; cenyPrekresli(); return { ok: true }; } }] });
+    const n = CENY.n; toast(n ? 'Ceny doplněny: ' + n + ' ' + sklon(n, 'obchod', 'obchody', 'obchodů') : 'Cenu jsem v obchodech nenašel', n ? '' : 'Zadání', n ? null : () => zadaniKopie(a));
+    void r;
+  } catch (e) {
+    const k = e && e.code;
+    if (!ctl.signal.aborted) toast(k === 'not_granted' ? 'Bez tvého souhlasu s dotazy na Clauda to nejde' : k === 'rate_limited' ? 'Teď je dotazů moc, zkus to za chvíli' : 'Hledání cen se nepovedlo', 'Zadání', () => zadaniKopie(a));
+    else toast('Hledání cen zrušeno');
+  }
+  CENY = null; cenyPrekresli();
+};
 
 /* záložka Info */
 function panelInfo(a) {

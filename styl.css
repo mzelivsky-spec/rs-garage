@@ -1229,6 +1229,15 @@ button.por-st::after{content:"";width:6px;height:6px;margin:0 0 3px 8px;display:
   @keyframes otres{0%,100%{transform:none}20%{transform:translate(1.5px,-1px)}40%{transform:translate(-1.5px,1px)}60%{transform:translate(1px,1px)}80%{transform:translate(-1px,-1px)}}
 }
 
+/* Dohledat ceny – běžící hledání */
+.kk-zb.on{gap:10px;border-color:var(--acc);background:var(--acc-soft);color:var(--acc-t);text-transform:none;letter-spacing:0;font:600 14px/1.2 var(--f)}
+.kk-zb.on small{margin-left:6px;font:700 12px/1 var(--fd);letter-spacing:.6px;text-transform:uppercase;color:var(--mute)}
+.kk-sp{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,138,31,.3);border-top-color:var(--acc);animation:kkSp .8s linear infinite}
+@keyframes kkSp{to{transform:rotate(360deg)}}
+.ob-u{flex-basis:100%;display:inline-flex;align-items:center;gap:4px;font-size:13px;color:var(--dim);text-decoration:none;font-variant-numeric:tabular-nums}
+.ob-u .i{width:13px;height:13px;color:var(--acc)}
+.ob-u:hover{color:var(--ink)}
+
 /* samostatná appka mimo Clauda: poradna se otevírá ve verzi v Claudovi, instalace z Clauda tu není, VIN se ukáže, až ho majitel zadá */
 .samostatna #uvod-app{display:none!important}
 .uvod-vin:has(#uvod-vin:empty){visibility:hidden}
