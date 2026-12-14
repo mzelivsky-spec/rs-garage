@@ -120,7 +120,7 @@ function kresliGaraz() {
   const drz = $('#g-karty').scrollLeft;
   $('#g-karty').innerHTML = c.asm.map(x => kartaHTML(x, x.id === a.id)).join('');
   $('#g-karty').scrollLeft = drz;
-  $('#g-km').textContent = D.car.odo != null ? fmt(D.car.odo) + ' KM' : 'ZADEJ NÁJEZD';
+  $('#g-km').textContent = D.car.odo != null ? odoText(' KM') : 'ZADEJ NÁJEZD';
   kresliHolo();
 }
 function doStredu(el, hned) { const w = el && el.parentElement; if (w) w.scrollTo({ left: el.offsetLeft - (w.clientWidth - el.offsetWidth) / 2, top: el.offsetTop - (w.clientHeight - el.offsetHeight) / 2, behavior: hned || klidne() ? 'auto' : 'smooth' }); }

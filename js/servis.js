@@ -159,11 +159,11 @@ function datumCti(p) {
 
 /* ---------- poslední výměna u intervalu: stačí kilometry nebo datum ---------- */
 function otevriIvZapis(id) {
-  const it0 = INTERVALY.find(x => x.id === id); if (!it0) return; const it = ivEff(it0), odo = D.car.odo, vlastni = !!(D.car.iv && D.car.iv[id]);
+  const it0 = INTERVALY.find(x => x.id === id); if (!it0) return; const it = ivEff(it0), odo = odoTed(), vlastni = !!(D.car.iv && D.car.iv[id]);
   otevri('ivzapis', {
     nad: 'Poslední výměna', titul: it.n, telo: `<form id="iz-f" data-form="ivZapis" data-id="${id}" novalidate>
    
-   <fieldset class="pole"><legend>Nájezd při výměně</legend><div class="iz-km"><input id="iz-km" inputmode="numeric" autocomplete="off" placeholder="${it.km ? 'např. 180 000' : 'nepovinné'}" data-in="izNahled" aria-label="Nájezd při výměně v kilometrech"><span>km</span></div>${odo != null ? `<div class="volby"><button type="button" class="cip" data-act="izTed">${ui('ok')}Teď · ${fmt(odo)} km</button></div>` : ''}</fieldset>
+   <fieldset class="pole"><legend>Nájezd při výměně</legend><div class="iz-km"><input id="iz-km" inputmode="numeric" autocomplete="off" placeholder="${it.km ? 'např. 180 000' : 'nepovinné'}" data-in="izNahled" aria-label="Nájezd při výměně v kilometrech"><span>km</span></div>${odo != null ? `<div class="volby"><button type="button" class="cip" data-act="izTed">${ui('ok')}Teď · ${jeOdhad() ? '~' : ''}${fmt(odo)} km</button></div>` : ''}</fieldset>
    ${datumPole('iz', {}, it.mo ? 'm' : 'n')}
    <div class="iz-nahled" id="iz-nahled" aria-live="polite"></div>
    ${it.rada ? `<p class="iv-rada">${esc(it.rada)}</p>` : ''}
@@ -180,7 +180,7 @@ function otevriIvZapis(id) {
 const izInt = () => ({ km: cislo($('#iz-ik').value), mo: cislo($('#iz-im').value) });
 function izNahled() {
   const el = $('#iz-nahled'); if (!el) return;
-  const km = cislo($('#iz-km').value), { d } = datumCti('iz'), iv = izInt(), odo = D.car.odo, out = [];
+  const km = cislo($('#iz-km').value), { d } = datumCti('iz'), iv = izInt(), odo = odoTed(), out = [];
   if (km != null && iv.km) { const dal = km + iv.km, zb = odo != null ? dal - Math.max(odo, km) : null; out.push(`<b>při ${fmt(dal)} km</b>${zb != null ? `<small class="${zb < 0 ? 'over' : zb < iv.km * .2 ? 'soon' : 'ok'}">${zb < 0 ? 'přetaženo o ' + fmt(-zb) + ' km' : 'za ' + fmt(zb) + ' km'}</small>` : ''}`); }
   if (d && iv.mo) { const k = new Date(d + 'T12:00:00'); k.setMonth(k.getMonth() + iv.mo); const zb = Math.round((k - Date.now()) / (30.44 * 864e5)); out.push(`<b>do ${mesRok(k)}</b><small class="${zb < 0 ? 'over' : zb < 2 ? 'soon' : 'ok'}">${zb < 0 ? 'mělo být před ' + (-zb) + ' měs.' : 'za ' + zb + ' měs.'}</small>`); }
   const pozn = km != null && odo != null && km > odo ? '<p class="iz-pozn">Je to víc než aktuální nájezd – ten se posune na ' + fmt(km) + ' km.</p>' : '';
@@ -190,7 +190,7 @@ VSTUP.izNahled = izNahled;
 /* kilometry se po opuštění pole naformátují s mezerami (180 000) */
 document.addEventListener('focusout', e => { const t = e.target; if (t && /^(iz-km|iz-ik|zz-km|iz-kc|zz-kc)$/.test(t.id)) { const n = cislo(t.value); if (n != null) t.value = fmt(n); } });
 document.addEventListener('change', e => { if (e.target && (e.target.id === 'iz-d' || e.target.id === 'iz-m')) izNahled(); });
-AKCE.izTed = () => { const i = $('#iz-km'); i.value = fmt(D.car.odo); const f = $('#iz-dat'); if (f && f.dataset.r !== 'd') AKCE.datRez({ dataset: { p: 'iz', r: 'd' } }); $('#iz-d').value = dnes(); izNahled(); };
+AKCE.izTed = () => { const i = $('#iz-km'); i.value = fmt(odoTed()); const f = $('#iz-dat'); if (f && f.dataset.r !== 'd') AKCE.datRez({ dataset: { p: 'iz', r: 'd' } }); $('#iz-d').value = dnes(); izNahled(); };
 AKCE.izVychozi = () => { const id = $('#iz-f').dataset.id, it = INTERVALY.find(x => x.id === id); $('#iz-ik').value = it.km ? fmt(it.km) : ''; $('#iz-im').value = it.mo || ''; izNahled(); };
 FORMULARE.ivZapis = f => {
   const id = f.dataset.id, it0 = INTERVALY.find(x => x.id === id), km = cislo($('#iz-km').value), dt = datumCti('iz');
@@ -203,6 +203,28 @@ FORMULARE.ivZapis = f => {
   const s = stavIntervalu(it0), nasl = [s.dalsiKm != null ? 'při ' + fmt(s.dalsiKm) + ' km' : '', s.kdy ? 'do ' + mesRok(s.kdy) : ''].filter(Boolean).join(' · ');
   toast(it0.n + (nasl ? ': příště ' + nasl : ': zapsáno'), 'Vrátit', () => { smazServis(rid); prekresli(); });
 };
+/* jednou za 4 týdny: sedí odhad nájezdu? Sedí / Opravit / vyfotit tachometr (fotku přečte Claude) */
+function odhadHTML() {
+  if (!odoPotvrdit()) return '';
+  return `<div class="odh"><span class="odh-t">Sedí nájezd?</span><b class="odh-v">~${esc(fmt(odoTed()))}<small>km</small></b><div class="odh-a"><button type="button" class="odh-b pri" data-act="odhSedi">${ui('ok')}Sedí</button><button type="button" class="odh-b" data-act="odhOprav">Opravit</button><button type="button" class="odh-b" data-act="odhFoto" hidden>${ui('foto')}Tacho</button></div><input type="file" id="odh-file" accept="image/*" capture="environment" hidden></div>`;
+}
+AKCE.odhSedi = () => { const km = odoTed(); nastavNajezd(km); prekresli(); toast('Nájezd ' + fmt(km) + ' km potvrzen'); };
+AKCE.odhOprav = () => { const b = $('#servis-in .odo-b'); if (b) { b.scrollIntoView({ block: 'center' }); b.click(); } };
+AKCE.odhFoto = () => { const f = $('#odh-file'); if (f) f.click(); };
+document.addEventListener('change', async e => {
+  if (!e.target || e.target.id !== 'odh-file' || !e.target.files[0]) return;
+  const soubor = e.target.files[0]; e.target.value = '';
+  const S = await schopnost('sample'); if (!S) return;
+  toast('Čtu tachometr…');
+  try {
+    const r = await S([{ role: 'user', content: 'Na fotce je přístrojová deska auta. Přečti stav celkového počítadla kilometrů (ODO, ne denní počítadlo TRIP). Odpověz jen číslem bez mezer, nebo slovem NEVIM, když ho nejde přečíst jistě.' }], { images: [soubor], cache: false });
+    const t = String(r && r.text || ''), km = /NEVIM/i.test(t) ? null : +(t.replace(/[^\d]/g, '') || NaN);
+    if (!(km > 0) || (D.car.odo != null && (km < D.car.odo || km > D.car.odo + 100000))) { toast('Z fotky to přečíst nešlo, zadej nájezd ručně', 'Opravit', AKCE.odhOprav); return; }
+    potvrd('Na fotce čtu ' + fmt(km) + ' km. Uložit jako nájezd?', 'Uložit', () => { nastavNajezd(km); prekresli(); toast('Nájezd ' + fmt(km) + ' km uložen'); });
+  } catch (err) { toast('Z fotky to přečíst nešlo, zadej nájezd ručně', 'Opravit', AKCE.odhOprav); }
+});
+/* tlačítko na fotku jen tam, kde běžím já (v Claudovi) */
+function odhadFotoUkaz() { schopnost('sample').then(S => { const b = $('#servis-in [data-act=odhFoto]'); if (b) b.hidden = !S; }); }
 function kresliServis() {
   const S = intervalyPodleNutnosti(), HI = historie(), poc = { over: 0, soon: 0 }; S.forEach(x => { if (poc[x.s.c] != null) poc[x.s.c]++; });
   let rok = null, hist = '';
@@ -212,15 +234,16 @@ function kresliServis() {
   $('#servis-in').innerHTML = `
   <div class="dn-top"><div class="dn-strip">${vin ? `<span class="dn-vin"><span class="dn-l">VIN</span><b>${esc(vin)}</b>${ui('ok', 'dn-ok')}<span class="sr">ověřeno</span></span>` : ''}</div>
   <button type="button" class="btn pri dn-cta" data-act="zaznamNovy">${ui('servis')}Zapsat servis</button></div>
-  <section class="blok ivp" aria-labelledby="ivp-t"><div class="ivp-h"><h2 id="ivp-t">Servisní intervaly</h2><div class="odo dn-odo"><button type="button" class="odo-b" data-act="najezd" aria-label="Nájezd ${o == null ? 'není zadaný' : fmt(o) + ' kilometrů'}. Upravit."><span class="dn-l">Nájezd:</span><b>${o == null ? 'zadej' : fmt(o) + ' km'}</b>${ui('tachometr')}</button></div></div>${pristiHTML(S)}<ul class="ivs">${S.map(intervalHTML).join('')}</ul></section>
+  <section class="blok ivp" aria-labelledby="ivp-t"><div class="ivp-h"><h2 id="ivp-t">Servisní intervaly</h2><div class="odo dn-odo"><button type="button" class="odo-b" data-act="najezd" aria-label="Nájezd ${o == null ? 'není zadaný' : (jeOdhad() ? 'odhadem ' : '') + fmt(odoTed()) + ' kilometrů'}. Upravit."><span class="dn-l">Nájezd:</span><b>${o == null ? 'zadej' : odoText()}</b>${ui('tachometr')}</button></div></div>${odhadHTML()}${pristiHTML(S)}<ul class="ivs">${S.map(intervalHTML).join('')}</ul></section>
   <section class="blok hzp" aria-labelledby="hz-t"><div class="ivp-h"><h2 id="hz-t">Historie</h2>${HI.length ? `<span class="hz-poc">${HI.length} ${sklon(HI.length, 'záznam', 'záznamy', 'záznamů')}</span>` : ''}</div>${celkem ? `<div class="hz-sum"><span>Do auta celkem</span><b>${esc(fmt(celkem))}<small>Kč</small></b></div>` : ''}${HI.length ? `<ol class="hist">${hist}</ol>` : `<p class="prazdno">Zatím žádný záznam.</p>`}</section>`;
+  if (odoPotvrdit()) odhadFotoUkaz();
 }
 AKCE.ivOtevri = el => { ivOtv = ivOtv === el.dataset.id ? null : el.dataset.id; kresliServis(); const b = $(`.iv-h[data-id="${ivOtv || el.dataset.id}"]`); if (b) b.focus({ preventScroll: true }); };
 AKCE.ivHotovo = el => {
   const it = INTERVALY.find(x => x.id === el.dataset.id);
   if (it.km && D.car.odo == null) { toast('Nejdřív zadej aktuální nájezd'); const b = $('#servis-in .odo-b'); if (b) { b.scrollIntoView({ block: 'center' }); b.click(); } return; }
-  const id = zapisServis({ d: dnes(), km: D.car.odo, items: [{ t: 'iv', id: it.id, n: it.n }], kc: null, kde: '', note: '' });
-  prekresli(); toast(it.n + ': zapsáno dnes' + (D.car.odo != null ? ' při ' + fmt(D.car.odo) + ' km' : ''), 'Vrátit', () => { smazServis(id); prekresli(); });
+  const km = odoTed(), id = zapisServis({ d: dnes(), km, items: [{ t: 'iv', id: it.id, n: it.n }], kc: null, kde: '', note: '' });
+  prekresli(); toast(it.n + ': zapsáno dnes' + (km != null ? ' při ' + fmt(km) + ' km' : ''), 'Vrátit', () => { smazServis(id); prekresli(); });
 };
 AKCE.ivZapis = el => otevriIvZapis(el.dataset.id);
 AKCE.ivDily = el => otevriDilyIntervalu(INTERVALY.find(x => x.id === el.dataset.id));

@@ -1284,6 +1284,19 @@ button.por-st::after{content:"";width:6px;height:6px;margin:0 0 3px 8px;display:
 .d-top .znak small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 @media (max-width:399px){.d-top .znak img{width:50px;height:auto}}
 
+/* odhad nájezdu: „~“ u bubnu a karta „Sedí nájezd?“ v Deníku */
+.odo-odh{margin-right:4px;font:700 26px/1 var(--fd);font-style:italic;color:var(--acc)}
+.odh{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"t v" "a a";align-items:center;gap:10px 12px;margin:0 0 12px;padding:12px 14px 12px 15px;background:linear-gradient(115deg,rgba(255,138,31,.14),rgba(255,138,31,0) 55%),#17191e;box-shadow:inset 3px 0 0 var(--acc);clip-path:polygon(0 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%)}
+.odh-t{grid-area:t;font:700 15px/1 var(--fd);font-style:italic;letter-spacing:.6px;text-transform:uppercase;color:#fff}
+.odh-v{grid-area:v;justify-self:end;font:700 26px/1 var(--fd);font-style:italic;color:var(--acc-t);font-variant-numeric:tabular-nums;white-space:nowrap}
+.odh-v small{margin-left:4px;font-size:13px;font-style:normal;color:var(--dim)}
+.odh-a{grid-area:a;display:flex;gap:8px}
+.odh-b{position:relative;isolation:isolate;flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:0 10px;font:700 13.5px/1 var(--fd);font-style:italic;letter-spacing:.6px;text-transform:uppercase;color:var(--ink)}
+.odh-b::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--s2);transform:skewX(-14deg)}
+.odh-b.pri{color:var(--acc-ink)}.odh-b.pri::before{background:var(--acc)}
+.odh-b .i{width:16px;height:16px}
+.odh-b[hidden]{display:none}
+
 /* samostatná appka mimo Clauda: poradna se otevírá ve verzi v Claudovi, instalace z Clauda tu není, VIN se ukáže, až ho majitel zadá */
 .samostatna #uvod-app{display:none!important}
 .uvod-vin:has(#uvod-vin:empty){visibility:hidden}

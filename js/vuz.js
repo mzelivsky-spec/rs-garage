@@ -4,13 +4,13 @@
 
 /* ---------- list Vůz ---------- */
 function najezdHTML() {
-  const o = D.car.odo, s = o == null ? null : String(o).padStart(6, '0'), nul = o == null ? 0 : s.length - String(o).length;
+  const o = odoTed(), s = o == null ? null : String(o).padStart(6, '0'), nul = o == null ? 0 : s.length - String(o).length, odh = jeOdhad();
   const cif = (s || '––––––').split('').map((ch, i) => `<i${s && i < nul ? ' class="nul"' : ''}>${ch}</i>`).join('');
-  return `<div class="odo"><button type="button" class="odo-b" data-act="najezd" aria-label="Nájezd ${o == null ? 'není zadaný' : fmt(o) + ' kilometrů'}. Upravit."><span class="odo-c" aria-hidden="true">${cif}</span><span class="odo-j" aria-hidden="true">km</span>${ui('tuzka')}</button><p class="odo-p">${o == null ? 'Zadej aktuální nájezd, ať jdou hlídat intervaly.' : 'Nájezd' + (D.car.odoD ? ' · zapsáno ' + datum(D.car.odoD) : '')}</p></div>`;
+  return `<div class="odo"><button type="button" class="odo-b" data-act="najezd" aria-label="Nájezd ${o == null ? 'není zadaný' : (odh ? 'odhadem ' : '') + fmt(o) + ' kilometrů'}. Upravit.">${odh ? '<span class="odo-odh" aria-hidden="true">~</span>' : ''}<span class="odo-c" aria-hidden="true">${cif}</span><span class="odo-j" aria-hidden="true">km</span>${ui('tuzka')}</button><p class="odo-p">${o == null ? 'Zadej aktuální nájezd.' : odh ? 'Odhad · zapsáno ' + fmt(D.car.odo) + ' km ' + datum(D.car.odoD) : 'Nájezd' + (D.car.odoD ? ' · zapsáno ' + datum(D.car.odoD) : '')}</p></div>`;
 }
 AKCE.najezd = el => {
   const box = el.closest('.odo');
-  box.innerHTML = `<form class="odo-f" data-form="najezd"><label class="pole" for="odo-in"><span>Aktuální nájezd (km)</span><input id="odo-in" inputmode="numeric" autocomplete="off" value="${D.car.odo != null ? fmt(D.car.odo) : ''}" placeholder="např. 187 420"></label><button class="btn pri" type="submit">Uložit</button><button class="btn" type="button" data-act="najezdZrus">Zrušit</button></form>`;
+  box.innerHTML = `<form class="odo-f" data-form="najezd"><label class="pole" for="odo-in"><span>Aktuální nájezd (km)</span><input id="odo-in" inputmode="numeric" autocomplete="off" value="${D.car.odo != null ? fmt(odoTed()) : ''}" placeholder="např. 187 420"></label><button class="btn pri" type="submit">Uložit</button><button class="btn" type="button" data-act="najezdZrus">Zrušit</button></form>`;
   const i = $('#odo-in', box); i.focus(); i.select();
 };
 AKCE.najezdZrus = () => prekresli();

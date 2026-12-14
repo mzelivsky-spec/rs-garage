@@ -206,7 +206,7 @@ const ivEff = it => Object.assign({}, it, (D.car.iv || {})[it.id] || {});
 const datumText = r => !r || !r.d ? '' : r.dp === 'm' ? +r.d.slice(5, 7) + '/' + r.d.slice(0, 4) : datum(r.d);
 const mesRok = d => (d.getMonth() + 1) + '/' + d.getFullYear();
 function stavIntervalu(it0) {
-  const it = ivEff(it0), r = posledni([it.id], !!it.km), odo = D.car.odo; let uk = null, um = null, zbKm = null, kdy = null, zbMes = null;
+  const it = ivEff(it0), r = posledni([it.id], !!it.km), odo = odoTed(); let uk = null, um = null, zbKm = null, kdy = null, zbMes = null;
   const dalsiKm = it.km && r && r.km != null ? r.km + it.km : null;
   if (it.km && r && r.km != null && odo != null) { zbKm = r.km + it.km - odo; uk = (odo - r.km) / it.km; }
   if (it.mo && r && r.d) { const d0 = new Date(r.d + 'T12:00:00'); kdy = new Date(d0); kdy.setMonth(kdy.getMonth() + it.mo); const ted = Date.now(); um = (ted - d0) / (kdy - d0); zbMes = (kdy - ted) / (30.44 * 864e5); }
@@ -226,7 +226,34 @@ function zapisServis(rec) {
   return id;
 }
 function smazServis(id) { const r = H[id]; delete H[id]; ulozH(id); return r; }
-function nastavNajezd(km) { D.car.odo = km; D.car.odoD = km == null ? null : dnes(); uloz('car'); }
+function nastavNajezd(km) {
+  D.car.odo = km; D.car.odoD = km == null ? null : dnes();
+  if (km != null) { const L = (D.car.odoLog || []).filter(p => p.d !== D.car.odoD); L.push({ d: D.car.odoD, km }); D.car.odoLog = L.slice(-24); }
+  uloz('car');
+}
+/* ---------- odhad nájezdu ----------
+   Kilometrové intervaly by bez zapisování stály. Appka proto k poslednímu zapsanému nájezdu přičítá
+   tvůj průměr km/den – spočítaný z koupě vozu a z nájezdů, které jsi zapsal nebo potvrdil (nic dalšího nevymýšlí).
+   Odhad je vždycky označený „~“ a jednou za 4 týdny se Deník zeptá, jestli sedí. */
+const dnu = (a, b) => (new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5;
+function prumerDen() {
+  const P = [VUZ.koupe, ...(D.car.odoLog || []), D.car.odo != null && D.car.odoD ? { d: D.car.odoD, km: D.car.odo } : null]
+    .filter(p => p && p.d && p.km != null).sort((a, b) => a.d.localeCompare(b.d));
+  if (P.length < 2) return null;
+  const L = P[P.length - 1]; let F = null;
+  for (const p of P) if (dnu(p.d, L.d) >= 180) F = p;   /* nejnovější bod aspoň půl roku starý = tvoje současné ježdění */
+  if (!F) F = P[0];
+  const d = dnu(F.d, L.d), r = d >= 14 ? (L.km - F.km) / d : null;
+  return r > 0 && r < 400 ? r : null;
+}
+function odoTed() {
+  const o = D.car.odo; if (o == null || !D.car.odoD) return o;
+  const r = prumerDen(), d = dnu(D.car.odoD, dnes());
+  return r && d >= 1 ? Math.round((o + r * d) / 10) * 10 : o;
+}
+const jeOdhad = () => D.car.odo != null && odoTed() !== D.car.odo;
+const odoText = (jed = ' km') => { const o = odoTed(); return o == null ? '' : (jeOdhad() ? '~' : '') + fmt(o) + jed; };
+const odoPotvrdit = () => D.car.odo != null && !!D.car.odoD && !!prumerDen() && dnu(D.car.odoD, dnes()) >= 28;
 
 /* ---------- fotky ---------- */
 const bezpecnyObr = u => typeof u === 'string' && /^(data:image\/|blob:|\/_blob\/|assets\/)/.test(u) ? u : null;
