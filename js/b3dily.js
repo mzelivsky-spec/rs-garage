@@ -1136,4 +1136,137 @@ function bCabinE(){const{parts,P}=sada(),PI=Math.PI;
 Object.assign(B3,{oilE:bOilE,timingE:bTimingE,beltE:bBeltE,pumpaE:bPumpaE,termostatE:bTermostatE,glowE:bGlowE,airE:bAirE,fuelE:bFuelE,cabinE:bCabinE});
 Object.assign(DRUH,{olej:'oilE',rozvody:'timingE',drazkovy:'beltE',pumpa:'pumpaE',termostat:'termostatE',zhaveni:'glowE',zhaveniS:'glowE',vzduch:'airE',palivo:'fuelE',kabina:'cabinE'});
 
+/* ===== skupina 3 podle ETKA: spojka (141-075 + setrvačník 105-060), DPF (253-063), EGR (131-040), lambda (906-010), snímače DPF (906-015) ===== */
+/* díl postavený s osou Z se otočí na osu X (rozložení pak jde do strany, ne proti kameře) */
+function naX(P){return(c,n,g,ex,pin)=>{const p=g.position.clone();g.position.set(p.z,p.y,-p.x);g.rotation.order='YXZ';g.rotation.y+=Math.PI/2;pin=pin||[0,0,0];return P(c,n,g,[ex[2],ex[1],-ex[0]],[pin[2],pin[1],-pin[0]])}}
+const MH={
+ oblozeni:()=>new THREE.MeshStandardMaterial({color:0x6b625a,metalness:.05,roughness:.95,bumpMap:texLitina(),bumpScale:2}),
+ plech:()=>new THREE.MeshStandardMaterial({color:0xaeb3b9,metalness:.8,roughness:.38,side:THREE.DoubleSide}),
+ hlinikovany:()=>new THREE.MeshStandardMaterial({color:0xc9ccd0,metalness:.7,roughness:.45,bumpMap:texLitina(),bumpScale:1.5,side:THREE.DoubleSide}),
+ nerez:()=>new THREE.MeshStandardMaterial({color:0xb8bcc2,metalness:.9,roughness:.3,side:THREE.DoubleSide}),
+ litina:()=>new THREE.MeshStandardMaterial({color:0x6f6a66,metalness:.6,roughness:.62,bumpMap:texLitina(),bumpScale:1})
+};
+function bClutchE(){const s=sada(),P=naX(s.P),PI=Math.PI;
+ /* 8 dvouhmotový setrvačník: primární hmota s věncem, sekundární s třecí plochou, 11 šrouby, 10 jehlové ložisko */
+ const dmf=new THREE.Group(),li=MH.litina();
+ dmf.add(rotZ([[.3,-.18],[1.42,-.18],[1.45,-.15],[1.45,.02],[1.2,.04],[.3,.04]],96,li));
+ const ven=kolo(1.52,132,.13,{lem:0,otvor:1.44,hloubka:.035,mat:MB.zinek()});ven.position.z=-.08;dmf.add(ven);
+ dmf.add(rotZ([[.42,.04],[1.18,.04],[1.18,.2],[.42,.2]],96,MB.trecny()));
+ const okn=[];for(let i=0;i<6;i++){const a=i/6*PI*2+PI/6;okn.push(new THREE.CylinderGeometry(.07,.07,.04,20).rotateX(PI/2).translate(Math.cos(a)*.34,Math.sin(a)*.34,.21))}dmf.add(M3(merge(okn),MG.plast(0x111214)));
+ for(let i=0;i<3;i++){const a=i/3*PI*2+.3;dmf.add(at(cz(.035,.035,.08,12,MB.zinek()),Math.cos(a)*1.27,Math.sin(a)*1.27,.24))}
+ P('8','Dvouhmotový setrvačník LuK',dmf,[0,0,0],[0,1.3,.15]);
+ const s11=new THREE.Group();for(let i=0;i<6;i++){const a=i/6*PI*2+PI/6,b=imbus(.2,.1);b.position.set(Math.cos(a)*.34,Math.sin(a)*.34,.3);b.rotation.y=PI;s11.add(b)}P('11','Šroub setrvačníku M10×1 (6×)',s11,[0,0,.9],[.34*.87,.17,.3]);
+ const j10=new THREE.Group();j10.add(rotZ([[.075,-.08],[.105,-.08],[.105,.08],[.075,.08]],32,MB.zinek()));j10.position.z=.1;P('10','Jehlové ložisko',j10,[0,0,1.6],[.1,0,0]);
+ /* 1 lamela a přítlačný talíř 240 mm */
+ const lam=new THREE.Group();[-.042,.042].forEach(z=>{const f=M3(exZ(vysec(.8,1.2,0,PI*2),.035,0,96),MH.oblozeni());f.position.z=z-.0175;lam.add(f)});
+ const nyt=[];for(let i=0;i<18;i++){const a=i/18*PI*2;[.88,1.1].forEach(r=>nyt.push(new THREE.CylinderGeometry(.018,.018,.13,8).rotateX(PI/2).translate(Math.cos(a+(r>1?PI/18:0))*r,Math.sin(a+(r>1?PI/18:0))*r,0)))}lam.add(M3(merge(nyt),MB.zinek()));
+ lam.add(M3(exZ(vysec(.22,.82,0,PI*2),.02,0,64).translate(0,0,-.01),MB.plech()));
+ for(let i=0;i<6;i++){const a=i/6*PI*2;const pr=M3(new THREE.TubeGeometry(new Spirala(.05,.05,.26,6),60,.011,6,false),MB.zinek());pr.position.set(Math.cos(a)*.52,Math.sin(a)*.52,.03);pr.rotation.z=a;lam.add(pr)}
+ lam.add(rotZ([[.12,-.14],[.22,-.14],[.22,.12],[.12,.12]],32,MB.zinek()));lam.add(rotZ([[.22,-.05],[.36,-.05],[.36,.06],[.22,.06]],36,MB.zinek()));lam.position.z=.32;
+ P('1','Lamela spojky Ø 240 (součást sady 1)',lam,[0,0,1.6],[0,1.15,.05]);
+ const pt=new THREE.Group(),pl=MH.plech();
+ pt.add(rotZ([[1.22,.0],[1.38,.0],[1.38,.04],[1.26,.06],[1.24,.32],[1.18,.4],[1.0,.42],[.98,.42]],96,pl));
+ pt.add(rotZ([[.8,.04],[1.2,.04],[1.2,.16],[.8,.16]],96,MB.trecny()));
+ const pr=[];for(let i=0;i<18;i++){const a0=i/18*PI*2+.015,a1=(i+1)/18*PI*2-.015;const g=exZ(vysec(.3,.98,a0,a1),.022,0,6);const p=g.attributes.position;for(let k=0;k<p.count;k++){const r=Math.hypot(p.getX(k),p.getY(k));p.setZ(k,p.getZ(k)+.42+(.98-r)*.22)}g.computeVertexNormals();pr.push(g)}
+ pt.add(M3(merge(pr),MB.zinek()));for(let i=0;i<6;i++){const a=i/6*PI*2;pt.add(at(box(.2,.13,.05,pl),Math.cos(a)*1.38,Math.sin(a)*1.38,.02,0,0,a))}pt.position.z=.4;
+ P('1','Přítlačný talíř (sada 1)',pt,[0,0,2.4],[.6,.85,.5]);
+ const s2=new THREE.Group();for(let i=0;i<6;i++){const a=i/6*PI*2,b=sroubPrir(.18,.07);b.rotation.y=PI;b.position.set(Math.cos(a)*1.38,Math.sin(a)*1.38,.5);s2.add(b)}P('2','Šroub M7×14 (6×)',s2,[0,0,3.0],[1.38,0,.52]);
+ /* 3 hydraulický vypínač (CSC), 4 těsnicí kroužek, 6 šrouby */
+ const csc=new THREE.Group(),pc=MG.plast(0x26282c);
+ csc.add(rotZ([[.24,.0],[.52,.0],[.52,.1],[.44,.14],[.42,.55],[.3,.6],[.24,.6]],56,pc));csc.add(rotZ([[.26,-.14],[.4,-.14],[.42,-.1],[.42,0],[.26,0]],56,MB.zinek()));
+ csc.add(at(cyl(.06,.06,.55,20,pc),.0,.72,.42));csc.add(at(cz(.045,.045,.12,6,MB.zinek()),0,1.02,.42));csc.add(at(cyl(.035,.035,.18,12,MB.zinek()),.12,.82,.42,0,0,PI/2));
+ [0,1,2].forEach(i=>{const a=i/3*PI*2+PI/2+PI/3;csc.add(at(box(.22,.16,.08,pc),Math.cos(a)*.6,Math.sin(a)*.6,.58,0,0,a))});csc.position.z=.75;
+ P('3','Hydraulický vypínač spojky (CSC)',csc,[0,0,3.2],[.3,.5,-.3]);
+ const o4=okr(.05,.012);o4.rotation.x=PI/2;o4.position.set(0,1.0,1.17);P('4','Těsnicí kroužek',o4,[0,.5,3.2],[.05,0,0]);
+ const s6=new THREE.Group();[0,1,2].forEach(i=>{const a=i/3*PI*2+PI/2+PI/3;const b=sroubPrir(.3,.07);b.position.set(Math.cos(a)*.6,Math.sin(a)*.6,1.28);s6.add(b)});P('6','Šroub M7×25 (3×)',s6,[0,0,3.9],[0,.6,1.26]);
+ const t7=new THREE.Group();t7.add(lathe([[0,-.36],[.08,-.34],[.08,.25],[.05,.3],[.03,.34],[.03,.4],[0,.4]],MB.plech(),32));t7.add(at(box(.17,.06,.02,MB.plech()),0,-.38,0));t7.add(at(cyl(.035,.035,.08,16,MG.plast(0xd8a21a)),0,.44,0));
+ t7.add(at(M3(new THREE.CylinderGeometry(.082,.082,.3,32,1,true),MG.plast(0x2f5fa8)),0,-.02,0));t7.rotation.x=PI/2;t7.position.set(-1.0,-1.6,1.6);P('7','Mazivo na drážkování (G 000 100)',t7,[0,0,0],[0,0,0]);
+ return poradi(s.parts)}
+
+/* --- 253-063 DPF s oxidačním katalyzátorem (CUNA, 7MM) --- */
+function bDPFE(){const{parts,P}=sada(),PI=Math.PI,ne=MH.nerez();
+ const d=new THREE.Group();d.add(lathe([[0,-1.05],[.3,-1.02],[.52,-.92],[.62,-.75],[.62,.68],[.55,.86],[.36,.98],[0,1.0]],ne,64));
+ [-.45,.05,.5].forEach(y=>d.add(at(okr(.625,.018,ne),0,y,0,PI/2,0,0)));
+ d.add(tube([[0,.95,0],[0,1.15,0],[.25,1.32,0],[.6,1.36,0]],.24,ne));d.add(at(cyl(.29,.29,.06,40,ne),.62,1.36,0,0,0,PI/2));
+ d.add(tube([[.35,-.7,.35],[.65,-.85,.5],[1.0,-.95,.62]],.2,ne));d.add(at(cyl(.25,.25,.06,40,ne),1.03,-.96,.63,0,-.5,PI/2));
+ d.add(at(cyl(.2,.2,.18,32,ne),0,-1.12,0));d.add(at(cyl(.25,.25,.05,32,ne),0,-1.22,0));
+ [[.35,.72,.4],[.45,-.3,.42]].forEach(([x,y,z])=>{d.add(at(cyl(.06,.06,.08,6,MB.zinek()),x,y,z,PI/2.4,0,0))});
+ [[-.2,.92,.3],[-.25,-.95,.4]].forEach(([x,y,z])=>d.add(at(cyl(.03,.03,.12,12,ne),x,y,z,.6,0,0)));
+ P('6','Filtr pevných částic s katalyzátorem',d,[0,0,0],[.62,.2,0]);
+ const k34=new THREE.Group();k34.add(M3(new THREE.CylinderGeometry(.74,.74,1.5,40,1,true,PI*.55,PI*1.05),MH.hlinikovany()));for(let i=0;i<4;i++)k34.add(at(M3(new THREE.CylinderGeometry(.755,.755,.05,40,1,true,PI*.6,PI*.95),MH.hlinikovany()),0,-.55+i*.35,0));k34.position.y=.05;
+ P('34','Tepelný štít',k34,[-1.2,0,-.3],[-.72,.4,-.15]);
+ const v18=G(at(spona(.31,.09),.68,1.36,0,0,0,PI/2));P('18','Spona turbo ↔ DPF',v18,[.9,.25,0],[.68,1.36,.33]);
+ const o19=at(okr(.27,.02),.66,1.36,0,0,PI/2,0);P('19','Těsnění turbo ↔ DPF',o19,[.6,.25,0],[0,.27,0]);
+ const t20=new THREE.Group(),ti=MH.litina();t20.add(at(M3(new THREE.TorusGeometry(.42,.24,20,40),ti),0,0,0,0,PI/2,0));t20.add(at(cyl(.3,.3,.3,32,ti),-.15,0,0,0,0,PI/2));t20.add(at(cyl(.38,.38,.4,32,MG.hlinik()),.0,.0,.55,PI/2,0,0));t20.position.set(1.15,1.45,-.1);P(null,null,t20);
+ const v2=G(at(spona(.27,.09),1.1,-1.0,.67,0,-.5,PI/2));P('2','Spona',v2,[.7,-.1,.4],[1.1,-.72,.67]);
+ const o3=at(okr(.22,.018),1.07,-.98,.65,0,PI/2-.5,0);P('3','Těsnění',o3,[.45,-.05,.25],[0,.22,0]);
+ const t1=new THREE.Group();t1.add(tube([[1.15,-1.0,.7],[1.6,-1.12,.92],[2.2,-1.2,1.15],[2.9,-1.2,1.3]],.17,ne));t1.add(vlnovec([[1.45,-1.08,.84],[1.8,-1.15,1.0]],.2,MB.zinek(),8));
+ const b4=M3(exS([[-.25,-.06],[.25,-.06],[.25,.06],[-.25,.06]],.03,null,.01),ne);b4.position.set(2.2,-1.42,1.15);t1.add(b4);
+ P('1','Výfuková trubka přední (PR 1X0 / 1X1)',t1,[1.3,-.3,.6],[2.3,-1.05,1.2]);
+ const v21=G(at(spona(.22,.08),0,-1.28,0));P('21','Spona DPF ↔ chladič EGR',v21,[0,-.8,0],[.22,-1.28,0]);
+ const o22=at(okr(.19,.016),0,-1.25,0,PI/2,0,0);P('22','Těsnění DPF ↔ chladič EGR',o22,[0,-.55,0],[.19,0,0]);
+ const h10=new THREE.Group();h10.add(at(M3(exS([[-.3,-.08],[.3,-.08],[.35,.3],[-.1,.45],[-.3,.3]],.04,null,.01),MB.plech()),-.55,-.95,.35,0,.6,0));P('10','Držák',h10,[-.6,-.4,.3],[-.55,-.85,.4]);
+ const h16=new THREE.Group();h16.add(at(M3(exS([[-.35,-.1],[.35,-.1],[.2,.4],[-.05,.55],[-.25,.3]],.05,null,.01),MB.plech()),.2,-1.35,.45,-.3,0,0));P('16','Držák',h16,[0,-.7,.5],[.2,-1.2,.5]);
+ const c25=new THREE.Group(),sp=MB.zinek();c25.add(tube([[-.2,.98,.37],[-.35,1.35,.4],[-.5,1.7,.45]],.022,sp));c25.add(tube([[-.25,-.98,.48],[-.55,-.6,.62],[-.75,.4,.65],[-.7,1.5,.55],[-.62,1.72,.47]],.022,sp));
+ c25.add(tube([[-.5,1.7,.45],[-.5,1.88,.42]],.04,MG.hadice()));c25.add(tube([[-.62,1.72,.47],[-.66,1.9,.46]],.04,MG.hadice()));P('25','Vedení k snímači tlaku',c25,[-.4,.3,.6],[-.78,.4,.66]);
+ const s26=new THREE.Group(),kp=MG.plast(0x1b1c1f);s26.add(at(M3(exZ(rrect(.4,.3,.05),.14,.02,6),kp),-.58,2.07,.38));s26.add(at(box(.14,.1,.12,kp),-.32,2.1,.45));P('26','Snímač rozdílu tlaků (906-015)',s26,[-.3,.6,.4],[-.58,2.24,.45]);
+ const s24=new THREE.Group();s24.add(at(cyl(.06,.06,.08,6,MB.zinek()),.35,.75,.44,PI/2.4,0,0));s24.add(tube([[.35,.78,.5],[.4,1.1,.6],[.3,1.5,.7],[.25,1.75,.7]],.018,MB.zinek()));s24.add(at(box(.1,.16,.08,kp),.25,1.85,.7));
+ P('24','Snímač teploty výfukových plynů (906-015)',s24,[.5,.5,.6],[.25,1.95,.7]);
+ return poradi(parts)}
+
+/* --- 131-040 Recirkulace výfukových plynů (nízkotlaká EGR, TR1/TS1 + 7MM) --- */
+function bEGRE(){const{parts,P}=sada(),PI=Math.PI,al=MG.hlinik(),ne=MH.nerez();
+ const m1=new THREE.Group();m1.add(at(box(.55,.5,.5,al),0,0,0));m1.add(at(cyl(.3,.3,.1,40,al),-.32,0,0,0,0,PI/2));m1.add(tube([[.2,.15,0],[.35,.45,0],[.45,.8,0]],.17,al));
+ m1.add(at(cz(.17,.17,.22,32,MG.plast(0x2a2c30)),.1,-.05,.36));m1.add(at(cz(.03,.03,.12,12,MG.plast(0x2a2c30)),.1,.12,.5));for(let i=0;i<4;i++){const a=i/4*PI*2+PI/4;m1.add(at(cz(.045,.045,.06,20,al),Math.cos(a)*.22,Math.sin(a)*.22,.27))}
+ P('1','Modul EGR s regulační klapkou',m1,[0,0,0],[.05,-.28,.25]);
+ const v2=new THREE.Group(),pk=MG.plast(0x18191b);v2.add(at(cyl(.2,.2,.3,40,pk),0,.45,-.05));v2.add(at(box(.18,.14,.22,pk),.25,.5,-.05));v2.add(at(box(.08,.1,.12,MG.plast(0x6a4b8f)),.38,.52,-.05));v2.add(at(cyl(.24,.24,.04,40,al),0,.28,-.05));v2.position.set(.05,0,0);
+ P('2','EGR ventil (elektrický)',v2,[0,.9,0],[0,.62,.1]);
+ const r3=G(at(box(.3,.38,.06,MG.plast(0x3b3d42)),.42,.35,.25,0,.4,0));P('3','Tepelná ochranná objímka',r3,[.6,.6,.3],[.42,.5,.28]);
+ const t4=at(M3(exZ(vysec(.2,.3,0,PI*2),.012,0,40),MB.plech()),-.38,0,0,0,PI/2,0);P('4','Těsnění',t4,[-.3,0,0],[0,.3,0]);
+ const s5=new THREE.Group();[[-.4,.24,.2],[-.4,-.24,.2],[-.4,.24,-.2]].forEach(([x,y,z])=>{const b=sroubPrir(.25,.06);b.rotation.y=-PI/2;b.position.set(x+.05,y,z);s5.add(b)});P('5','Šroub M6×18 (3×)',s5,[-.5,0,.5],[-.4,.24,.2]);
+ const s6=sroubPrir(.25,.08);s6.rotation.x=PI/2;s6.position.set(.18,-.32,-.15);P('6','Šroub M8×16',s6,[0,-.6,0],[0,0,0]);
+ const s7=imbus(.14,.05);s7.position.set(.22,.5,.12);P('7','Šroub M5×12',s7,[.4,.9,.3],[0,0,0]);
+ const c8=new THREE.Group();c8.add(at(cyl(.32,.32,.85,40,ne),-.85,0,0,0,0,PI/2));for(let i=0;i<9;i++)c8.add(at(okr(.325,.014,ne),-.5-i*.085,0,0,0,PI/2,0));
+ c8.add(at(cyl(.26,.3,.12,40,ne),-1.33,0,0,0,0,PI/2));[[-.6,.33],[-1.1,.33]].forEach(([x,y])=>c8.add(at(cyl(.06,.06,.18,16,ne),x,y+.05,0)));
+ P('1','Chladič EGR (součást modulu 1)',c8,[-.6,0,0],[-.85,.33,.2]);
+ const t9=at(okr(.24,.016),-1.42,0,0,0,PI/2,0);P('9','Těsnění',t9,[-1.0,0,0],[0,.24,0]);
+ const v10=G(at(spona(.28,.08),-1.4,0,0,0,0,PI/2));P('10','Spona',v10,[-1.3,0,0],[-1.4,.3,.1]);
+ const p11=new THREE.Group();p11.add(tube([[.45,.83,0],[.55,1.15,0],[.8,1.4,-.1],[1.2,1.5,-.2]],.15,al));p11.add(at(cyl(.17,.17,.05,32,al),.46,.88,0,0,0,-.3));
+ P('11','Spojovací trubka k turbu',p11,[0,.95,0],[.8,1.55,-.1]);
+ const v12=new THREE.Group();[[.47,.95,0,-.3],[1.15,1.5,-.2,PI/2.2]].forEach(([x,y,z,r])=>{const sp=spona(.16,.06);sp.position.set(x,y,z);sp.rotation.z=r;v12.add(sp)});P('12','Pásová spona (2×)',v12,[0,1.2,0],[.47,1.0,.17]);
+ const h13=new THREE.Group();h13.add(tube([[.1,.12,.56],[.2,.3,.7],[.6,.35,.75],[1.0,.2,.7],[1.25,.05,.6]],.025,MG.hadice()));P('13','Podtlaková hadice',h13,[.3,0,.6],[.6,.4,.76]);
+ const e21=new THREE.Group(),pk2=MG.plast(0x1b1c1f);e21.add(at(box(.28,.24,.2,pk2),1.4,0,.55));[[1.3,.18],[1.5,.18]].forEach(([x,y])=>e21.add(at(cyl(.025,.025,.12,12,pk2),x,y,.55)));e21.add(at(box(.12,.1,.14,pk2),1.58,-.05,.55));
+ P('21','Převodník tlaku',e21,[.6,0,.4],[1.4,.14,.66]);
+ return poradi(parts)}
+
+/* --- 906-010 Lambda sondy (CUNA): 1 před katalyzátorem (širokopásmová), 2 za katalyzátorem --- */
+function sonda(dl,piny){const PI=Math.PI,g=new THREE.Group(),z=MB.zinek(),ne=MH.nerez();
+ g.add(lathe([[0,-.42],[.075,-.42],[.085,-.4],[.085,-.18],[.07,-.17]],ne,24));
+ for(let i=0;i<6;i++){const a=i/6*PI3;g.add(at(box(.03,.05,.02,MG.plast(0x111214)),Math.cos(a)*.083,-.3,Math.sin(a)*.083,0,-a,0))}
+ g.add(at(cyl(.09,.09,.13,24,MB.zinek(5)),0,-.1,0));g.add(at(okr(.1,.012,MG.mosaz()),0,-.03,0,PI/2,0,0));g.add(at(cyl(.127,.127,.11,6,z),0,.03,0));
+ g.add(at(cyl(.07,.07,.32,24,ne),0,.24,0));g.add(at(cyl(.055,.05,.12,16,MG.plast(0x1a1b1d)),0,.45,0));
+ const kab=new THREE.CatmullRomCurve3([[0,.5,0],[0,.8,0],[.15,1.1,.05],[.5,1.25,.1],[.5+dl*.5,1.2,.1],[.6+dl,1.1,.05]].map(p=>V3(...p)));g.add(M3(new THREE.TubeGeometry(kab,64,.03,10,false),MG.plast(0x15161a)));
+ const kp=MG.plast(0x26282c);g.add(at(box(.14,.1+piny*.015,.24,kp),.66+dl,1.08,.05));g.add(at(box(.06,.04,.1,MG.plast(piny>4?0x3b6db5:0x55585e)),.66+dl,1.16+piny*.007,.05));return g}
+const PI3=Math.PI*2;
+function bLambdaE(){const{parts,P}=sada();
+ const a=sonda(.9,6);a.position.x=-.5;P('1','Lambda sonda před katalyzátorem (širokopásmová)',a,[-.4,0,0],[.09,-.25,0]);
+ const b=sonda(.5,4);b.position.set(.8,0,.3);P('2','Lambda sonda za katalyzátorem',b,[.4,0,0],[.09,-.25,0]);
+ return poradi(parts)}
+
+/* --- 906-015 Snímač rozdílu tlaků DPF (1, 2) a snímače teploty výfukových plynů (3–6) --- */
+function bDpfSenE(){const{parts,P}=sada(),PI=Math.PI,kp=MG.plast(0x1b1c1f);
+ const s=new THREE.Group();s.add(M3(exZ(rrect(1.0,.72,.12),.36,.03,8),kp));s.add(at(M3(exZ(rrect(.84,.56,.08),.04,0,6),MG.plast(0x2a2c30)),0,0,.39));
+ s.add(at(M3(exS([[-.2,-.18],[.2,-.18],[.2,.18],[-.2,.18]],.09,[[[-.07,-.07],[.07,-.07],[.07,.07],[-.07,.07]]],.02),kp),-.68,0,.1));
+ [-.26,.26].forEach(x=>{s.add(at(cyl(.075,.075,.36,20,kp),x,-.54,.18));s.add(at(cyl(.1,.075,.07,20,kp),x,-.7,.18))});
+ s.add(at(box(.24,.32,.3,kp),.62,.12,.18));s.add(at(box(.08,.2,.06,MG.plast(0x55585e)),.75,.12,.3));
+ P('1','Snímač rozdílu tlaků (03L 906 051 B / D)',s,[0,0,0],[0,.4,.42]);
+ const b2=sroubPrir(.22,.06);b2.position.set(-.68,0,.18);b2.rotation.y=PI;P('2','Šroub M6×22',b2,[0,0,.7],[0,0,0]);
+ const h=new THREE.Group();h.add(tube([[-.26,-.72,.18],[-.3,-1.1,.22],[-.6,-1.45,.25],[-1.1,-1.6,.2]],.07,MG.hadice()));h.add(tube([[.26,-.72,.18],[.3,-1.15,.2],[.7,-1.5,.12],[1.2,-1.6,.05]],.07,MG.hadice()));P(null,null,h);
+ const egt=(dl)=>{const g=new THREE.Group(),ne=MH.nerez();g.add(at(cyl(.025,.025,.22,12,ne),0,-.24,0));g.add(at(cyl(.06,.06,.1,6,MB.zinek()),0,-.08,0));g.add(at(cyl(.045,.045,.08,16,MB.zinek(3)),0,-.17,0));
+  g.add(M3(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[0,-.03,0],[0,.4,0],[.1,.8,.05],[.05,.8+dl,.05]].map(p=>V3(...p))),48,.018,8,false),ne));g.add(at(box(.12,.18,.1,kp),.05,.92+dl,.05));return g};
+ [['3','Snímač teploty – turbodmychadlo',.3],['4','Snímač teploty – před katalyzátorem',.15],['5','Snímač teploty – před DPF',.25],['6','Snímač teploty – za DPF',.1]].forEach(([c,n,dl],i)=>{const g=egt(dl);g.position.set(-1.0+i*.65,-3.4,.2);P(c,n,g,[0,-.4,0],[.05,1.0+dl,.05])});
+ return poradi(parts)}
+Object.assign(B3,{clutchE:bClutchE,dpfE:bDPFE,egrE:bEGRE,lambdaE:bLambdaE,dpfsenE:bDpfSenE});
+Object.assign(DRUH,{spojka:'clutchE',dpfjed:'dpfE',egr:'egrE',lambda:'lambdaE',dpfsen:'dpfsenE'});
+
 export function stavba(id) { return (B3[DRUH[id]] || bSensor)(); }
