@@ -28,8 +28,8 @@ function kresliVuz() {
   box.innerHTML = `
   ${najezdHTML()}
   ${vyk}
-  <section class="blok vz-b"><div class="blok-h"><h2>Kondice vozu</h2><button type="button" class="lnk" data-act="jdi" data-kam="servis">Deník${ui('dal')}</button></div>
-   ${S.some(x => x.s.u != null) ? `${kondiceHTML()}<p class="kd-leg" aria-hidden="true"><i></i>kolik zbývá do výměny<i class="na"></i>nezapsáno</p>${pristiHTML(S)}` : `<p class="prazdno">Zatím není co hlídat. ${c.odo == null ? 'Zadej nájezd a pak' : 'Teď'} v Deníku zapiš poslední výměny – appka ohlídá, co kdy přijde.</p>`}</section>
+  <section class="blok vz-b vz-kd"><div class="blok-h"><h2>Kondice vozu</h2><button type="button" class="lnk" data-act="jdi" data-kam="servis">Deník${ui('dal')}</button></div>
+   ${S.some(x => x.s.u != null) ? `${kondiceHTML()}${pristiHTML(S)}` : '<p class="prazdno">Zatím nic nezapsáno.</p>'}</section>
   ${sz.n ? `<button type="button" class="pruh" data-act="seznam">${ui('seznam')}<span><b>Seznam k nákupu</b><small>${sz.n} ${sklon(sz.n, 'položka', 'položky', 'položek')}${sz.kc ? ' · ' + cena(sz.kc) : ''}</small></span>${ui('dal')}</button>` : ''}
   <section class="blok vz-b"><div class="blok-h"><h2>Vůz</h2><button type="button" class="lnk" data-act="udaje">Upravit údaje${ui('dal')}</button></div>
    <dl class="vz-f">${fakta.map(f => `<div><dt>${esc(f[0])}</dt><dd>${esc(f[1])}${f[0] === 'Motor' && c.motor ? ' ' + esc(c.motor) : ''}${f[2] ? `<small>${esc(f[2])}</small>` : ''}</dd></div>`).join('')}<div><dt>SPZ</dt><dd>${esc(VUZ.spz)}</dd></div></dl>
@@ -37,7 +37,7 @@ function kresliVuz() {
    ${pr.length ? `<ul class="prl">${pr.map(k => `<li><code>${esc(k)}</code><span>${esc(VUZ.prPopis[k] || '')}</span></li>`).join('')}</ul>` : ''}</section>
   <section class="blok"><div class="menu"><button type="button" data-act="zaloha">${ui('stahnout')}<span>Záloha a data</span>${ui('dal')}</button>${sdileni ? `<button type="button" data-act="sdilet">${ui('ven')}<span>Sdílet appku${sdileni.description ? `<small>${esc(sdileni.description)}</small>` : ''}</span>${ui('dal')}</button>` : ''}</div>
    <p class="sync" data-sync></p></section>
-  <p class="pata">RS GARAGE ${esc(VERZE)} · Ceny jsou orientační (${esc(CENY_K)}). Čísla s poznámkou „ověř“ zkontroluj podle VIN.<br>3D model: „2017 Skoda Octavia Combi“, BloxBloger (Sketchfab, CC BY-NC 4.0), upraveno na RS.</p>`;
+  <p class="pata">RS GARAGE ${esc(VERZE)} · Ceny jsou orientační (${esc(CENY_K)}).<br>3D model: „2017 Skoda Octavia Combi“, BloxBloger (Sketchfab, CC BY-NC 4.0), upraveno na RS.</p>`;
   $$('#vuz-info [data-sync]').forEach(kresliSync);
 }
 AKCE.kopie = el => kopiruj(el.dataset.t, 'Zkopírováno: ' + el.dataset.t);
@@ -49,12 +49,12 @@ AKCE.vuzInfo = () => { otevri('vuz', { nad: 'Škoda, ' + VUZ.popis.replace(/ · 
 const ROK = { F: 2015, G: 2016, H: 2017, J: 2018, K: 2019, L: 2020 };
 const vinOk = v => /^[A-HJ-NPR-Z0-9]{17}$/.test(v || '');
 AKCE.udaje = () => {
-  const dek = () => { const v = D.car.vin || ''; return `<div class="vinbig">${vinHTML(v || '—')}</div><dl class="fakta dve"><div><dt>Výrobce</dt><dd>${v.startsWith('TMB') ? 'Škoda Auto' : '—'}</dd></div><div><dt>Model</dt><dd>${v.slice(6, 8) === 'NE' ? 'Octavia III (5E)' : '—'}</dd></div><div><dt>Modelový rok</dt><dd>${ROK[v[9]] || '—'}</dd></div><div><dt>Výrobní číslo</dt><dd>${esc(v.slice(11) || '—')}</dd></div></dl><p class="note" id="vin-st">${vinOk(v) ? 'VIN má správný tvar (17 znaků).' : 'VIN má mít 17 znaků bez I, O a Q.'}</p>`; };
+  const dek = () => { const v = D.car.vin || ''; return `<div class="vinbig">${vinHTML(v || '—')}</div><dl class="fakta dve"><div><dt>Výrobce</dt><dd>${v.startsWith('TMB') ? 'Škoda Auto' : '—'}</dd></div><div><dt>Model</dt><dd>${v.slice(6, 8) === 'NE' ? 'Octavia III (5E)' : '—'}</dd></div><div><dt>Modelový rok</dt><dd>${ROK[v[9]] || '—'}</dd></div><div><dt>Výrobní číslo</dt><dd>${esc(v.slice(11) || '—')}</dd></div></dl><p class="note" id="vin-st">${vinOk(v) ? '' : 'VIN má mít 17 znaků bez I, O a Q.'}</p>`; };
   otevri('udaje', {
     nad: 'Vůz', titul: 'Údaje vozu', telo: `<div id="vin-dek">${dek()}</div>
    <label class="pole" for="u-vin"><span>VIN</span><input id="u-vin" data-in="udaj" data-k="vin" maxlength="17" spellcheck="false" autocomplete="off" autocapitalize="characters" value="${esc(D.car.vin)}"></label>
-   <label class="pole" for="u-pr"><span>PR kódy</span><input id="u-pr" data-in="udaj" data-k="pr" autocomplete="off" autocapitalize="characters" value="${esc(D.car.pr)}" placeholder="1LG, 1KU"><small>Najdeš je na štítku pod podlahou kufru nebo v servisní knížce.</small></label>
-   <label class="pole" for="u-mot"><span>Kód motoru</span><input id="u-mot" data-in="udaj" data-k="motor" autocomplete="off" autocapitalize="characters" value="${esc(D.car.motor)}" placeholder="CUNA"><small>Ukáže ho třeba OBDeleven.</small></label>`,
+   <label class="pole" for="u-pr"><span>PR kódy – štítek v kufru u rezervy</span><input id="u-pr" data-in="udaj" data-k="pr" autocomplete="off" autocapitalize="characters" value="${esc(D.car.pr)}" placeholder="1LG, 1KU"></label>
+   <label class="pole" for="u-mot"><span>Kód motoru</span><input id="u-mot" data-in="udaj" data-k="motor" autocomplete="off" autocapitalize="characters" value="${esc(D.car.motor)}" placeholder="CUNA"></label>`,
     zavreno: () => prekresli()
   });
   VSTUP.udaj = el => { const k = el.dataset.k; let v = el.value.toUpperCase(); if (k === 'vin') v = v.replace(/[^A-HJ-NPR-Z0-9]/g, '').slice(0, 17); if (v !== el.value) el.value = v; D.car[k] = v; uloz('car'); if (k === 'vin') $('#vin-dek').innerHTML = dek(); };
@@ -62,12 +62,11 @@ AKCE.udaje = () => {
 
 /* ---------- záloha a data ---------- */
 AKCE.zaloha = () => {
-  const n = Object.keys(H).length;
   otevri('zaloha', {
     nad: 'Data', titul: 'Záloha a data', telo: `<p class="sync" data-sync></p>
-   <section class="blok"><h3>Záloha do souboru</h3><p class="note">V záloze je nájezd, historie servisů (${n} ${sklon(n, 'záznam', 'záznamy', 'záznamů')}), seznam, vlastní ceny a výběr variant.</p><div class="radek"><button type="button" class="btn pri" data-act="export">${ui('stahnout')}Stáhnout zálohu</button><button type="button" class="btn" data-act="exportKopie">${ui('kopie')}Zkopírovat</button></div></section>
-   <section class="blok"><h3>Obnovit ze zálohy</h3><p class="note">Načte zálohu z téhle appky i data ze staré verze. Data v appce se tím přepíšou.</p><div class="radek"><button type="button" class="btn" data-act="importSoubor">${ui('nahrat')}Vybrat soubor</button></div><label class="pole" for="imp-ta"><span>Nebo sem vlož text zálohy</span><textarea id="imp-ta" class="ta" rows="4" spellcheck="false"></textarea></label><div class="radek"><button type="button" class="btn" data-act="importText">Obnovit z textu</button></div></section>
-   <section class="blok"><h3>Začít znovu</h3><p class="note">Smaže nájezd, historii, seznam i vlastní ceny – na všech zařízeních.</p><div class="radek"><button type="button" class="btn nebezp" data-act="smazVse">${ui('kos')}Smazat všechna data</button></div></section>`,
+   <section class="blok"><h3>Záloha do souboru</h3><div class="radek"><button type="button" class="btn pri" data-act="export">${ui('stahnout')}Stáhnout zálohu</button><button type="button" class="btn" data-act="exportKopie">${ui('kopie')}Zkopírovat</button></div></section>
+   <section class="blok"><h3>Obnovit ze zálohy</h3><div class="radek"><button type="button" class="btn" data-act="importSoubor">${ui('nahrat')}Vybrat soubor</button></div><label class="pole" for="imp-ta"><span>Nebo sem vlož text zálohy</span><textarea id="imp-ta" class="ta" rows="4" spellcheck="false"></textarea></label><div class="radek"><button type="button" class="btn" data-act="importText">Obnovit z textu</button></div></section>
+   <section class="blok"><h3>Začít znovu</h3><div class="radek"><button type="button" class="btn nebezp" data-act="smazVse">${ui('kos')}Smazat všechna data</button></div></section>`,
     po: sh => $$('[data-sync]', sh).forEach(kresliSync)
   });
 };

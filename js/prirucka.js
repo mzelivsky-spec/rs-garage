@@ -87,19 +87,19 @@ function zavRadek(z, proc) {
 function zavadyHTML() {
   const F = { vse: () => true, vazne: z => z.z >= 2 && z.z < 9, akce: z => z.z === 9, moje: z => !!zavStav(z.id) && zavStav(z.id) !== 'ne' };
   const pocet = k => ZAVADY.filter(F[k]).length;
-  let h = `<p class="note m-uvod">Nejčastější závady a průšvihy Octavie III RS 2.0 TDI (CUNA, manuál) z dílen, fór a servisních bulletinů. U každé najdeš příznaky, co dělat, díly a zdroje.</p>
+  let h = `
   <div class="m-filtr" role="group" aria-label="Filtr">${[['vse', 'Vše'], ['vazne', 'Vážné'], ['akce', 'Svolávací akce'], ['moje', 'Moje']].map(([k, n]) => `<button type="button" class="cip" data-act="mFiltr" data-f="${k}" aria-pressed="${M.filtr === k}">${n}<small>${pocet(k)}</small></button>`).join('')}</div>`;
   const vyb = ZAVADY.filter(F[M.filtr]);
   if (!vyb.length) return h + `<p class="prazdno">${M.filtr === 'moje' ? 'Zatím nic nesleduješ. U závady dej Sleduji nebo Vyřešeno a objeví se tady.' : 'Nic.'}</p>`;
   ZAV_SK.forEach((n, i) => {
     const zz = vyb.filter(z => z.sk === i).sort((a, b) => (b.z % 9) - (a.z % 9)); if (!zz.length) return;
-    h += `<section class="blok"><div class="blok-h"><h2>${esc(n)}</h2><span class="souhrn">${zz.length}</span></div><ul class="zv-l">${zz.map(z => zavRadek(z)).join('')}</ul>${i === 7 ? `<p class="note m-akce">Jestli se akce týká tvého auta, řekne jen Škoda podle VIN. <button type="button" class="lnk" data-act="mVin">Ověřit VIN u Škody${ui('ven')}</button></p>` : ''}</section>`;
+    h += `<section class="blok"><div class="blok-h"><h2>${esc(n)}</h2><span class="souhrn">${zz.length}</span></div><ul class="zv-l">${zz.map(z => zavRadek(z)).join('')}</ul>${i === 7 ? `<div class="radek m-akce"><button type="button" class="lnk" data-act="mVin">Ověřit VIN u Škody${ui('ven')}</button></div>` : ''}</section>`;
   });
   return h;
 }
 function elektroHTML() {
   const pdf = pdfKarta();
-  const sel = `<label class="pole m-vyr" for="m-vyr"><span>Vůz vyroben</span><select id="m-vyr" data-ch="mVyroba">${VYROBA.map(([v, n]) => `<option value="${v}"${vyroba() === v ? ' selected' : ''}>${n}</option>`).join('')}</select><small>Podle data výroby appka vybere správnou verzi schémat. Datum najdeš v servisní knížce nebo v OBDeleven.</small></label>`;
+  const sel = `<label class="pole m-vyr" for="m-vyr"><span>Vůz vyroben</span><select id="m-vyr" data-ch="mVyroba">${VYROBA.map(([v, n]) => `<option value="${v}"${vyroba() === v ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
   if (!EL) return pdf + sel + '<p class="prazdno">Načítám rejstřík schémat…</p>';
   let h = pdf + sel;
   EL.sk.forEach((n, i) => {
@@ -114,7 +114,7 @@ function elektroHTML() {
 const DRZAKY = { SA: ['Držák A', 'velké pojistky přímo na baterii'], SB: ['Držák B', 'v motorovém prostoru vedle baterie, pod víkem'], SC: ['Držák C', 'v palubní desce vlevo za krytem (strana řidiče)'] };
 function pojistkyHTML() {
   if (!EL) return '<p class="prazdno">Načítám pojistky…</p>';
-  let h = `<p class="note m-uvod">Pojistky, které jsou ve schématech tvého vozu, s hodnotou a s tím, co je na stejné straně schématu. Obsazení se liší podle výbavy – rozhoduje štítek na víčku pojistkové skříňky.</p>`;
+  let h = '';
   Object.keys(DRZAKY).forEach(d => {
     const ff = Object.keys(EL.f).filter(f => f.startsWith(d)); if (!ff.length) return;
     h += `<section class="blok"><div class="blok-h"><h2>${DRZAKY[d][0]}</h2><span class="souhrn">${esc(DRZAKY[d][1])}</span></div><ul class="pj-l">${ff.map(pojRadek).join('')}</ul></section>`;
@@ -134,7 +134,7 @@ function vysledkyHTML(q) {
   if (e.s.length) h += `<section class="blok"><div class="blok-h"><h2>Schémata</h2></div><ul class="el-l">${e.s.map(s => `<li><button type="button" class="el-h" data-act="mStrana" data-p="${verze(s).p0}"><span class="zv-x"><b>${esc(s.n)}</b><small>${esc((s.pr ? 'PR ' + s.pr + ' · ' : '') + 'schéma č. ' + verze(s).no)}</small></span>${ui('dal')}</button></li>`).join('')}</ul></section>`;
   if (e.c.length) h += `<section class="blok"><div class="blok-h"><h2>Součástky ve schématech</h2><span class="souhrn">${e.c.length}</span></div><ul class="sc-l">${e.c.map(x => slozkaRadek(x)).join('')}</ul></section>`;
   if (!EL) h += '<p class="note">Načítám rejstřík schémat…</p>';
-  else if (!h) h = `<p class="prazdno">Nic. Zkus slovo z popisu (pumpa, zámek, kufr), kód chyby (P2453), označení součástky (J519, G450) nebo pojistku (SC18).</p>`;
+  else if (!h) h = `<p class="prazdno">Nic nenalezeno.</p>`;
   return h;
 }
 function slozkaRadek(x) {
@@ -171,7 +171,7 @@ function otevriZavadu(id) {
     ${z.z === 9 ? `<section class="zv-sek"><h3>Ověř svůj vůz</h3><p>VIN ${esc(D.car.vin || VUZ.vin)} zadej na stránce svolávacích akcí Škoda, nebo zavolej na linku 800 600 000.</p><div class="radek zv-btn"><button type="button" class="btn sm" data-act="mVin">${ui('ven')}Ověřit VIN</button><a class="btn sm" href="tel:800600000">Zavolat Škodě</a></div></section>` : ''}
     ${dily.length ? `<section class="zv-sek"><h3>Díly v katalogu</h3><ul class="rows">${dily.map(a => radekDilu(a)).join('')}</ul></section>` : ''}
     ${z.el.length ? `<section class="zv-sek"><h3>Ve schématech</h3><ul class="sc-l" id="zv-el"></ul></section>` : ''}
-    <section class="zv-sek"><h3>Zdroje</h3><ul class="zv-zdr">${z.zdroje.map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}${ui('ven')}</a></li>`).join('')}</ul><p class="note">Stav 12/2026. Ceny jsou orientační.</p></section>`;
+    <section class="zv-sek"><h3>Zdroje</h3><ul class="zv-zdr">${z.zdroje.map(([t, u]) => `<li><a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(t)}${ui('ven')}</a></li>`).join('')}</ul></section>`;
     if (z.el.length) nactiElektro().then(() => kresliZavEl(z, sh)).catch(() => { const u = $('#zv-el', sh); if (u) u.innerHTML = '<li class="note">Rejstřík schémat se nepodařilo načíst.</li>'; });
     $('.sh-f', sh).hidden = false; $('.sh-f', sh).innerHTML = `<div class="zv-pata"><div class="seg" role="group" aria-label="Můj stav">${Object.keys(ZAV_STAV).map(k => `<button type="button" class="cip" data-act="zavStav" data-id="${z.id}" data-s="${k}" aria-pressed="${st === k}">${ZAV_STAV[k]}</button>`).join('')}</div><button type="button" class="btn sm" data-act="zavPoradna" data-id="${z.id}">${ui('poradna')}Poradna</button></div>`;
   };
@@ -213,7 +213,7 @@ async function pdfZjisti() {
 function pdfKarta() {
   if (PDF.stav === 'ok') return `<div class="m-pdf ok" id="m-pdf">${ui('ok')}<span><b>PDF se schématy je v telefonu</b><small>${fmt(EL ? EL.pdf.stran : 3467)} stran · otevře se na správné straně</small></span><button type="button" class="lnk" data-act="pdfPryc">Odebrat</button></div>`;
   if (PDF.stav === 'nacitam') return `<div class="m-pdf" id="m-pdf"><span class="por-pis" aria-hidden="true"><i></i><i></i><i></i></span><span><b>Načítám PDF…</b><small>Kontroluju, že jde o schémata Octavie III</small></span></div>`;
-  return `<div class="m-pdf" id="m-pdf">${ui('blesk')}<span><b>Načti si PDF se schématy</b><small>Wiring diagrams Octavia 3 A7 from February 2017 (27 MB). Uloží se jen v tomhle zařízení, appka ho pak otevře přímo na hledané straně.</small></span><button type="button" class="btn sm pri" data-act="pdfVyber">Načíst PDF</button></div>`;
+  return `<div class="m-pdf" id="m-pdf">${ui('blesk')}<span><b>Načti si PDF se schématy</b><small>Wiring diagrams Octavia 3 A7 · 02/2017 · 27 MB</small></span><button type="button" class="btn sm pri" data-act="pdfVyber">Načíst PDF</button></div>`;
 }
 async function pdfLib() {
   if (PDF.lib) return PDF.lib;
