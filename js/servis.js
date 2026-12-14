@@ -80,23 +80,23 @@ AKCE.ivNa = el => {
    Pořadí paprsků je pevné (PORADI): krátké názvy po stranách, dlouhé nahoře/dole a na úhlopříčkách, ať se popisky vejdou. */
 function kondiceHTML() {
   const PORADI = ['olej', 'brzdkap', 'stk', 'rozvody', 'kabina', 'palivo', 'sterace', 'vzduch'], poz = it => { const i = PORADI.indexOf(it.id); return i < 0 ? 99 : i; };
-  const L = INTERVALY.slice().sort((a, b) => poz(a) - poz(b)).map(it => ({ it: ivEff(it), s: stavIntervalu(it) })), n = L.length, cx = 195, cy = 146, R = 100, pul = 180 / n - 3.5;
+  const L = INTERVALY.slice().sort((a, b) => poz(a) - poz(b)).map(it => ({ it: ivEff(it), s: stavIntervalu(it) })), n = L.length, cx = 195, cy = 150, R = 100, pul = 180 / n - 3.5;
+  const dalsi = intervalyPodleNutnosti().find(x => x.s.u != null && x.s.c !== 'over');
   const p = (a, r) => { const t = (a - 90) * Math.PI / 180; return [+(cx + r * Math.cos(t)).toFixed(1), +(cy + r * Math.sin(t)).toFixed(1)]; };
   const klin = (a, r) => { const q0 = p(a - pul, r), q1 = p(a + pul, r); return `M${cx} ${cy}L${q0[0]} ${q0[1]}A${r} ${r} 0 0 1 ${q1[0]} ${q1[1]}Z`; };
-  let sit = '', kl = '', pop = ''; const sr = [];
+  let sit = '', kl = '';
   [.25, .5, .75, 1].forEach(k => { sit += `<polygon class="kd-sit${k === 1 ? ' v' : ''}" points="${L.map((_, i) => p(i * 360 / n, R * k).join(',')).join(' ')}"/>`; });
   L.forEach((x, i) => {
-    const a = i * 360 / n, s = x.s, zn = s.u != null, po = zn && s.c === 'over', lv = !zn ? 'na' : (po ? 'over ' : '') + ivUroven(s), zb = zn ? ivZbyvaPodil(s) : 0;
+    const a = i * 360 / n, s = x.s, zn = s.u != null, po = zn && s.c === 'over', pr = dalsi && dalsi.it.id === x.it.id, lv = !zn ? 'na' : (po ? 'over ' : '') + ivUroven(s) + (pr ? ' pristi' : ''), zb = zn ? ivZbyvaPodil(s) : 0;
     const q = p(a, R); sit += `<line class="kd-pa" x1="${cx}" y1="${cy}" x2="${q[0]}" y2="${q[1]}"/>`;
-    kl += `<g class="kd-k ${lv}"><path class="kd-bg" d="${klin(a, R)}"/>${zn ? `<path class="kd-f" d="${klin(a, Math.max(6, zb * R))}"/>` : ''}</g>`;
     const t = p(a, R + 18), sn = Math.sin(a * Math.PI / 180), up = Math.cos(a * Math.PI / 180), anch = Math.abs(sn) < .3 ? 'middle' : sn > 0 ? 'start' : 'end', y = +(t[1] - 2 - up * 9).toFixed(1);
-    pop += `<text class="kd-t ${lv}" x="${t[0]}" y="${y}" text-anchor="${anch}"><tspan class="kd-n">${esc(x.it.kr || x.it.n)}</tspan><tspan class="kd-v" x="${t[0]}" dy="15">${!zn ? '?' : po ? 'PO TERMÍNU' : Math.round(zb * 100) + ' %'}</tspan></text>`;
-    sr.push(x.it.n + ': ' + (!zn ? 'nezapsáno' : po ? 'po termínu' : 'zbývá ' + Math.round(zb * 100) + ' %'));
+    const hod = !zn ? '?' : po ? 'PO TERMÍNU' : Math.round(zb * 100) + ' %', stav = !zn ? 'nezapsáno' : po ? 'po termínu' : 'zbývá ' + Math.round(zb * 100) + ' %';
+    kl += `<a class="kd-k ${lv}" href="#servis" data-act="ivNa" data-id="${x.it.id}" aria-label="${esc(x.it.n)}: ${stav}${pr ? ', příští servis' : ''}. Otevřít v Deníku."><path class="kd-bg" d="${klin(a, R)}"/>${zn ? `<path class="kd-f" d="${klin(a, Math.max(6, zb * R))}"/>` : ''}<text class="kd-t" x="${t[0]}" y="${y}" text-anchor="${anch}"><tspan class="kd-n">${esc(x.it.kr || x.it.n)}</tspan><tspan class="kd-v" x="${t[0]}" dy="15">${pr ? 'PŘÍŠTÍ · ' : ''}${hod}</tspan></text></a>`;
   });
-  return `<button type="button" class="kd" data-act="jdi" data-kam="servis" aria-label="Kondice vozu. ${esc(sr.join(', '))}. Otevřít Deník."><svg viewBox="0 0 390 292" aria-hidden="true">${sit}${kl}<circle class="kd-hub" cx="${cx}" cy="${cy}" r="4"/>${pop}</svg></button>`;
+  return `<div class="kd"><svg viewBox="0 0 390 300" role="group" aria-label="Kondice vozu">${sit}${kl}<circle class="kd-hub" cx="${cx}" cy="${cy}" r="4"/></svg></div>`;
 }
 /* karta výkonu: Stage 1 proti sériovému stavu (čísla z VUZ.fakta, nic dalšího se nedopočítává) */
-function vykonHTML() {
+function vykonHTML(bezMotoru) {
   const fakt = n => (VUZ.fakta.find(f => f[0] === n) || []), f = fakt('Výkon');
   const cti = t => [+(String(t || '').match(/(\d+)\s*kW/) || [])[1] || 0, +(String(t || '').match(/(\d+)\s*N·m/) || [])[1] || 0];
   const [kw, nm] = cti(f[1]), [kw0, nm0] = cti(String(f[2] || '').split('sériově')[1]);
@@ -104,7 +104,7 @@ function vykonHTML() {
   const radek = (n, v, v0, jed, max) => { const a = v0 / max * 100, b = v / max * 100, d = v - v0;
     return `<div class="vyk-st"><span class="vyk-l">${n}</span><span class="vyk-v">${v}<small>${jed}</small><em>${d >= 0 ? '+' : '−'}${Math.abs(d)}</em><span class="sr"> (sériově ${v0} ${jed})</span></span><span class="vyk-bar" aria-hidden="true"><i class="s" style="width:${a.toFixed(1)}%"></i><i class="g" style="left:${Math.min(a, b).toFixed(1)}%;width:${Math.abs(b - a).toFixed(1)}%"></i></span></div>`; };
   const motor = [fakt('Motor')[1] ? fakt('Motor')[1] + ' ' + VUZ.motor : '', fakt('Převodovka')[1] || ''].filter(Boolean).join(' · ');
-  return `<section class="vyk" aria-label="Výkon vozu"><div class="vyk-t"><span class="vyk-cls"><b>${esc(VUZ.ladeni.toUpperCase())}</b><span>${kw} kW</span></span>${motor ? `<span class="vyk-car">${esc(motor)}</span>` : ''}</div>
+  return `<section class="vyk" aria-label="Výkon vozu"><div class="vyk-t"><span class="vyk-cls"><b>${esc(VUZ.ladeni.toUpperCase())}</b><span>${kw} kW</span></span>${motor && !bezMotoru ? `<span class="vyk-car">${esc(motor)}</span>` : ''}</div>
    ${radek('Výkon', kw, kw0, 'kW', 200)}${radek('Točivý moment', nm, nm0, 'N·m', 500)}
    <p class="vyk-leg" aria-hidden="true"><i></i>sériově ${kw0} kW · ${nm0} N·m<i class="g"></i>${esc(VUZ.ladeni)}</p></section>`;
 }
@@ -205,7 +205,6 @@ function kresliServis() {
   $('#servis-in').innerHTML = `
   <div class="dn-top"><div class="dn-strip">${vin ? `<span class="dn-vin"><span class="dn-l">VIN</span><b>${esc(vin)}</b>${ui('ok', 'dn-ok')}<span class="sr">ověřeno</span></span>` : ''}</div>
   <button type="button" class="btn pri dn-cta" data-act="zaznamNovy">${ui('servis')}Zapsat servis</button></div>
-  ${vykonHTML()}
   <section class="blok ivp" aria-labelledby="ivp-t"><div class="ivp-h"><h2 id="ivp-t">Servisní intervaly</h2><div class="odo dn-odo"><button type="button" class="odo-b" data-act="najezd" aria-label="Nájezd ${o == null ? 'není zadaný' : fmt(o) + ' kilometrů'}. Upravit."><span class="dn-l">Nájezd:</span><b>${o == null ? 'zadej' : fmt(o) + ' km'}</b>${ui('tachometr')}</button></div></div>${pristiHTML(S)}<ul class="ivs">${S.map(intervalHTML).join('')}</ul></section>
   <section class="blok hzp" aria-labelledby="hz-t"><div class="ivp-h"><h2 id="hz-t">Historie</h2>${HI.length ? `<span class="hz-poc">${HI.length} ${sklon(HI.length, 'záznam', 'záznamy', 'záznamů')}</span>` : ''}</div>${celkem ? `<div class="hz-sum"><span>Do auta celkem</span><b>${esc(fmt(celkem))}<small>Kč</small></b></div>` : ''}${HI.length ? `<ol class="hist">${hist}</ol>` : `<p class="prazdno">Zatím žádný záznam.</p>`}</section>`;
 }

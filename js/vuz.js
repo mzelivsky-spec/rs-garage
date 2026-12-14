@@ -21,20 +21,24 @@ document.addEventListener('submit', e => {
 });
 const FORMULARE = {};
 function vinHTML(v) { return `<span class="vin" aria-label="VIN ${esc(v)}">${esc(v).split('').map((ch, i) => `<i class="${i < 3 ? 'w' : i === 9 ? 'y' : i >= 11 ? 's' : ''}">${ch}</i>`).join('')}</span>`; }
+/* rozbalovátko VIN a PR kódů si pamatuje stav, dokud je appka otevřená */
+let vzRozb = false;
+AKCE.vzRozb = el => { setTimeout(() => { vzRozb = el.parentElement.open; }); };
 function kresliVuz() {
-  const c = D.car, S = intervalyPodleNutnosti(), sz = soucetSeznamu(), vyk = vykonHTML();
+  const c = D.car, S = intervalyPodleNutnosti(), sz = soucetSeznamu(), vyk = vykonHTML(true);
   const pr = String(c.pr || '').split(/[,\s]+/).filter(Boolean), fakta = VUZ.fakta.filter(f => !(vyk && f[0] === 'Výkon'));
   const box = $('#vuz-info'); if (!box) return;
   box.innerHTML = `
   ${najezdHTML()}
   ${vyk}
   <section class="blok vz-b vz-kd"><div class="blok-h"><h2>Kondice vozu</h2><button type="button" class="lnk" data-act="jdi" data-kam="servis">Deník${ui('dal')}</button></div>
-   ${S.some(x => x.s.u != null) ? `${kondiceHTML()}${pristiHTML(S)}` : '<p class="prazdno">Zatím nic nezapsáno.</p>'}</section>
+   ${S.some(x => x.s.u != null) ? kondiceHTML() : '<p class="prazdno">Zatím nic nezapsáno.</p>'}</section>
   ${sz.n ? `<button type="button" class="pruh" data-act="seznam">${ui('seznam')}<span><b>Seznam k nákupu</b><small>${sz.n} ${sklon(sz.n, 'položka', 'položky', 'položek')}${sz.kc ? ' · ' + cena(sz.kc) : ''}</small></span>${ui('dal')}</button>` : ''}
   <section class="blok vz-b"><div class="blok-h"><h2>Vůz</h2><button type="button" class="lnk" data-act="udaje">Upravit údaje${ui('dal')}</button></div>
    <dl class="vz-f">${fakta.map(f => `<div><dt>${esc(f[0])}</dt><dd>${esc(f[1])}${f[0] === 'Motor' && c.motor ? ' ' + esc(c.motor) : ''}${f[2] ? `<small>${esc(f[2])}</small>` : ''}</dd></div>`).join('')}<div><dt>SPZ</dt><dd>${esc(VUZ.spz)}</dd></div></dl>
-   <div class="vinr"><span class="vinr-l">VIN</span>${vinHTML(c.vin || '—')}<button type="button" class="ibtn" data-act="kopie" data-t="${esc(c.vin || '')}" aria-label="Zkopírovat VIN">${ui('kopie')}</button></div>
-   ${pr.length ? `<ul class="prl">${pr.map(k => `<li><code>${esc(k)}</code><span>${esc(VUZ.prPopis[k] || '')}</span></li>`).join('')}</ul>` : ''}</section>
+   <details class="rozb"${vzRozb ? ' open' : ''}><summary data-act="vzRozb"><span class="rozb-t">VIN a PR kódy</span><span class="rozb-m">${pr.length ? esc(pr.join(' · ')) : ''}</span>${ui('dolu', 'rozb-s')}</summary>
+    <div class="vinr"><span class="vinr-l">VIN</span>${vinHTML(c.vin || '—')}<button type="button" class="ibtn" data-act="kopie" data-t="${esc(c.vin || '')}" aria-label="Zkopírovat VIN">${ui('kopie')}</button></div>
+    ${pr.length ? `<ul class="prl">${pr.map(k => `<li><code>${esc(k)}</code><span>${esc(VUZ.prPopis[k] || '')}</span></li>`).join('')}</ul>` : ''}</details></section>
   <section class="blok"><div class="menu"><button type="button" data-act="zaloha">${ui('stahnout')}<span>Záloha a data</span>${ui('dal')}</button>${sdileni ? `<button type="button" data-act="sdilet">${ui('ven')}<span>Sdílet appku${sdileni.description ? `<small>${esc(sdileni.description)}</small>` : ''}</span>${ui('dal')}</button>` : ''}</div>
    <p class="sync" data-sync></p></section>
   <p class="pata">RS GARAGE ${esc(VERZE)} · Ceny jsou orientační (${esc(CENY_K)}).<br>3D model: „2017 Skoda Octavia Combi“, BloxBloger (Sketchfab, CC BY-NC 4.0), upraveno na RS.</p>`;

@@ -913,7 +913,7 @@ button.por-st::after{content:"";width:6px;height:6px;margin:0 0 3px 8px;display:
 .cst-c small{font-size:12.5px;color:var(--mute);line-height:1.25}
 .cst-b{display:flex;gap:6px;align-items:center;margin-left:auto}
 .cst-b .btn.on{border-color:var(--acc);background:var(--acc-soft)}
-.cst-o{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 4px}
+.cst-o{display:block;padding:4px 0 6px}
 .cst-p{margin:8px 0 4px;font-size:13.5px;color:var(--mute)}
 #x3-leg .poz{cursor:pointer;background:none;color:inherit;text-align:left}
 #x3-leg .poz[aria-pressed=true]{border-color:var(--acc);background:var(--acc-soft)}
@@ -1028,7 +1028,7 @@ button.por-st::after{content:"";width:6px;height:6px;margin:0 0 3px 8px;display:
 .vz-b>.blok-h{min-height:40px;margin-bottom:10px;border:0}
 .vz-b>.blok-h h2{display:flex;align-items:center;gap:10px;font:700 clamp(17px,5.1vw,20px)/1 var(--fd);font-style:italic;letter-spacing:.5px;text-transform:uppercase;color:#fff;white-space:nowrap}
 .vz-b>.blok-h h2::before{content:"";flex:none;width:7px;height:21px;background:var(--acc);transform:skewX(-14deg);box-shadow:0 0 14px rgba(255,138,31,.7)}
-.kd{display:block;width:100%;padding:4px 0 0;border-radius:14px;background:radial-gradient(60% 58% at 50% 50%,rgba(255,138,31,.07),transparent 70%)}
+.kd{padding:4px 0 0;border-radius:14px;background:radial-gradient(60% 58% at 50% 50%,rgba(255,138,31,.07),transparent 70%)}
 .kd svg{display:block;width:100%;height:auto;overflow:visible}
 .kd-sit{fill:none;stroke:rgba(255,255,255,.07);stroke-width:1}
 .kd-sit.v{stroke:rgba(255,255,255,.18)}
@@ -1041,9 +1041,14 @@ button.por-st::after{content:"";width:6px;height:6px;margin:0 0 3px 8px;display:
 .kd-hub{fill:var(--acc)}
 .kd-n{font:600 14px var(--fd);letter-spacing:.4px;text-transform:uppercase;fill:var(--mute)}
 .kd-v{font:700 15px var(--fd);font-style:italic;letter-spacing:.4px;fill:var(--lv,var(--dim))}
-.kd-t.na .kd-v{fill:var(--dim);font-style:normal}
-.kd-t.over .kd-v{fill:var(--acc)}
-.kd:hover .kd-sit.v{stroke:rgba(255,255,255,.28)}
+.kd-k.na .kd-v{fill:var(--dim);font-style:normal}
+.kd-k.over .kd-v,.kd-k.pristi .kd-v{fill:var(--acc)}
+.kd-k{cursor:pointer;outline:none}
+.kd-k:hover .kd-bg{fill:rgba(255,255,255,.07)}
+.kd-k:hover .kd-n{fill:#fff}
+.kd-k:focus-visible .kd-bg{stroke:#fff;stroke-width:2}
+.kd-k.pristi .kd-bg{stroke:var(--acc);stroke-width:1.5}
+@media (prefers-reduced-motion:no-preference){.kd-k.pristi .kd-bg{animation:kdpr 2.2s ease-in-out infinite}@keyframes kdpr{50%{stroke-opacity:.35}}}
 .kd-leg{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;margin:2px 0 14px;font:500 12px/1.2 var(--f);color:var(--dim)}
 .kd-leg i{width:12px;height:8px;background:var(--acc);opacity:.85;transform:skewX(-14deg)}
 .kd-leg i.na{margin-left:12px;background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3);opacity:1}
@@ -1147,6 +1152,30 @@ button.por-st::after{content:"";width:6px;height:6px;margin:0 0 3px 8px;display:
   #sh-vuz .vuz-info>.vz-kd{grid-column:2;grid-row:1/span 9;margin-top:0}
   #sh-vuz .kd svg{max-width:500px;margin:0 auto}
 }
+
+/* ===== rozbalovátko (jednotné pro celou appku) ===== */
+.rozb{margin-top:12px;background:#17191e;clip-path:polygon(0 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%);box-shadow:inset 2px 0 0 rgba(255,255,255,.14)}
+.rozb[open]{padding-bottom:12px;box-shadow:inset 2px 0 0 var(--acc)}
+.rozb>summary{display:flex;align-items:center;gap:12px;min-height:52px;padding:0 14px;cursor:pointer;list-style:none}
+.rozb>summary::-webkit-details-marker{display:none}
+.rozb>summary:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+.rozb-t{flex:none;font:700 15px/1 var(--fd);font-style:italic;letter-spacing:.6px;text-transform:uppercase;color:#fff}
+.rozb-m{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:right;font:700 13px/1 var(--fd);font-style:italic;letter-spacing:.5px;color:var(--acc-t)}
+.rozb-s{flex:none;width:18px;height:18px;color:var(--acc);transition:transform .2s}
+.rozb[open] .rozb-s{transform:rotate(180deg)}
+.rozb>:not(summary){margin-left:14px;margin-right:14px}
+.rozb .vinr{margin-top:2px}
+/* ===== lišta dílu: obchody v mřížce ===== */
+.cst-hl .cst-s{width:15px;height:15px;margin-left:2px;transition:transform .2s}
+.cst-hl[aria-expanded=true] .cst-s{transform:rotate(180deg)}
+.obm{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.obm a{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0;min-height:44px;padding:0 12px;background:var(--s1);color:var(--ink);text-decoration:none;font:600 14px/1.2 var(--f);clip-path:polygon(5px 0,100% 0,calc(100% - 5px) 100%,0 100%)}
+.obm a span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.obm a .i{flex:none;width:15px;height:15px;color:var(--acc)}
+.obm a:hover{background:var(--s3)}
+.obm a.obm-z{grid-column:1/-1;justify-content:center;background:var(--acc);color:var(--acc-ink);font:700 14px/1 var(--fd);font-style:italic;letter-spacing:.6px;text-transform:uppercase}
+.obm a.obm-z .i{color:var(--acc-ink)}
+.obm a.obm-z:hover{background:#ff9a3c}
 
 /* samostatná appka mimo Clauda: poradna se otevírá ve verzi v Claudovi, instalace z Clauda tu není, VIN se ukáže, až ho majitel zadá */
 .samostatna #uvod-app{display:none!important}
