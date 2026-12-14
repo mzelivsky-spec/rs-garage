@@ -108,6 +108,22 @@ function naSchema(m) {
     p.sch = { fill, line }; p.mats = [];
   });
 }
+/* Přiřazení čísel do pozic: nejmenší součet délek vodicích čar (Hungarian). Takové přiřazení se nikdy nekříží –
+   kdyby se dvě čáry křížily, prohozením by byly kratší. cena[i][j], n ≤ m → pro každý řádek index sloupce */
+function prirad(cena, n, m) {
+  const u = new Float64Array(n + 1), q = new Float64Array(m + 1), p = new Int32Array(m + 1), way = new Int32Array(m + 1);
+  for (let i = 1; i <= n; i++) {
+    p[0] = i; let j0 = 0; const minv = new Float64Array(m + 1).fill(Infinity), used = new Uint8Array(m + 1);
+    do {
+      used[j0] = 1; const i0 = p[j0]; let d = Infinity, j1 = 0;
+      for (let j = 1; j <= m; j++) if (!used[j]) { const cu = cena[i0 - 1][j - 1] - u[i0] - q[j]; if (cu < minv[j]) { minv[j] = cu; way[j] = j0; } if (minv[j] < d) { d = minv[j]; j1 = j; } }
+      for (let j = 0; j <= m; j++) if (used[j]) { u[p[j]] += d; q[j] -= d; } else minv[j] -= d;
+      j0 = j1;
+    } while (p[j0] !== 0);
+    do { const j1 = way[j0]; p[j0] = p[j1]; j0 = j1; } while (j0);
+  }
+  const res = new Int32Array(n).fill(-1); for (let j = 1; j <= m; j++) if (p[j]) res[p[j] - 1] = j - 1; return res;
+}
 export async function partViewer(host, src, opts = {}) {
   const S = !!opts.schema;
   if (S) { if (!SV) { const r = new THREE.WebGLRenderer({ antialias: true, alpha: true }); r.setClearColor(0xffffff, 0); SV = { r }; } }
@@ -139,41 +155,72 @@ export async function partViewer(host, src, opts = {}) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'x3pin'; b.textContent = p.c || i + 1;
     b.setAttribute('aria-label', (p.c || i + 1) + '. ' + p.n); b.addEventListener('click', () => api.highlight(sel === i ? -1 : i, true)); pins.appendChild(b); p.el = b;
   });
+  const polomer = w => w < 420 && host.closest('.mnoho') ? 13 : 15;
+  /* záběr: bez čísel jako dřív (posun kvůli vložce v rohu); s čísly po obvodu se model zmenší a vycentruje mezi sloupce čísel */
+  /* pozice pro čísla: sloupec vlevo (xl) a vpravo (xr), mimo tlačítka. Když se nevejdou, nejdřív se zhustí,
+     až pak přibude ke každé straně druhý sloupec (vnitřní, blíž k modelu). */
+  const pozice = (w, h, R, ob, xl, xr, n) => {
+    const sl = (x0, smer, krok) => { const x = Math.max(R + 3, Math.min(w - R - 3, x0)), s = [];
+      for (let y = R + 3; y <= h - R - 3; y += krok) if (!ob.some(q => x + R > q.l - 3 && x - R < q.r + 3 && y + R > q.t - 3 && y - R < q.b + 3)) s.push({ x, y, smer });
+      return { x, s }; };
+    for (const krok of [R * 2 + 4, R * 2 + 2, R * 2 + 1]) { const L = sl(xl, -1, krok), P = sl(xr, 1, krok); if (L.s.length + P.s.length >= n) return { s: [...L.s, ...P.s], dvoji: false }; }
+    const krok = R * 2 + 4, L = sl(xl, -1, krok), P = sl(xr, 1, krok);
+    return { s: [...L.s, ...P.s, ...sl(L.x + krok, -1, krok).s, ...sl(P.x - krok, 1, krok).s], dvoji: true };
+  };
+  let ramec = null, prepocet = true, zb = null, zc = null;   // záběr: cíl a aktuální stav {z: zoom, x, y: posun obrazu v px}
+  const v = V3(), naZaber = () => { const w = host.clientWidth, h = host.clientHeight; cam.zoom = zc.z; cam.setViewOffset(w, h, zc.x, zc.y, w, h); cam.updateProjectionMatrix(); };
+  const zaber = () => {
+    const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
+    ramec = null; zb = { z: 1, x: opts.posun ? w * opts.posun[0] : 0, y: opts.posun ? h * opts.posun[1] : 0 };
+    if (vse) {
+      cam.zoom = 1; cam.clearViewOffset(); cam.updateProjectionMatrix();
+      m.g.updateMatrixWorld(true); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+      m.g.traverse(o => { if (!o.isMesh || !o.geometry.attributes.position) return; let k = o; while (k) { if (!k.visible) return; k = k.parent; }
+        const pa = o.geometry.attributes.position, st = Math.max(1, Math.ceil(pa.count / 1500));
+        for (let i = 0; i < pa.count; i += st) { v.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld).project(cam); if (v.z > 1) continue;
+          const px = (v.x * .5 + .5) * w, py = (-v.y * .5 + .5) * h; if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py; } });
+      if (x1 > x0 && y1 > y0) {
+        const R = polomer(w), ob = opts.prekazky ? opts.prekazky() : [], bok = R * 2 + 30 + (pozice(w, h, R, ob, R + 3, w - R - 3, cislovane.length).dvoji ? R * 2 + 4 : 0);
+        const top = Math.max(R, ...ob.filter(o => o.b < h * .35).map(o => o.b + 8)), dol = Math.min(h - R, ...ob.filter(o => o.t > h * .65).map(o => o.t - 8));
+        const s = Math.min((w - 2 * bok) / (x1 - x0), (dol - top) / (y1 - y0), 1.3);
+        const tx = w / 2, ty = (top + dol) / 2, cx = w / 2 + ((x0 + x1) / 2 - w / 2) * s, cy = h / 2 + ((y0 + y1) / 2 - h / 2) * s;
+        zb = { z: s, x: cx - tx, y: cy - ty }; ramec = { l: tx - (x1 - x0) * s / 2, r: tx + (x1 - x0) * s / 2 };
+      }
+    }
+    if (!zc) zc = { ...zb }; naZaber();
+  };
   const size = () => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; r.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); r.setSize(w, h, false); cam.aspect = w / h;
-    if (opts.posun) cam.setViewOffset(w, h, w * opts.posun[0], h * opts.posun[1], w, h);   // obraz posunutý stranou, ať díl nezakrývá vložka v rohu
-    cam.updateProjectionMatrix(); dirty = 2; };
+    cam.updateProjectionMatrix(); prepocet = true; dirty = 2; };
   const ro = new ResizeObserver(size); ro.observe(host); size();
   ctl.addEventListener('change', () => { dirty = 2; }); ctl.addEventListener('start', () => opts.onTouch && opts.onTouch());
-  const v = V3();
   const loop = () => {
     if (dead) return; raf = requestAnimationFrame(loop);
     if (Math.abs(target - cur) > .001) { cur += (target - cur) * .12; explode(m, cur); dirty = 2; }
     if (ctl.update()) dirty = 1; if (dirty <= 0) return; dirty--;
+    { const klid = Math.abs(target - cur) <= .001; if (prepocet && (!vse || !zc || klid)) { if (!vse || klid) prepocet = false; zaber(); } }
+    if (zb && zc && (zb.z !== zc.z || zb.x !== zc.x || zb.y !== zc.y)) {   // plynulý přechod záběru (zapnutí čísel, otočení telefonu)
+      const k = .2; let hotovo = true;
+      for (const q of ['z', 'x', 'y']) { zc[q] += (zb[q] - zc[q]) * k; if (Math.abs(zb[q] - zc[q]) < (q === 'z' ? .002 : .5)) zc[q] = zb[q]; else hotovo = false; }
+      naZaber(); if (!hotovo) dirty = 2;
+    }
     r.render(sc, cam);
-    const w = host.clientWidth, h = host.clientHeight, ob = opts.prekazky ? opts.prekazky() : [], R = w < 420 && host.closest('.mnoho') ? 13 : 15;
+    const w = host.clientWidth, h = host.clientHeight, ob = opts.prekazky ? opts.prekazky() : [], R = polomer(w);
     const pts = cislovane.map(p => { kotva(p, v).project(cam); return { p, ax: (v.x * .5 + .5) * w, ay: (-v.y * .5 + .5) * h, vis: v.z <= 1, on: p.el.classList.contains('on') }; });
     const vid = pts.filter(o => o.vis);
     if (vse) {
-      /* po obvodu: čísla ve sloupcích vlevo a vpravo od modelu, každé co nejblíž výšce svého dílu, nic přes sebe ani přes tlačítka;
-         když se nevejdou, přibude ke každé straně druhý sloupec blíž k modelu */
-      const krok = R * 2 + 4, minX = Math.min(...vid.map(o => o.ax)), maxX = Math.max(...vid.map(o => o.ax));
-      const sloupec = x0 => { const x = Math.max(R + 3, Math.min(w - R - 3, x0)), s = [];
-        for (let y = R + 3; y <= h - R - 3; y += krok) if (!ob.some(q => x + R > q.l - 4 && x - R < q.r + 4 && y + R > q.t - 4 && y - R < q.b + 4)) s.push(y);
-        return { x, s }; };
-      const rozdel = (G, sl) => { const S2 = G.slice().sort((a, b) => a.ay - b.ay); let pred = -1;
-        S2.forEach((o, k) => { const hi = sl.s.length - (S2.length - k); let best = -1;
-          for (let s = pred + 1; s <= hi; s++) if (best < 0 || Math.abs(sl.s[s] - o.ay) < Math.abs(sl.s[best] - o.ay)) best = s;
-          pred = best < 0 ? pred : best; o.x = sl.x; o.y = best < 0 ? Math.max(R + 3, Math.min(h - R - 3, o.ay)) : sl.s[best]; o.smer = sl.smer; }); };
-      const srt = vid.slice().sort((a, b) => a.ax - b.ax), n = srt.length;
-      const Lo = Object.assign(sloupec(minX - 46), { smer: -1 }), Ro = Object.assign(sloupec(maxX + 46), { smer: 1 });
-      let C = [Lo, Ro];
-      if (n > Lo.s.length + Ro.s.length) C = [Lo, Object.assign(sloupec(Lo.x + krok + 2), { smer: -1 }), Object.assign(sloupec(Ro.x - krok - 2), { smer: 1 }), Ro];
-      const capL = C.slice(0, C.length / 2).reduce((s, k) => s + k.s.length, 0), capR = C.slice(C.length / 2).reduce((s, k) => s + k.s.length, 0);
-      const nL = Math.max(0, Math.min(capL, Math.max(n - capR, Math.ceil(n / 2))));
-      const vlevo = srt.slice(0, nL), vpravo = srt.slice(nL);
-      if (C.length === 2) { rozdel(vlevo, C[0]); rozdel(vpravo, C[1]); }
-      else { const a = Math.min(C[0].s.length, vlevo.length), b = Math.max(0, vpravo.length - C[2].s.length);
-        rozdel(vlevo.slice(0, a), C[0]); rozdel(vlevo.slice(a), C[1]); rozdel(vpravo.slice(0, vpravo.length - b), C[2]); rozdel(vpravo.slice(vpravo.length - b), C[3]); }
+      /* po obvodu (jako ETKA): sloupec vlevo a vpravo od modelu, mimo tlačítka; když se nevejdou, přibude druhý blíž k modelu.
+         Čísla se do pozic rozdělí tak, aby byl součet čar co nejkratší – pak se žádné dvě nekříží. */
+      const gap = R + 26;
+      let minX = Math.min(...vid.map(o => o.ax)), maxX = Math.max(...vid.map(o => o.ax));
+      if (ramec) { minX = Math.min(minX, ramec.l); maxX = Math.max(maxX, ramec.r); }
+      let poz = pozice(w, h, R, ob, minX - gap, maxX + gap, vid.length);
+      if (poz.dvoji) poz = pozice(w, h, R, ob, minX - gap - R * 2 - 4, maxX + gap + R * 2 + 4, vid.length);
+      const sloty = poz.s;
+      const n = Math.min(vid.length, sloty.length), kdo = vid.slice(0, n);
+      const cena = kdo.map(o => sloty.map(s => Math.hypot(o.ax - (s.x - s.smer * (R + 10)), o.ay - s.y)));
+      const res = n ? prirad(cena, n, sloty.length) : [];
+      kdo.forEach((o, k) => { const s = sloty[res[k]]; if (s) { o.x = s.x; o.y = s.y; o.smer = s.smer; } });
+      vid.slice(n).forEach(o => { o.x = o.ax; o.y = Math.max(R + 3, o.ay - 34); o.smer = 0; });
     } else {
       /* tečky: číslo jen u vybraného dílu, nad ním */
       const placed = [];
@@ -189,7 +236,9 @@ export async function partViewer(host, src, opts = {}) {
       if (!o.vis) return;
       if (tec) { el.style.transform = `translate(${(o.ax - 15).toFixed(1)}px,${(o.ay - 15).toFixed(1)}px)`; return; }
       el.style.transform = `translate(${(o.x - 15).toFixed(1)}px,${(o.y - 15).toFixed(1)}px)`;
-      const body = o.smer ? `${o.ax.toFixed(1)},${o.ay.toFixed(1)} ${(o.x - o.smer * (R + 10)).toFixed(1)},${o.y.toFixed(1)} ${(o.x - o.smer * R).toFixed(1)},${o.y.toFixed(1)}` : `${o.ax.toFixed(1)},${o.ay.toFixed(1)} ${o.x.toFixed(1)},${(o.y + R).toFixed(1)}`;
+      const ex = o.x - o.smer * (R + 10), za = o.smer && (o.ax - ex) * o.smer > 0, dl = Math.hypot(o.ax - o.x, o.ay - o.y) || 1;
+      const body = o.smer && !za ? `${o.ax.toFixed(1)},${o.ay.toFixed(1)} ${ex.toFixed(1)},${o.y.toFixed(1)} ${(o.x - o.smer * R).toFixed(1)},${o.y.toFixed(1)}`
+        : `${o.ax.toFixed(1)},${o.ay.toFixed(1)} ${(o.x + (o.ax - o.x) / dl * R).toFixed(1)},${(o.y + (o.ay - o.y) / dl * R).toFixed(1)}`;;
       svg += `<polyline points="${body}"${o.on ? ' class="on"' : ''}/><circle cx="${o.ax.toFixed(1)}" cy="${o.ay.toFixed(1)}" r="2.5"${o.on ? ' class="on"' : ''}/>`;
     });
     lead.setAttribute('viewBox', `0 0 ${w} ${h}`); lead.innerHTML = svg;
@@ -204,8 +253,8 @@ export async function partViewer(host, src, opts = {}) {
         p.mats.forEach(mm => { if (mm.userData.e0 === undefined) { mm.userData.e0 = mm.emissive.getHex(); mm.userData.ei = mm.emissiveIntensity; } mm.emissive.setHex(on ? ACCENT : mm.userData.e0); mm.emissiveIntensity = on ? .5 : mm.userData.ei; }); });
       dirty = 2; if (fromPin && opts.onSelect && !Array.isArray(sel)) opts.onSelect(sel);
     },
-    setExplode(on) { target = on ? 1 : 0; },
-    setCisla(on) { vse = S || !!on; dirty = 2; },
+    setExplode(on) { target = on ? 1 : 0; prepocet = true; },
+    setCisla(on) { vse = S || !!on; prepocet = true; dirty = 2; },
     dispose() { dead = true; cancelAnimationFrame(raf); ro.disconnect(); ctl.dispose(); disposeTree(m.g); if (cv.parentNode === host) host.removeChild(cv); lead.remove(); pins.remove(); }
   };
   loop();
