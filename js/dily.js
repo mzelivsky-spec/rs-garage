@@ -170,7 +170,7 @@ async function nactiX3(a) {
   const z = ++x3Zeton, host = $('#x3');
   try {
     const B = await import(m3Url('js/b3.js')); if (z !== x3Zeton) return;
-    const v = await B.partViewer(host, a.glb ? { url: m3Url(soubor('dily/' + a.id + '.glb')) } : { dil: a.id }, { schema: mediaRezim === 'schema', onSelect: i => zvyrazni(i, true), onTouch: () => { const s = $('#x3-tip'); if (s) s.remove(); }, posun: mediaRezim === 'schema' ? [0, -.07] : [0, -.06], okraj: mediaRezim === 'schema' ? .8 : .88, prekazky: () => { const hb = host.getBoundingClientRect(); return $$('#dil-media .media-a, #dil-media .media-b, #x3-tip').map(e => { const r = e.getBoundingClientRect(); return r.width ? { l: r.left - hb.left, t: r.top - hb.top, r: r.right - hb.left, b: r.bottom - hb.top } : null; }).filter(Boolean); } });
+    const v = await B.partViewer(host, a.glb ? { url: m3Url(soubor('dily/' + a.id + '.glb')) } : { dil: a.id }, { schema: mediaRezim === 'schema', onSelect: i => zvyrazni(i, true), onTouch: () => { const s = $('#x3-tip'); if (s) s.remove(); }, posun: mediaRezim === 'schema' ? [0, -.07] : [0, -.06], okraj: mediaRezim === 'schema' ? .8 : (ETKA_POZ[a.id] || []).length > 9 ? .97 : .88, prekazky: () => { const hb = host.getBoundingClientRect(); return $$('#dil-media .media-a, #dil-media .media-b, #x3-tip').map(e => { const r = e.getBoundingClientRect(); return r.width ? { l: r.left - hb.left, t: r.top - hb.top, r: r.right - hb.left, b: r.bottom - hb.top } : null; }).filter(Boolean); } });
     if (z !== x3Zeton) { v.dispose(); return; }
     X3 = v;
     const sch = mediaRezim === 'schema';

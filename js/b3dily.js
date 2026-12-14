@@ -58,77 +58,152 @@ function bBrake(){const parts=[];
  parts.push(part('Čidlo opotřebení',sen,[0,.6,1.25],[.85,1.6,.3]));
  return parts}
 
-/* --- přední brzda podle ETKA 615-025 (PR 1ZA, kotouč 312×25, jednopístkový plovoucí třmen TRW). c = číslo pozice v ETKA --- */
+/* --- přední brzda podle ETKA 615-025 (PR 1ZA, kotouč 312×25, jednopístkový plovoucí třmen). Rozměry v mm/100.
+   Díly jsou modelované podle skutečných tvarů: větraný kotouč s lopatkami, třmen s mostem a prsty, držák s výstupky,
+   destičky tvaru VW s drážkou, lisovaný kryt s lemem. c = číslo pozice v ETKA --- */
+const BT={};   // sdílené textury (vytvoří se jednou)
+function texSoustruh(){if(BT.s)return BT.s;const[c,x]=cvs(1024,1024);x.fillStyle='#808080';x.fillRect(0,0,1024,1024);
+ for(let r=8;r<512;r+=1.6){const v=118+Math.random()*22|0;x.strokeStyle=`rgb(${v},${v},${v})`;x.lineWidth=1;x.beginPath();x.arc(512,512,r,0,Math.PI*2);x.stroke()}
+ const t=new THREE.CanvasTexture(c);t.repeat.set(1/3.3,1/3.3);t.offset.set(.5,.5);t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;return BT.s=t}
+function texZavit(){if(BT.z)return BT.z;const[c,x]=cvs(16,64);for(let y=0;y<64;y++){const v=Math.round(128+110*Math.sin(y/64*Math.PI*2*4));x.fillStyle=`rgb(${v},${v},${v})`;x.fillRect(0,y,16,1)}
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return BT.z=t}
+function texLitina(){if(BT.l)return BT.l;const[c,x]=cvs(256,256);const d=x.createImageData(256,256);for(let i=0;i<d.data.length;i+=4){const v=110+Math.random()*40|0;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255}x.putImageData(d,0,0);
+ const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(3,3);return BT.l=t}
+const MB={
+ trecny:()=>new THREE.MeshStandardMaterial({color:0xd2d5d9,metalness:.7,roughness:.34,bumpMap:texSoustruh(),bumpScale:.6,roughnessMap:texSoustruh()}),
+ litina:()=>new THREE.MeshStandardMaterial({color:0x8a8e95,metalness:.45,roughness:.66,bumpMap:texLitina(),bumpScale:.8}),
+ surovy:()=>new THREE.MeshStandardMaterial({color:0x9a9fa6,metalness:.45,roughness:.6,bumpMap:texLitina(),bumpScale:1}),
+ lak:()=>new THREE.MeshPhysicalMaterial({color:0x6d7178,metalness:.55,roughness:.5,clearcoat:.25,clearcoatRoughness:.4,bumpMap:texLitina(),bumpScale:.7}),   // pozinkovaná litina, nelakovaná (PR 1ZA)
+ zinek:(L)=>{const m=new THREE.MeshStandardMaterial({color:0xb4b8bc,metalness:.9,roughness:.32});if(L){const t=texZavit().clone();t.needsUpdate=true;t.repeat.set(1,L);m.bumpMap=t;m.bumpScale=1.2}return m},
+ plech:()=>new THREE.MeshStandardMaterial({color:0x9ba1a8,metalness:.75,roughness:.42,side:THREE.DoubleSide}),
+ guma:()=>new THREE.MeshPhysicalMaterial({color:0x141416,metalness:0,roughness:.7,sheen:.4,sheenRoughness:.7}),
+ oblozeni:()=>new THREE.MeshStandardMaterial({color:0x3f3a35,metalness:.05,roughness:.95,bumpMap:texLitina(),bumpScale:2}),
+ plast:()=>new THREE.MeshStandardMaterial({color:0x1b1c1f,metalness:.05,roughness:.45}),
+ modra:()=>new THREE.MeshStandardMaterial({color:0x2a64c8,metalness:.1,roughness:.6})
+};
+/* rotační tvar: profil [r, z] kolem osy Z */
+const rotZ=(pr,seg,mat)=>M3(new THREE.LatheGeometry(pr.map(([r,z])=>new THREE.Vector2(r,z)),seg||64).rotateX(Math.PI/2),mat);
+/* výseč mezikruží ve rovině XY */
+function vysec(r0,r1,a0,a1){const s=new THREE.Shape();s.absarc(0,0,r1,a0,a1,false);s.absarc(0,0,r0,a1,a0,true);s.closePath();return s}
+const exZ=(shape,d,bev,curve)=>new THREE.ExtrudeGeometry(shape,{depth:d,bevelEnabled:!!bev,bevelThickness:bev||0,bevelSize:bev||0,bevelSegments:3,curveSegments:curve||32});
+const pol=(r,a,z)=>[Math.cos(a)*r,Math.sin(a)*r,z||0];
+/* šroub s přírubou: hlava šestihran, příruba, dřík se závitem (osa -> +Z) */
+function sroubPrir(L,d,mat,modry){const g=new THREE.Group(),zm=MB.zinek(),zt=MB.zinek(Math.max(2,L/d*1.4));
+ const hl=M3(new THREE.CylinderGeometry(d*.82,d*.82,d*.62,6),zm);hl.rotation.x=Math.PI/2;hl.position.z=-d*.31-d*.12;g.add(hl);
+ const fl=M3(new THREE.CylinderGeometry(d*1.05,d*1.0,d*.12,32),zm);fl.rotation.x=Math.PI/2;fl.position.z=-d*.06;g.add(fl);
+ const dr=M3(new THREE.CylinderGeometry(d*.5,d*.5,L,24),zt);dr.rotation.x=Math.PI/2;dr.position.z=L/2;g.add(dr);
+ const sp=M3(new THREE.ConeGeometry(d*.5,d*.18,24),zm);sp.rotation.x=Math.PI/2;sp.position.z=L+d*.09;g.add(sp);
+ if(modry){const m=M3(new THREE.CylinderGeometry(d*.52,d*.52,L*.35,24),MB.modra());m.rotation.x=Math.PI/2;m.position.z=L*.72;g.add(m)}
+ return g}
 function bBrakeF(){const parts=[],P=(c,n,g,ex,pin,rel)=>{if(rel)pin=[g.position.x+pin[0],g.position.y+pin[1],g.position.z+pin[2]];const p=part(n,g,ex,pin);p.c=c;parts.push(p)};
- const S=(r,u,d)=>[r*.825+(d||0)*.55,u,-r*.565+(d||0)*.8],st=MT.steel(),ir=MT.iron(),blk=()=>new THREE.MeshStandardMaterial({color:0x26282c,metalness:.55,roughness:.5});
- const zx=(r,h,seg)=>zAxis(new THREE.CylinderGeometry(r,r,h,seg||24));
- // 12 kotouč 312×25 větraný, 5/112
- const disc=new THREE.Group();
- const fr1=M3(ring(1.56,.98,[],.085,96),st);fr1.position.z=.04;const fr2=M3(ring(1.56,.98,[],.085,96),st);fr2.position.z=-.125;disc.add(fr1,fr2);
- const va=[];for(let i=0;i<44;i++){const a=i/44*Math.PI*2;va.push(new THREE.BoxGeometry(.56,.035,.08).rotateZ(a).translate(Math.cos(a)*1.27,Math.sin(a)*1.27,0))}disc.add(M3(merge(va),ir));
- const hat=M3(new THREE.CylinderGeometry(.84,.92,.42,64,1,true),ir);hat.rotation.x=Math.PI/2;hat.position.z=.25;hat.material.side=THREE.DoubleSide;disc.add(hat);
- const bh=[];for(let i=0;i<5;i++){const a=i/5*Math.PI*2+Math.PI/2;bh.push([Math.cos(a)*.56,Math.sin(a)*.56,.075])}bh.push([Math.cos(Math.PI/2+Math.PI/5)*.56,Math.sin(Math.PI/2+Math.PI/5)*.56,.035]);
- const face=M3(ring(.84,.325,bh,.06,64),ir);face.position.z=.43;disc.add(face);
- P('12','Brzdový kotouč 312×25',disc,S(2.4,-.3),[.9,1.35,.1]);
- // 13 šroub kotouče M6×16 (zapuštěný)
- const scr=new THREE.Group();const sh=M3(new THREE.CylinderGeometry(.075,.035,.04,16),MT.ss());sh.rotation.x=Math.PI/2;const sb=M3(zx(.032,.18,12),MT.ss());sb.position.z=-.1;scr.add(sh,sb);
- const a13=Math.PI/2+Math.PI/5;scr.position.set(Math.cos(a13)*.56,Math.sin(a13)*.56,.5);P('13','Šroub kotouče M6×16',scr,S(4.3,-.9,1),[0,.08,0],1);
- // 14 kryt kotouče (plech)
- const shS=new THREE.Shape();const a0=-2.55,a1=2.55;shS.absarc(0,0,1.66,a0,a1,false);shS.absarc(0,0,.86,a1,a0,true);shS.closePath();
- const shG=new THREE.ExtrudeGeometry(shS,{depth:.025,bevelEnabled:false,curveSegments:48});bendGeo(shG,(x,y)=>-.06*Math.min(1,(x*x+y*y)/2.6));
- const shM=new THREE.MeshStandardMaterial({color:0x8d939b,metalness:.7,roughness:.45,side:THREE.DoubleSide});const shield=M3(shG,shM);
- const rib=M3(new THREE.TorusGeometry(1.25,.022,8,80,a1-a0),shM);rib.rotation.z=a0;rib.position.z=.012;
- const shg=new THREE.Group();shg.add(shield,rib);shg.position.z=-.42;P('14','Kryt kotouče',shg,S(.8,1.5,-.6),[1.05,1.15,0]);
- // 15 šrouby krytu M6×12
- const b15=new THREE.Group();[1.9,3.1,4.4].forEach(a=>{const b=new THREE.Group();b.add(M3(zx(.07,.05,6),MT.ss()));const t=M3(zx(.03,.14,10),MT.ss());t.position.z=-.08;b.add(t);b.position.set(Math.cos(a)*.98,Math.sin(a)*.98,-.36);b15.add(b)});
- P('15','Šrouby krytu M6×12',b15,S(1.9,2.3,-.3),[Math.cos(1.9)*.98,Math.sin(1.9)*.98+.08,0]);
- // těhlice (kontext, bez čísla)
- const kn=new THREE.Group();const kS=shapeXY([[-.75,-1.1],[.55,-1.15],[.95,-.5],[.95,.55],[.6,1.3],[.35,2.05],[-.15,2.1],[-.35,1.2],[-.85,.6],[-1.05,-.3]]);kS.holes.push(circlePath(0,0,.42,true));
- const knM=new THREE.MeshStandardMaterial({color:0x9a9fa6,metalness:.55,roughness:.55});const kb=M3(new THREE.ExtrudeGeometry(kS,{depth:.32,bevelEnabled:true,bevelThickness:.05,bevelSize:.05,bevelSegments:2,curveSegments:16}),knM);kb.position.z=-.95;kn.add(kb);
- const kt=M3(zx(.24,.5,24),knM);kt.position.set(.18,2.0,-.8);kt.rotation.set(Math.PI/2,0,0);kn.add(kt);
- const ears=M3(new THREE.BoxGeometry(.38,1.55,.28),knM);ears.position.set(-1.12,0,-.82);kn.add(ears);
- parts.push(part('',kn,S(-1.2,2.6,-1.2),[0,0,0]));
- // 6 držák třmenu
- const car=new THREE.Group(),dm=blk();const ci=M3(new THREE.ExtrudeGeometry(shapeXY([[-.22,-.95],[.22,-.82],[.26,.82],[-.22,.95],[-.38,.6],[-.38,-.6]]),{depth:.1,bevelEnabled:true,bevelThickness:.02,bevelSize:.02,bevelSegments:2}),dm);ci.position.z=-.3;
- const co=M3(new THREE.BoxGeometry(.18,1.55,.08),dm);co.position.set(-.05,0,.24);
- const br1=M3(new THREE.BoxGeometry(.2,.14,.6),dm);br1.position.set(-.18,.82,0);const br2=br1.clone();br2.position.y=-.82;car.add(ci,co,br1,br2);car.position.set(-1.3,0,0);
- P('6','Držák třmenu',car,S(-.5,-2.1),[-.2,.95,0]);
- // 4 šrouby držáku M14×1,5×55
- const b4=new THREE.Group();[-.62,.62].forEach(y=>{const b=hexBolt(.5,.085,MT.dark());b.rotation.x=Math.PI/2;b.position.set(-1.55,y,-.62);b4.add(b)});P('4','Šrouby držáku M14×1,5×55',b4,S(-2.8,1.9),[-1.55,.7,-.62]);
- // 10 destičky s čidlem
- const padG=()=>{const g=new THREE.Group();const bp=M3(new THREE.ExtrudeGeometry(rrect(.5,1.3,.13),{depth:.045,bevelEnabled:false}),MT.dark());g.add(bp);const f=M3(new THREE.ExtrudeGeometry(rrect(.44,1.16,.12),{depth:.1,bevelEnabled:false}),MT.pad());f.position.z=.045;g.add(f);return g};
- const pa=padG();pa.position.set(-1.3,0,-.29);const pb=padG();pb.rotation.y=Math.PI;pb.position.set(-1.3,0,.29);const pads=new THREE.Group();pads.add(pa,pb);
- P('10','Sada destiček s čidlem',pads,S(.5,-.4,.8),[-1.3,.68,.3]);
- // 11 kontakt čidla opotřebení
- const sen=new THREE.Group();const sbx=M3(new THREE.BoxGeometry(.11,.2,.09),MT.plastic());sbx.position.set(-1.12,.6,.36);sen.add(sbx);
- sen.add(M3(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(-1.12,.7,.36),V3(-1.0,1.05,.42),V3(-1.25,1.35,.45),V3(-1.6,1.45,.4)]),30,.02,6),MT.rubber()));
- const con=M3(new THREE.BoxGeometry(.16,.1,.1),MT.plastic());con.position.set(-1.66,1.46,.4);sen.add(con);
- P('11','Kontakt čidla opotřebení',sen,S(.4,1.0,.8),[-1.6,1.52,.4]);
- // 1 těleso třmenu (černý, jeden píst)
- const cal=new THREE.Group(),cm=blk();
- const cyl=M3(zx(.38,.42,40),cm);cyl.position.set(-1.3,0,-.62);cal.add(cyl);
- const brd=M3(new THREE.ExtrudeGeometry(rrect(.32,1.12,.1),{depth:1.05,bevelEnabled:true,bevelThickness:.05,bevelSize:.05,bevelSegments:3}),cm);brd.position.set(-1.78,0,-.6);cal.add(brd);
- const fing=M3(new THREE.ExtrudeGeometry(rrect(.52,1.05,.12),{depth:.12,bevelEnabled:true,bevelThickness:.03,bevelSize:.03,bevelSegments:2}),cm);fing.position.set(-1.5,0,.36);cal.add(fing);
- [-.72,.72].forEach(y=>{const e=M3(zx(.11,.34,20),cm);e.position.set(-1.42,y,-.66);cal.add(e);const w=M3(new THREE.BoxGeometry(.2,.34,.3),cm);w.position.set(-1.45,y*.78,-.66);cal.add(w)});
- const pist=M3(zx(.3,.06,32),MT.ss());pist.position.set(-1.3,0,-.4);cal.add(pist);
- P('1','Brzdový třmen (těleso)',cal,S(-2.3,-.9,.4),[-1.78,.62,-.1]);
- // 3 odvzdušňovací ventil, 2 krytka
- const v3=new THREE.Group();v3.add(M3(new THREE.CylinderGeometry(.045,.05,.24,12),MT.ss()));const vh=M3(new THREE.CylinderGeometry(.07,.07,.07,6),MT.ss());vh.position.y=-.02;v3.add(vh);v3.position.set(-1.18,.5,-.72);
- P('3','Odvzdušňovací ventil',v3,S(-3.4,.6,.6),[0,.12,0],1);
- const cap=M3(new THREE.CylinderGeometry(.065,.075,.11,16),MT.rubber());const c2=new THREE.Group();c2.add(cap);c2.position.set(-1.18,.68,-.72);
- P('2','Krytka ventilu',c2,S(-3.4,1.4,.6),[0,.06,0],1);
- // 5 sada těsnění třmenu
- const g5=new THREE.Group();const sl=M3(new THREE.TorusGeometry(.3,.025,10,40),MT.rubber());const bt=M3(new THREE.TorusGeometry(.33,.05,10,40),MT.rubber());bt.position.z=.12;g5.add(sl,bt);g5.position.set(-1.3,0,-.45);
- P('5','Sada těsnění třmenu',g5,S(-4.2,-1.2,1),[0,.36,0],1);
- // 7 manžety vodicích čepů, 8 šrouby M8×22
- const g7=new THREE.Group();[-.72,.72].forEach(y=>{const m=M3(zx(.09,.22,16),MT.rubber());m.position.set(-1.42,y,-.38);g7.add(m);const r=M3(new THREE.TorusGeometry(.09,.025,8,24),MT.rubber());r.position.set(-1.42,y,-.3);g7.add(r)});
- P('7','Manžety vodicích čepů',g7,S(-1.6,-3.1,.6),[-1.42,.85,-.38]);
- const g8=new THREE.Group();[-.72,.72].forEach(y=>{const b=hexBolt(.24,.05,MT.ss());b.rotation.x=Math.PI/2;b.position.set(-1.42,y,-.9);g8.add(b)});
- P('8','Šrouby třmenu M8×22',g8,S(-3.2,-2.7,.4),[-1.42,.82,-.9]);
- // 16 pasta, 17 tuk (tuby)
- const tubaG=(L,col)=>{const g=new THREE.Group();const bdy=M3(new THREE.CylinderGeometry(.14,.14,L,24),new THREE.MeshStandardMaterial({color:col,metalness:.6,roughness:.35}));g.add(bdy);const nk=M3(new THREE.CylinderGeometry(.06,.1,.1,16),MT.plastic());nk.position.y=L/2+.05;g.add(nk);const cp=M3(new THREE.CylinderGeometry(.07,.07,.12,6),MT.plastic());cp.position.y=L/2+.15;g.add(cp);const cr=M3(new THREE.BoxGeometry(.3,.04,.05),new THREE.MeshStandardMaterial({color:col,metalness:.6,roughness:.35}));cr.position.y=-L/2;g.add(cr);g.rotation.z=Math.PI/2.4;return g};
- const t16=tubaG(.8,0xb8bcc2);t16.position.set(-1.3,0,0);P('16','Tuhá mazací pasta 100 g',t16,S(-4.4,-3.0,.4),[0,.15,0],1);
- const t17=tubaG(1.05,0xcfd3d8);t17.position.set(-1.3,0,0);P('17','Lithiový mazací tuk 180 g',t17,S(-4.4,-3.7,.4),[0,.15,0],1);
+ const S=(r,u,d)=>[r*.825+(d||0)*.55,u,-r*.565+(d||0)*.8],PI=Math.PI,AC=PI;   // AC = úhel, kde sedí třmen (vlevo)
+ /* 12 kotouč 312×25 větraný, 5/112, středicí otvor 65 */
+ const disc=new THREE.Group(),tr=MB.trecny(),li=MB.litina();
+ [[.04,.085],[-.125,.085]].forEach(([z,t])=>{const m=M3(exZ(vysec(.97,1.56,0,PI*2),t,0,96),tr);m.position.z=z;disc.add(m)});
+ const lop=[];for(let i=0;i<37;i++){const a=i/37*PI*2,s0=new THREE.Shape();s0.moveTo(1.0,-.022);s0.quadraticCurveTo(1.28,-.06,1.555,-.03);s0.lineTo(1.555,.03);s0.quadraticCurveTo(1.28,.0,1.0,.022);s0.closePath();
+  lop.push(new THREE.ExtrudeGeometry(s0,{depth:.08,bevelEnabled:false}).rotateZ(a).translate(0,0,-.04))}disc.add(M3(merge(lop),li));
+ const okraj=[];[1.555,.975].forEach(r=>okraj.push(new THREE.CylinderGeometry(r,r,.25,96,1,true).rotateX(PI/2)));   // obvod a vnitřek třecích ploch
+ const ok=M3(merge(okraj),li);ok.material.side=THREE.DoubleSide;disc.add(ok);
+ disc.add(rotZ([[.975,.125],[.95,.13],[.9,.17],[.875,.22],[.86,.42],[.85,.455],[.83,.47]],72,li));   // stěna klobouku s rádiusy
+ const dira=[];for(let i=0;i<5;i++)dira.push([...pol(.56,PI/2+i/5*PI*2).slice(0,2),.075]);dira.push([...pol(.56,PI/2+PI/5).slice(0,2),.033]);
+ const cel=M3(exZ((()=>{const s=new THREE.Shape();s.absarc(0,0,.84,0,PI*2,false);s.holes.push(circlePath(0,0,.327,true));dira.forEach(([x,y,r])=>s.holes.push(circlePath(x,y,r,true)));return s})(),.055,.008,64),li);cel.position.z=.44;disc.add(cel);
+ P('12','Brzdový kotouč 312×25',disc,S(2.4,-.3),[.9,1.3,.13]);
+ /* 13 šroub kotouče M6×16, zápustná hlava s vnitřním šestihranem */
+ const scr=new THREE.Group(),zm=MB.zinek();const hl=rotZ([[0,.0],[.07,.0],[.032,.035],[.03,.035]],32,zm);scr.add(hl);
+ const sx=M3(new THREE.CylinderGeometry(.024,.024,.02,6),MB.plast());sx.rotation.x=PI/2;sx.position.z=.003;scr.add(sx);
+ const sd=M3(new THREE.CylinderGeometry(.03,.03,.16,16),MB.zinek(5));sd.rotation.x=PI/2;sd.position.z=-.1;scr.add(sd);scr.rotation.x=PI;
+ scr.position.set(...pol(.56,PI/2+PI/5,.5));P('13','Šroub kotouče M6×16',scr,S(4.3,-.9,1),[0,.07,0],1);
+ /* 14 kryt kotouče: lisovaný plech s lemem, prolisy a úchyty */
+ const shg=new THREE.Group(),pl=MB.plech(),gap=.72;
+ const shG=exZ(vysec(.86,1.6,AC+gap,AC-gap+PI*2),.02,0,96);bendGeo(shG,(x,y)=>{const r=Math.hypot(x,y);return -.08*Math.max(0,(r-.9)/.7)});shg.add(M3(shG,pl));
+ const lem=M3(new THREE.CylinderGeometry(1.6,1.6,.14,96,1,true,PI/2-AC+gap,PI*2-2*gap).rotateX(PI/2),pl);lem.position.z=-.02;shg.add(lem);
+ [1.08,1.36].forEach(r=>{const t=M3(new THREE.TorusGeometry(r,.018,8,96,PI*2-2*gap-.3),pl);t.rotation.z=AC+gap+.15;t.position.z=.012-.08*Math.max(0,(r-.9)/.7);shg.add(t)});
+ [1.9,3.1,4.4].forEach(a=>{const u=M3(exZ((()=>{const s=new THREE.Shape();s.absarc(0,0,.11,0,PI*2,false);s.holes.push(circlePath(0,0,.035,true));return s})(),.02),pl);u.position.set(...pol(.98,a,-.005));shg.add(u)});
+ shg.position.z=-.36;P('14','Kryt kotouče',shg,S(.8,1.5,-.6),[...pol(1.25,1.2,-.38)]);
+ /* 15 šrouby krytu M6×12, oválná hlava s vnitřním šestihranem */
+ const b15=new THREE.Group();[1.9,3.1,4.4].forEach(a=>{const b=new THREE.Group();b.add(rotZ([[0,0],[.075,0],[.07,.02],[.045,.045],[0,.05]],24,MB.zinek()));const s6=M3(new THREE.CylinderGeometry(.022,.022,.02,6),MB.plast());s6.rotation.x=PI/2;s6.position.z=.045;b.add(s6);
+  const t=M3(new THREE.CylinderGeometry(.03,.03,.12,12),MB.zinek(4));t.rotation.x=PI/2;t.position.z=-.06;b.add(t);b.position.set(...pol(.98,a,-.33));b15.add(b)});
+ P('15','Šrouby krytu M6×12',b15,S(1.9,2.3,-.3),[...pol(.98,1.9,-.28)]);
+ /* těhlice (kontext, bez čísla): náboj, horní objímka tlumiče, spodní čep, rameno řízení, oka pro držák */
+ const kn=new THREE.Group(),km=MB.surovy();
+ const nab=rotZ([[.4,-.25],[.66,-.25],[.7,-.2],[.7,.05],[.62,.1],[.4,.1]],56,km);kn.add(nab);
+ const telo=M3(exZ(shapeXY([[-.35,-.75],[.35,-.75],[.62,-.35],[.66,.4],[.45,1.0],[.3,1.75],[-.05,1.8],[-.2,1.05],[-.55,.55],[-.7,-.2]]),.2,.05),km);telo.position.z=-.22;kn.add(telo);
+ const obj=M3(new THREE.CylinderGeometry(.27,.27,.55,32,1,true),km);obj.material.side=THREE.DoubleSide;obj.position.set(.12,1.95,-.12);kn.add(obj);
+ [-.08,.32].forEach(x=>{const e=M3(new THREE.BoxGeometry(.12,.5,.25),km);e.position.set(.12+x,1.75,.08);kn.add(e)});
+ const cep=M3(new THREE.CylinderGeometry(.16,.2,.3,24),km);cep.position.set(.05,-.95,-.12);kn.add(cep);
+ const rr=M3(exZ(shapeXY([[.5,-.35],[1.35,-.55],[1.45,-.38],[.6,-.05]]),.14,.03),km);rr.position.z=-.18;kn.add(rr);
+ [-.62,.62].forEach(y=>{const e=M3(new THREE.CylinderGeometry(.16,.16,.26,24),km);e.rotation.x=PI/2;e.position.set(...pol(1.12,AC+y*.95,-.12));kn.add(e);
+  const sp=M3(new THREE.BoxGeometry(.5,.22,.2),km);sp.position.set(...pol(.85,AC+y*.95,-.12));sp.rotation.z=AC+y*.95;kn.add(sp)});
+ kn.position.z=-.72;parts.push(part('',kn,S(-1.2,2.6,-1.2),[0,0,0]));
+ /* 6 držák třmenu: vnitřní rám, dva mosty přes kotouč, vnější ramena, oka pro šrouby, nerezové vodítka destiček */
+ const car=new THREE.Group(),cm=MB.surovy(),aw=.58;
+ [-1,1].forEach(sg=>{const n=M3(exZ(vysec(.98,1.62,sg<0?AC-aw:AC+aw-.17,sg<0?AC-aw+.17:AC+aw),.12,.02,24),cm);n.position.z=-.42;car.add(n)});   // dvě nohy rámu
+ const pricka=M3(exZ(vysec(.9,1.04,AC-aw,AC+aw),.12,.02,40),cm);pricka.position.z=-.42;car.add(pricka);   // spodní příčka u náboje, nad ní okno pro píst
+ [-1,1].forEach(sg=>{const a=AC+sg*(aw-.07);
+  const most=M3(exZ(vysec(1.57,1.71,a-.07,a+.07),.74,.015,16),cm);most.position.z=-.4;car.add(most);
+  const ven=M3(exZ(vysec(1.15,1.71,a-.08,a+.08),.08,.012,16),cm);ven.position.z=.27;car.add(ven);
+  const oko=rotZ([[.055,-.1],[.13,-.1],[.15,-.08],[.15,.08],[.13,.1],[.055,.1]],28,cm);oko.position.set(...pol(1.1,AC+sg*.66,-.48));car.add(oko);
+  [1.08,1.46].forEach(r=>{const vod=M3(new THREE.BoxGeometry(.06,.05,.56),MB.zinek());vod.position.set(...pol(r,a-sg*.075,-.02));vod.rotation.z=a;car.add(vod)})});
+ P('6','Držák třmenu',car,S(-.5,-2.1),[...pol(1.64,AC+.5,-.1)]);
+ /* 4 šrouby držáku M14×1,5×55 (z vnitřní strany přes těhlici) */
+ const b4=new THREE.Group();[-1,1].forEach(sg=>{const b=sroubPrir(.55,.14);b.position.set(...pol(1.1,AC+sg*.66,-1.05));b4.add(b)});P('4','Šrouby držáku M14×1,5×55',b4,S(-2.8,1.9),[...pol(1.1,AC+.66,-1.1)]);
+ /* 10 destičky: nosná deska tvaru VW s oušky, obložení s drážkou a zkosením, tlumicí plech */
+ const pad=(vnitrni)=>{const g=new THREE.Group(),a0=.36;
+  const s=new THREE.Shape();s.absarc(0,0,1.52,AC-a0,AC+a0,false);s.lineTo(...pol(1.42,AC+a0+.07).slice(0,2));s.lineTo(...pol(1.18,AC+a0+.07).slice(0,2));s.absarc(0,0,1.02,AC+a0,AC-a0,true);s.lineTo(...pol(1.18,AC-a0-.07).slice(0,2));s.lineTo(...pol(1.42,AC-a0-.07).slice(0,2));s.closePath();
+  const deska=M3(exZ(s,.05,.006,40),MB.lak());g.add(deska);
+  const plech=M3(exZ(vysec(1.06,1.48,AC-a0+.04,AC+a0-.04),.008,0,32),MB.zinek());plech.position.z=-.008;g.add(plech);
+  [-1,1].forEach(sg=>{const ob=M3(exZ(vysec(1.06,1.48,sg<0?AC-a0+.03:AC+.012,sg<0?AC-.012:AC+a0-.03),.1,.012,32),MB.oblozeni());ob.position.z=.05;g.add(ob)});
+  if(vnitrni){const pr=M3(new THREE.TorusGeometry(.12,.012,6,24,PI*1.4),MB.zinek());pr.position.set(-1.27,0,-.03);pr.rotation.z=PI*.8;g.add(pr)}
+  return g};
+ const pa=pad(true);pa.position.z=-.29;const pb=pad(false);pb.rotation.y=PI;pb.position.set(0,0,.29);pb.rotation.z=0;
+ const pbw=new THREE.Group();pbw.add(pb);pbw.rotation.y=0;const pads=new THREE.Group();pads.add(pa);
+ const pb2=pad(false);pb2.scale.z=-1;pb2.position.z=.29;pads.add(pb2);
+ P('10','Sada destiček s čidlem',pads,S(.5,-.4,.8),[...pol(1.52,AC-.2,.27)]);
+ /* 11 kontakt čidla: klip na destičce, kabel s průchodkou, konektor */
+ const sen=new THREE.Group(),sp0=pol(1.5,AC+.25,-.3);const klip=M3(new THREE.BoxGeometry(.09,.13,.08),MB.plast());klip.position.set(...sp0);sen.add(klip);
+ sen.add(M3(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(sp0[0],sp0[1],sp0[2]),V3(sp0[0]-.08,sp0[1]+.25,-.35),V3(-1.55,.95,-.5),V3(-1.35,1.35,-.62),V3(-1.0,1.55,-.7)]),40,.016,8),MB.guma()));
+ const pruch=rotZ([[.0,-.03],[.04,-.03],[.04,.03],[0,.03]],16,MB.guma());pruch.position.set(-1.55,.95,-.5);sen.add(pruch);
+ const kon=new THREE.Group();kon.add(M3(new THREE.BoxGeometry(.16,.09,.1),MB.plast()));const zam=M3(new THREE.BoxGeometry(.06,.02,.06),MB.plast());zam.position.y=.055;kon.add(zam);kon.position.set(-.94,1.57,-.7);sen.add(kon);
+ P('11','Kontakt čidla opotřebení',sen,S(.4,1.0,.8),[-.94,1.63,-.7]);
+ /* 1 těleso třmenu: válec pístu s víkem, most přes kotouč s oknem, vnější prsty, oka vodicích čepů, přípoj hadice */
+ const cal=new THREE.Group(),lk=MB.lak(),ab=.4;
+ const pc=pol(1.27,AC);const val=rotZ([[.0,-.86],[.2,-.86],[.3,-.83],[.36,-.76],[.38,-.66],[.38,-.32],[.4,-.3],[.4,-.27]],48,lk);val.position.set(pc[0],pc[1],0);cal.add(val);
+ [-1,1].forEach(sg=>{const m=M3(exZ(vysec(1.6,1.84,sg<0?AC-ab+.04:AC+.1,sg<0?AC-.1:AC+ab-.04),.82,.04,24),lk);m.position.z=-.44;cal.add(m)});   // most přes kotouč s oknem uprostřed
+ const pas=M3(exZ(vysec(1.6,1.86,AC-ab,AC+ab),.14,.03,32),lk);pas.position.z=.3;cal.add(pas);   // vnější pás
+ [-1,1].forEach(sg=>{const a0=AC+sg*.09,a1=AC+sg*.3,f=new THREE.Shape();   // dva prsty přes vnější destičku
+  f.moveTo(...pol(1.62,Math.min(a0,a1)).slice(0,2));f.absarc(0,0,1.62,Math.min(a0,a1),Math.max(a0,a1),false);f.lineTo(...pol(1.25,Math.max(a0,a1)-.02).slice(0,2));f.quadraticCurveTo(...pol(1.08,(a0+a1)/2).slice(0,2),...pol(1.25,Math.min(a0,a1)+.02).slice(0,2));f.closePath();
+  const m=M3(exZ(f,.12,.03,24),lk);m.position.z=.31;cal.add(m)});
+ const wb=M3(exZ(vysec(1.5,1.7,AC-.2,AC+.2),.3,.02,16),lk);wb.position.z=-.62;cal.add(wb);   // spoj válce s mostem
+ [-1,1].forEach(sg=>{const q=pol(1.3,AC+sg*.6);const o=rotZ([[.06,-.66],[.13,-.66],[.15,-.62],[.15,-.36],[.13,-.32],[.06,-.32]],28,lk);o.position.set(q[0],q[1],0);cal.add(o);
+  const zb=M3(new THREE.BoxGeometry(.26,.22,.3),lk);const w=pol(1.24,AC+sg*.44,-.5);zb.position.set(...w);zb.rotation.z=AC+sg*.44;cal.add(zb)});
+ const hp=pol(1.12,AC+.12,-.7);const hb=rotZ([[0,0],[.07,0],[.07,.1],[0,.1]],20,lk);hb.rotation.y=-PI/2;hb.position.set(hp[0]-.3,hp[1],hp[2]);cal.add(hb);
+ const vb=rotZ([[0,0],[.075,0],[.075,.12],[0,.12]],20,lk);vb.rotation.x=-PI/2;const vp=pol(1.2,AC-.18,-.62);vb.position.set(vp[0],vp[1]+.33,vp[2]);cal.add(vb);
+ P('1','Brzdový třmen (těleso)',cal,S(-2.3,-.9,.4),[...pol(1.86,AC-.25,-.1)]);
+ /* 3 odvzdušňovací ventil: šestihran, kuželová špička, závit; 2 gumová krytka */
+ const v3=new THREE.Group();const v6=M3(new THREE.CylinderGeometry(.055,.055,.06,6),MB.zinek());v3.add(v6);
+ const vz=M3(new THREE.CylinderGeometry(.038,.038,.14,16),MB.zinek(3));vz.position.y=-.1;v3.add(vz);const vt=rotZ([[.0,.03],[.028,.03],[.02,.12],[.012,.12],[0,.12]],16,MB.zinek());vt.rotation.x=-PI/2;v3.add(vt);
+ v3.position.set(vp[0],vp[1]+.47,vp[2]);P('3','Odvzdušňovací ventil',v3,S(-3.4,.6,.6),[0,.14,0],1);
+ const c2=new THREE.Group();c2.add(rotZ([[0,.0],[.045,0],[.045,-.06],[.035,-.07],[.0,-.07]],20,MB.guma()));c2.rotation.x=PI/2;c2.position.set(vp[0],vp[1]+.62,vp[2]);
+ P('2','Krytka ventilu',c2,S(-3.4,1.4,.6),[0,.05,0],1);
+ /* 5 sada těsnění: čtvercový kroužek pístu a prachovka (měch) */
+ const g5=new THREE.Group();g5.add(rotZ([[.285,-.02],[.32,-.02],[.32,.02],[.285,.02]],48,MB.guma()));
+ const mech=[];for(let i=0;i<=12;i++){const t=i/12;mech.push([.3+.06*t+(i%2?.025:0),.06+t*.14])}const bt=rotZ([[.3,.04],...mech],48,MB.guma());g5.add(bt);g5.position.set(pc[0],pc[1],-.3);
+ P('5','Sada těsnění třmenu',g5,S(-4.2,-1.2,1),[0,.4,.1],1);
+ /* 7 manžety vodicích čepů (gumové měchy), 8 šrouby M8×22 se zajištěním */
+ const g7=new THREE.Group();[-1,1].forEach(sg=>{const q=pol(1.3,AC+sg*.6);const pr7=[[.05,-.3]];for(let i=0;i<=8;i++)pr7.push([.075+(i%2?.028:0),-.3+i*.03]);pr7.push([.05,-.06]);const m=rotZ(pr7,24,MB.guma());m.position.set(q[0],q[1],0);g7.add(m)});
+ P('7','Manžety vodicích čepů',g7,S(-1.6,-3.1,.6),[...pol(1.3,AC+.6,-.18)]);
+ const g8=new THREE.Group();[-1,1].forEach(sg=>{const q=pol(1.3,AC+sg*.6);const b=sroubPrir(.22,.08,null,true);b.position.set(q[0],q[1],-.72);g8.add(b)});
+ P('8','Šrouby třmenu M8×22',g8,S(-3.2,-2.7,.4),[...pol(1.3,AC+.6,-.78)]);
+ /* 16 pasta, 17 tuk: hliníkové tuby se zalisovaným koncem a víčkem */
+ const tuba=(L,R,col,pruh)=>{const g=new THREE.Group(),al=new THREE.MeshStandardMaterial({color:col,metalness:.75,roughness:.32});
+  g.add(rotZ([[0,-L/2],[R*.3,-L/2],[R,-L/2+.06],[R,L/2-.04],[R*.55,L/2+.02],[R*.4,L/2+.05],[0,L/2+.05]],32,al));
+  const kr=M3(new THREE.BoxGeometry(R*2.3,.025,.09),al);kr.rotation.x=PI/2;kr.position.z=-L/2-.03;kr.rotation.set(0,0,0);kr.position.set(0,0,-L/2-.03);kr.scale.set(1,1,1);
+  const zal=M3(new THREE.BoxGeometry(R*2.2,R*.35,.1),al);zal.position.z=-L/2-.03;g.add(zal);
+  const vic=M3(new THREE.CylinderGeometry(R*.42,R*.42,.1,16),MB.plast());vic.rotation.x=PI/2;vic.position.z=L/2+.1;g.add(vic);
+  const pb=M3(new THREE.CylinderGeometry(R*1.01,R*1.01,L*.3,32,1,true),new THREE.MeshStandardMaterial({color:pruh,roughness:.5}));pb.rotation.x=PI/2;g.add(pb);
+  g.rotation.set(-PI/2+.25,0,PI/2.6);return g};
+ const t16=tuba(.75,.12,0xb9bdc2,0x1f4f9a);t16.position.set(-1.3,0,0);P('16','Tuhá mazací pasta 100 g',t16,S(-4.4,-3.0,.4),[0,.15,0],1);
+ const t17=tuba(1.0,.14,0xcfd3d8,0xc8102e);t17.position.set(-1.3,0,0);P('17','Lithiový mazací tuk 180 g',t17,S(-4.4,-3.75,.4),[0,.17,0],1);
  return parts.sort((x,y)=>(+x.c||99)-(+y.c||99))}
 
 /* --- rozvody --- */
