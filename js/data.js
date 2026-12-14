@@ -28,7 +28,7 @@ const VUZ = {
   motor: 'CUNA',
   pr: '1LG, 1KU, 7MM, G1C',
   fakta: [['Motor', '2.0 TDI'], ['Výkon', '157 kW · 450 N·m', 'chip; sériově 135 kW · 380 N·m'], ['Převodovka', '6st. manuál'], ['Emise', 'Euro 6 plus']],
-  prPopis: { '1LG': 'přední brzdy 340 mm', '1KU': 'zadní brzdy – 272 vs. 310 mm zatím neověřeno', '7MM': 'Euro 6 plus', 'G1C': '' }
+  prPopis: { '1LG': 'v katalogu Brembo znamená 340 mm, na autě jsou ale přední kotouče 312×25 mm (díly 7/2025)', '1KU': 'zadní brzdy 272×10 mm – potvrzeno díly 7/2025', '7MM': 'Euro 6 plus', 'G1C': '' }
 };
 
 const CATS = [
@@ -60,16 +60,17 @@ const CATS = [
     {n:"LuK – setrvačník DMF",oe:"03L 105 266 DJ",tier:"OEM",kc:null,note:"LuK 415 0667 10 – přesně pro CUNA/CUPA s 6st. manuálem (skoda-parts.com)"},
     {n:"Škoda – spojková sada (lamela + přítlak)",oe:"03L 141 018",tier:"OEM",kc:null,note:"Bez setrvačníku, Ø 240 mm, pro 2.0 TDI 135 kW"},
     {n:"Kompletní sada se setrvačníkem",oe:"600 037 100",kc:10100,note:"~325–483 € (skoda-parts.com) – ověř podle VIN"},
-    {n:"LuK RepSet DMF (GTD/CUNA)",oe:"kit 03L 105 266",kc:27200,note:"Setrvačník + lamela + přítlak + vypínák · ~1 090 €"}],
+    {n:"LuK RepSet DMF (GTD/CUNA)",oe:"kit 03L 105 266",kc:27200,note:"Setrvačník + lamela + přítlak + vypínák · ~1 090 €"},
+    {n:"SACHS – setrvačník DMF 2294 002 290",oe:"náhrada za 03L 105 266 DJ",kc:7408,note:"Se šrouby · tvůj nákup 6/2025 na autodilyparts.cz"}],
    bundle:[{n:"Šrouby setrvačníku",oe:"dle VIN",kc:null},{n:"Vypínací ložisko",oe:"v sadě",kc:null}]}]},
  {id:"brzdy",n:"Podvozek a brzdy",asm:[
-  {id:"pbrzdy",n:"Přední brzdové kotouče 340×30",glb:1,pr:"1LG",
-   sp:"TRW jednopístkový třmen Ø 60 mm · PR-1LG",
+  {id:"pbrzdy",n:"Přední brzdové kotouče 312×25",glb:1,pr:"1LG",
+   sp:"312×25 mm · TRW jednopístkový třmen · ověřeno díly 7/2025",
    symptoms:["vibrace při brzdění","házení volantu při brzdění","špatné brzdění","koroze kotoučů"],
    v:[
-    {n:"Škoda Original",oe:"5Q0 615 301 G",tier:"OEM",kc:2900,note:"~74–154 €/ks (skoda-parts.com), cena za 2 ks"},
-    {n:"Brembo Xtra (vrtané)",oe:"dle OE 5Q0 615 301 G",kc:6200,note:"123,52 €/ks (skoda-parts.com), cena za 2 ks"},
-    {n:"Brembo / ATE / Zimmermann (hladké)",oe:"dle OE 5Q0 615 301 G",kc:null,note:"Klasické kotouče bez vrtání – nejlepší poměr cena/výkon"}],
+    {n:"Škoda Original 312×25",oe:"5Q0 615 301 F",tier:"OEM",kc:null,note:"Cena za 2 ks – ověř u prodejce"},
+    {n:"Brembo Xtra (vrtané) 09.9772.1X",oe:"dle OE 5Q0 615 301 F",kc:6155,note:"312×25 mm · tvůj nákup 7/2025 na autodilyparts.cz, cena za 2 ks"},
+    {n:"Brembo / ATE / Zimmermann (hladké)",oe:"dle OE 5Q0 615 301 F",kc:null,note:"Klasické kotouče bez vrtání – Brembo 09.9772.11"}],
    bundle:[{ref:"pdes",on:1},{ref:"cepy",on:1},{n:"Brzdová kapalina DOT 4",oe:"1 l",kc:null}]},
   {id:"pdes",n:"Přední brzdové destičky",ico:"desticky",pr:"1LG",
    sp:"5Q0 698 151 AJ · s čidlem opotřebení",
@@ -79,7 +80,8 @@ const CATS = [
     {n:"TRW (OE dodavatel)",oe:"dle OE 5Q0 698 151 AJ",kc:1590,note:"63,53 € (skoda-parts.com)"},
     {n:"Brembo",oe:"dle OE 5Q0 698 151 AJ",kc:1530,note:"61,16 € (skoda-parts.com)"},
     {n:"Zimmermann",oe:"dle OE 5Q0 698 151 AJ",kc:1690,note:"67,46 € (skoda-parts.com)"},
-    {n:"ATE Ceramic",oe:"dle OE 5Q0 698 151 AJ",kc:null,note:"Méně prachu na discích"}],
+    {n:"ATE Ceramic",oe:"dle OE 5Q0 698 151 AJ",kc:null,note:"Méně prachu na discích"},
+    {n:"Brembo Xtra P 85 126X",oe:"P 85 126X",kc:1415,note:"Pro kotouče 312 mm · tvůj nákup 7/2025 na autodilyparts.cz"}],
    bundle:[{n:"Čidlo opotřebení destiček",oe:"8V0 615 437",kc:495,note:"Bosch 213 Kč · skoda-dily.cz 12/2026",on:1},{ref:"cepy"}]},
   {id:"cepy",n:"Vodicí čepy a manžety třmenu",ico:"cepy",pr:"1LG",
    sp:"Servisní drobnost",
@@ -88,13 +90,14 @@ const CATS = [
     {n:"ATE / TRW",oe:"8V0 698 647",tier:"Servisní drobnost",kc:null,note:"Číslo z Gemini – ověř · měň preventivně s brzdami"}],
    bundle:[]},
   {id:"zbrzdy",n:"Zadní brzdové kotouče",glb:1,pr:"1KU",
-   sp:"RS: 272×10 s červeným třmenem · PR-1KU ověř",
+   sp:"272×10 mm · červený třmen RS · ověřeno díly 7/2025",
    symptoms:["pískání vzadu","ruční brzda nedrží"],
    v:[
     {n:"Škoda Original 272×10",oe:"5Q0 615 601 D",tier:"OEM",kc:null,note:"RS s červenými zadními třmeny 5Q0 615 423 C / 424 C"},
     {n:"Brembo 310×22 (větší brzdy)",oe:"5Q0 615 601 E",kc:2700,note:"54,80 €/ks (skoda-parts.com) – jen pokud máš 310 mm"},
     {n:"Zimmermann 310×22",oe:"5Q0 615 601 E",kc:5400,note:"108,09 €/ks (skoda-parts.com)"},
-    {n:"TRW / ATE 272×10",oe:"dle OE 5Q0 615 601 D",kc:null}],
+    {n:"TRW / ATE 272×10",oe:"dle OE 5Q0 615 601 D",kc:null},
+    {n:"Brembo Xtra (vrtané) 08.B413.1X",oe:"dle OE 5Q0 615 601 D",kc:3634,note:"272×10 mm · tvůj nákup 7/2025 na autodilyparts.cz, cena za 2 ks"}],
    bundle:[{n:"Zadní destičky – Škoda",oe:"JZW 698 451 AC",kc:1218,note:"TRW 598 Kč · Brembo 503 Kč – ověř 272 vs 310 mm · skoda-dily.cz 12/2026",on:1},{n:"Brzdová kapalina DOT 4",oe:"VW 501 14",kc:null}]},
   {id:"tlumice",n:"Tlumiče a pružiny",ico:"tlumic",
    symptoms:["klepe předek","houpání auta","nerovnoměrně sjeté pneu"],
@@ -118,8 +121,8 @@ const CATS = [
    v:[
     {n:"Zadní třmen L – Škoda (červený RS)",oe:"5Q0 615 423 C",tier:"OEM",kc:6852,note:"Pravý 5Q0 615 424 C · skoda-dily.cz 12/2026"},
     {n:"Zadní třmen L – TRW",oe:"5Q0 615 423 C",kc:2401,note:"Nelakovaný · skoda-dily.cz 12/2026"},
-    {n:"Přední třmen TRW – Škoda",oe:"dle VIN",tier:"OEM",kc:null,note:"Jednopístkový pro kotouč 340 mm – číslo ověř podle VIN"},
-    {n:"Opravná sada pouzder třmenu",oe:"7N0 698 647 B",kc:574,note:"Pro kotouče 340×30 i zadní; náhrada 294 Kč · skoda-dily.cz 12/2026"}],
+    {n:"Přední třmen TRW – Škoda",oe:"dle VIN",tier:"OEM",kc:null,note:"Jednopístkový pro kotouč 312 mm – číslo ověř podle VIN"},
+    {n:"Opravná sada pouzder třmenu",oe:"7N0 698 647 B",kc:574,note:"Pro přední i zadní třmen; náhrada 294 Kč · skoda-dily.cz 12/2026"}],
    bundle:[{ref:"cepy"},{n:"Lak na třmeny Foliatec",oe:"LAK NAT RME N",kc:716,note:"skoda-dily.cz 12/2026"}]}]},
  {id:"dpf",n:"Pohon a DPF",asm:[
   {id:"dpfjed",n:"DPF + oxidační katalyzátor",ico:"dpf",
@@ -497,7 +500,7 @@ const ZONY = {
   motor: { n: 'Motor', sub: '2.0 TDI · 157 kW', ids: ['olej', 'vzduch', 'palivo', 'rozvody', 'pumpa', 'drazkovy', 'zhaveniS', 'egr', 'dpfjed', 'dpfsen', 'termostat', 'alternator', 'starter', 'zhaveni', 'kompresor', 'baterie', 'spojka'] },
   okna: { n: 'Okna a stěrače', sub: 'Čelní sklo · stěrače', ids: ['celni', 'sterace', 'bocni', 'zadnisklo', 'sterz', 'tesneni'] },
   bok: { n: 'Bok a dveře', sub: 'Dveře · zrcátka · skla', ids: ['dvere', 'zrcatko', 'bocni', 'tesneni', 'blatnik', 'podbehy', 'lapace'] },
-  kolaP: { n: 'Přední kolo', sub: 'Brzdy 340 mm TRW · podvozek', ids: ['pbrzdy', 'pdes', 'trmeny', 'cepy', 'brzdkap', 'tlumice', 'ramena', 'stab', 'pneu', 'loziska', 'podbehy', 'lapace'] },
+  kolaP: { n: 'Přední kolo', sub: 'Brzdy 312 mm TRW · podvozek', ids: ['pbrzdy', 'pdes', 'trmeny', 'cepy', 'brzdkap', 'tlumice', 'ramena', 'stab', 'pneu', 'loziska', 'podbehy', 'lapace'] },
   kolaZ: { n: 'Zadní kolo', sub: 'Červené třmeny RS · ložiska', ids: ['zbrzdy', 'trmeny', 'tlumice', 'pneu', 'loziska', 'podbehy'] },
   zadek: { n: 'Zadek', sub: 'Světla LED · 5. dveře', ids: ['zadsvL', 'zadsvV', 'brzd3', 'spz', 'patedvere', 'spoiler', 'zadnisklo', 'sterz', 'narzad', 'pdc'] },
   vyfuk: { n: 'Výfuk a DPF', sub: 'Euro 6 plus (7MM)', ids: ['dpfjed', 'dpfsen', 'egr', 'lambda', 'koncovky', 'narzad'] },
