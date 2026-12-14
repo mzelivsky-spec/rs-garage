@@ -315,7 +315,11 @@ code{font:500 .95em/1.3 var(--fm);font-variant-numeric:tabular-nums;letter-spaci
 .iv-d{padding:2px 0 16px}
 .iv-d p{margin-bottom:10px;font-size:14px;color:var(--mute)}
 .hist{position:relative}
-.hist .rok{padding:16px 0 4px;font:600 13px/1 var(--fm);color:var(--acc)}
+.hist .rok{padding:16px 0 4px;font:600 13px/1 var(--fm);color:var(--acc);display:flex;justify-content:space-between;align-items:baseline}
+.hist .rok-kc{color:var(--dim);font-weight:500}
+.hist-sum{display:flex;justify-content:space-between;align-items:baseline;margin:4px 0 2px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--r)}
+.hist-sum span{font-size:13px;color:var(--dim)}
+.hist-sum b{font:600 20px/1 var(--fm);color:var(--ink)}
 .hz button{display:grid;grid-template-columns:58px minmax(0,1fr) 20px;gap:10px;align-items:start;width:100%;padding:12px 0;border-bottom:1px solid var(--line)}
 .hz-d{font:500 13.5px/1.5 var(--fm);color:var(--mute);white-space:nowrap}
 .hz-t b{display:block;font-weight:600;font-size:15px;line-height:1.35}

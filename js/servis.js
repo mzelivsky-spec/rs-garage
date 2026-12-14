@@ -94,11 +94,12 @@ FORMULARE.ivZapis = f => {
 function kresliServis() {
   const S = intervalyPodleNutnosti(), HI = historie(), poc = { over: 0, soon: 0 }; S.forEach(x => { if (poc[x.s.c] != null) poc[x.s.c]++; });
   let rok = null, hist = '';
-  HI.forEach(r => { const y = r.d ? r.d.slice(0, 4) : 'Bez data'; if (y !== rok) { rok = y; hist += `<li class="rok">${y}</li>`; } hist += zaznamHTML(r); });
+  const rokKc = {}, celkem = HI.reduce((s, r) => { const y = r.d ? r.d.slice(0, 4) : 'Bez data'; rokKc[y] = (rokKc[y] || 0) + (r.kc || 0); return s + (r.kc || 0); }, 0);
+  HI.forEach(r => { const y = r.d ? r.d.slice(0, 4) : 'Bez data'; if (y !== rok) { rok = y; hist += `<li class="rok"><span>${y}</span>${rokKc[y] ? `<span class="rok-kc">${cena(rokKc[y])}</span>` : ''}</li>`; } hist += zaznamHTML(r); });
   $('#servis-in').innerHTML = `
   <div class="serv-top">${najezdHTML()}<button type="button" class="btn pri" data-act="zaznamNovy">${ui('plus')}Zapsat servis</button></div>
   <section class="blok"><div class="blok-h"><h2>Intervaly</h2><span class="souhrn">${poc.over ? `<span class="stav over"><i class="tecka" aria-hidden="true"></i>${poc.over} po termínu</span>` : ''}${poc.soon ? `<span class="stav soon"><i class="tecka" aria-hidden="true"></i>${poc.soon} brzy</span>` : ''}</span></div><ul class="ivs">${S.map(intervalHTML).join('')}</ul></section>
-  <section class="blok"><div class="blok-h"><h2>Historie</h2><span class="souhrn">${HI.length ? HI.length + ' ' + sklon(HI.length, 'záznam', 'záznamy', 'záznamů') : ''}</span></div>${HI.length ? `<ol class="hist">${hist}</ol>` : `<p class="prazdno">Historie je zatím prázdná. Zapiš první servis – třeba poslední výměnu oleje – a intervaly se z ní začnou počítat.</p>`}</section>`;
+  <section class="blok"><div class="blok-h"><h2>Historie</h2><span class="souhrn">${HI.length ? HI.length + ' ' + sklon(HI.length, 'záznam', 'záznamy', 'záznamů') : ''}</span></div>${celkem ? `<div class="hist-sum"><span>Do auta celkem</span><b>${cena(celkem)}</b></div>` : ''}${HI.length ? `<ol class="hist">${hist}</ol>` : `<p class="prazdno">Historie je zatím prázdná. Zapiš první servis – třeba poslední výměnu oleje – a intervaly se z ní začnou počítat.</p>`}</section>`;
 }
 AKCE.ivOtevri = el => { ivOtv = ivOtv === el.dataset.id ? null : el.dataset.id; kresliServis(); const b = $(`.iv-h[data-id="${ivOtv || el.dataset.id}"]`); if (b) b.focus({ preventScroll: true }); };
 AKCE.ivHotovo = el => {
