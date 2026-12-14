@@ -214,7 +214,7 @@ function panelInfo(a) {
   if (a.pr) R.push(['PR kód', `<code>${esc(a.pr)}</code>${VUZ.prPopis[a.pr] ? ' ' + esc(VUZ.prPopis[a.pr]) : ''}`]);
   if (iv) R.push(['Interval', esc(popisIntervalu(iv)) + ` <span class="stav ${s.c}"><i class="tecka" aria-hidden="true"></i>${esc(s.txt)}</span>`]);
   else if (a.km || a.mo) R.push(['Doporučená výměna', esc(popisIntervalu(a))]);
-  if (r) R.push(['Naposledy', [r.d ? datum(r.d) : '', r.km != null ? 'při ' + fmt(r.km) + ' km' : ''].filter(Boolean).join(' ')]);
+  if (r) R.push(['Naposledy', [datumText(r), r.km != null ? 'při ' + fmt(r.km) + ' km' : ''].filter(Boolean).join(' ')]);
   if (a.dtc.length) R.push(['Kódy chyb', a.dtc.map(c => `<code>${esc(c)}</code>`).join(' ')]);
   if (a.symptoms.length) R.push(['Příznaky', `<ul class="priz">${a.symptoms.map(c => `<li>${esc(c)}</li>`).join('')}</ul>`]);
   const zz = zavadyDilu(a.id);

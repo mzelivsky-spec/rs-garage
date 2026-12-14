@@ -467,13 +467,13 @@ const CATS = [
 
 /* servisní intervaly: km a/nebo měsíce; dily = co se u intervalu nabídne v katalogu */
 const INTERVALY = [
-  { id: 'olej', n: 'Olej a olejový filtr', sp: '5W-30 · VW 507.00', km: 15000, mo: 12, dily: ['olej'] },
+  { id: 'olej', n: 'Olej a olejový filtr', sp: '5W-30 · VW 507.00', km: 15000, mo: 12, dily: ['olej'], rada: 'Co nastane dřív – kilometry, nebo rok. Kratší interval šetří DPF a turbo.' },
   { id: 'kabina', n: 'Filtr kabiny', km: 30000, mo: 24, dily: ['kabina'] },
-  { id: 'brzdkap', n: 'Brzdová kapalina', mo: 24, dily: ['brzdkap', 'pbrzdy', 'pdes', 'zbrzdy'] },
+  { id: 'brzdkap', n: 'Brzdová kapalina', mo: 24, dily: ['brzdkap', 'pbrzdy', 'pdes', 'zbrzdy'], rada: 'Jen podle času – kapalina nasává vodu, i když se nejezdí.' },
   { id: 'vzduch', n: 'Vzduchový filtr', km: 60000, dily: ['vzduch'] },
   { id: 'palivo', n: 'Palivový filtr', km: 60000, dily: ['palivo'] },
   { id: 'sterace', n: 'Stěrače', mo: 12, dily: ['sterace', 'sterz'] },
-  { id: 'rozvody', n: 'Rozvody a vodní pumpa', km: 210000, dily: ['rozvody', 'drazkovy'] },
+  { id: 'rozvody', n: 'Rozvody a vodní pumpa', km: 210000, dily: ['rozvody', 'drazkovy'], rada: 'Výrobce 210 000 km. Servisy radí měnit dřív, po 120–150 tisících km nebo 5–6 letech, vždy s vodní pumpou – když řemen praskne, je motor na generálku.' },
   { id: 'stk', n: 'STK a emise', mo: 24, dily: [] }
 ];
 

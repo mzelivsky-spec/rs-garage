@@ -166,24 +166,38 @@ const soucetSeznamu = () => { const L = D.list.items, ot = L.filter(x => x.st < 
 /* ---------- historie servisů a intervaly ---------- */
 /* záznam bez data (převod ze staré appky, kde byl jen nájezd) má d = '' a řadí se na konec */
 const historie = () => Object.values(H).filter(r => r && Array.isArray(r.items)).sort((a, b) => (a.d || '') < (b.d || '') ? 1 : (a.d || '') > (b.d || '') ? -1 : (b.km || 0) - (a.km || 0));
-function posledni(ids) { let best = null; for (const r of Object.values(H)) { if (!r || !r.items || !r.items.some(x => x.id && ids.includes(x.id))) continue; const d = r.d || '', bd = best ? best.d || '' : ''; if (!best || d > bd || (d === bd && (r.km || 0) > (best.km || 0))) best = r; } return best; }
-function stavIntervalu(it) {
-  const r = posledni([it.id]), odo = D.car.odo; let uk = null, um = null, zbKm = null, kdy = null, zbMes = null;
+/* novější z dvou záznamů: když oba mají nájezd, rozhodují kilometry, když oba datum, datum; jinak vyhraje ten s údajem, podle kterého se interval hlídá */
+function novejsi(a, b, kmPrvni) {
+  if (!b) return true;
+  if (a.km != null && b.km != null && a.km !== b.km) return a.km > b.km;
+  if (a.d && b.d && a.d !== b.d) return a.d > b.d;
+  if (a.d && b.d) return (a.km || 0) > (b.km || 0);
+  if (kmPrvni) return a.km != null && b.km == null ? true : a.km == null && b.km != null ? false : (a.d || '') > (b.d || '');
+  return a.d && !b.d ? true : !a.d && b.d ? false : (a.km || 0) > (b.km || 0);
+}
+function posledni(ids, kmPrvni) { let best = null; for (const r of Object.values(H)) { if (!r || !r.items || !r.items.some(x => x.id && ids.includes(x.id))) continue; if (novejsi(r, best, kmPrvni)) best = r; } return best; }
+/* vlastní interval (např. rozvody po 150 000 km místo 210 000) má přednost před výrobcem */
+const ivEff = it => Object.assign({}, it, (D.car.iv || {})[it.id] || {});
+const datumText = r => !r || !r.d ? '' : r.dp === 'm' ? +r.d.slice(5, 7) + '/' + r.d.slice(0, 4) : datum(r.d);
+const mesRok = d => (d.getMonth() + 1) + '/' + d.getFullYear();
+function stavIntervalu(it0) {
+  const it = ivEff(it0), r = posledni([it.id], !!it.km), odo = D.car.odo; let uk = null, um = null, zbKm = null, kdy = null, zbMes = null;
+  const dalsiKm = it.km && r && r.km != null ? r.km + it.km : null;
   if (it.km && r && r.km != null && odo != null) { zbKm = r.km + it.km - odo; uk = (odo - r.km) / it.km; }
   if (it.mo && r && r.d) { const d0 = new Date(r.d + 'T12:00:00'); kdy = new Date(d0); kdy.setMonth(kdy.getMonth() + it.mo); const ted = Date.now(); um = (ted - d0) / (kdy - d0); zbMes = (kdy - ted) / (30.44 * 864e5); }
   const znamo = uk !== null || um !== null, u = znamo ? Math.max(0, uk ?? 0, um ?? 0) : null, p = [];
   if (zbKm != null) p.push(zbKm < 0 ? 'přetaženo o ' + fmt(-zbKm) + ' km' : 'za ' + fmt(zbKm) + ' km');
   if (kdy) p.push((zbMes < 0 ? 'mělo být do ' : 'do ') + (kdy.getMonth() + 1) + '/' + kdy.getFullYear());
   let txt = p.join(' · ');
-  if (!znamo) txt = !r ? 'zatím nezapsáno' : odo == null ? 'zadej nájezd' : 'u záznamu chybí nájezd';
-  return { r, u, zbKm, kdy, c: !znamo ? 'na' : u >= 1 ? 'over' : u >= .8 ? 'soon' : 'ok', txt };
+  if (!znamo) txt = !r ? 'zatím nezapsáno' : it.km && r.km != null && odo == null ? 'zadej aktuální nájezd' : it.km && r.km == null ? 'chybí nájezd výměny' : 'chybí datum výměny';
+  return { r, u, zbKm, kdy, dalsiKm, c: !znamo ? 'na' : u >= 1 ? 'over' : u >= .8 ? 'soon' : 'ok', txt };
 }
 const STAV_SLOVO = { ok: 'v pořádku', soon: 'brzy', over: 'po termínu', na: 'nezapsáno' };
-const intervalyPodleNutnosti = () => INTERVALY.map(it => ({ it, s: stavIntervalu(it) })).sort((a, b) => (b.s.u ?? -1) - (a.s.u ?? -1));
+const intervalyPodleNutnosti = () => INTERVALY.map(it => ({ it: ivEff(it), s: stavIntervalu(it) })).sort((a, b) => (b.s.u ?? -1) - (a.s.u ?? -1));
 const popisIntervalu = it => [it.km ? fmt(it.km) + ' km' : '', it.mo ? (it.mo % 12 === 0 ? it.mo / 12 + ' ' + sklon(it.mo / 12, 'rok', 'roky', 'let') : it.mo + ' měs.') : ''].filter(Boolean).join(' / ');
 function zapisServis(rec) {
   const id = rec.id || noveId(); H[id] = Object.assign({}, rec, { id }); ulozH(id);
-  if (rec.km != null && (D.car.odo == null || rec.km > D.car.odo)) { D.car.odo = rec.km; D.car.odoD = rec.d; uloz('car'); }
+  if (rec.km != null && (D.car.odo == null || rec.km > D.car.odo)) { D.car.odo = rec.km; D.car.odoD = rec.d || dnes(); uloz('car'); }
   return id;
 }
 function smazServis(id) { const r = H[id]; delete H[id]; ulozH(id); return r; }
