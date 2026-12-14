@@ -80,20 +80,27 @@ AKCE.ivNa = el => {
    Pořadí paprsků je pevné (PORADI): krátké názvy po stranách, dlouhé nahoře/dole a na úhlopříčkách, ať se popisky vejdou. */
 function kondiceHTML() {
   const PORADI = ['olej', 'brzdkap', 'stk', 'rozvody', 'kabina', 'palivo', 'sterace', 'vzduch'], poz = it => { const i = PORADI.indexOf(it.id); return i < 0 ? 99 : i; };
-  const L = INTERVALY.slice().sort((a, b) => poz(a) - poz(b)).map(it => ({ it: ivEff(it), s: stavIntervalu(it) })), n = L.length, cx = 195, cy = 150, R = 100, pul = 180 / n - 3.5;
+  const L = INTERVALY.slice().sort((a, b) => poz(a) - poz(b)).map(it => ({ it: ivEff(it), s: stavIntervalu(it) })), n = L.length;
+  const cx = 195, cy = 165, R = 96, r0 = 17, B = 6, mez = 2.6, pul = 180 / n - 3;
   const dalsi = intervalyPodleNutnosti().find(x => x.s.u != null && x.s.c !== 'over');
-  const p = (a, r) => { const t = (a - 90) * Math.PI / 180; return [+(cx + r * Math.cos(t)).toFixed(1), +(cy + r * Math.sin(t)).toFixed(1)]; };
-  const klin = (a, r) => { const q0 = p(a - pul, r), q1 = p(a + pul, r); return `M${cx} ${cy}L${q0[0]} ${q0[1]}A${r} ${r} 0 0 1 ${q1[0]} ${q1[1]}Z`; };
-  let sit = '', kl = '';
-  [.25, .5, .75, 1].forEach(k => { sit += `<polygon class="kd-sit${k === 1 ? ' v' : ''}" points="${L.map((_, i) => p(i * 360 / n, R * k).join(',')).join(' ')}"/>`; });
-  L.forEach((x, i) => {
-    const a = i * 360 / n, s = x.s, zn = s.u != null, po = zn && s.c === 'over', pr = dalsi && dalsi.it.id === x.it.id, lv = !zn ? 'na' : (po ? 'over ' : '') + ivUroven(s) + (pr ? ' pristi' : ''), zb = zn ? ivZbyvaPodil(s) : 0;
-    const q = p(a, R); sit += `<line class="kd-pa" x1="${cx}" y1="${cy}" x2="${q[0]}" y2="${q[1]}"/>`;
-    const t = p(a, R + 18), sn = Math.sin(a * Math.PI / 180), up = Math.cos(a * Math.PI / 180), anch = Math.abs(sn) < .3 ? 'middle' : sn > 0 ? 'start' : 'end', y = +(t[1] - 2 - up * 9).toFixed(1);
-    const hod = !zn ? '?' : po ? 'PO TERMÍNU' : Math.round(zb * 100) + ' %', stav = !zn ? 'nezapsáno' : po ? 'po termínu' : 'zbývá ' + Math.round(zb * 100) + ' %';
-    kl += `<a class="kd-k ${lv}" href="#servis" data-act="ivNa" data-id="${x.it.id}" aria-label="${esc(x.it.n)}: ${stav}${pr ? ', příští servis' : ''}. Otevřít v Deníku."><path class="kd-bg" d="${klin(a, R)}"/>${zn ? `<path class="kd-f" d="${klin(a, Math.max(6, zb * R))}"/>` : ''}<text class="kd-t" x="${t[0]}" y="${y}" text-anchor="${anch}"><tspan class="kd-n">${esc(x.it.kr || x.it.n)}</tspan><tspan class="kd-v" x="${t[0]}" dy="15">${pr ? 'PŘÍŠTÍ · ' : ''}${hod}</tspan></text></a>`;
+  const p = (a, r) => { const t = (a - 90) * Math.PI / 180; return (cx + r * Math.cos(t)).toFixed(1) + ' ' + (cy + r * Math.sin(t)).toFixed(1); };
+  const pas = (a, r1, r2) => `M${p(a - pul, r2)}A${r2} ${r2} 0 0 1 ${p(a + pul, r2)}L${p(a + pul, r1)}A${r1} ${r1} 0 0 0 ${p(a - pul, r1)}Z`;
+  let s = `<defs><radialGradient id="kdg"><stop offset="0" stop-color="#22252c"/><stop offset=".55" stop-color="#1a1c22"/><stop offset="1" stop-color="#121317"/></radialGradient></defs>`
+    + `<circle class="kd-disk" cx="${cx}" cy="${cy}" r="${R + 14}"/><circle class="kd-bez" cx="${cx}" cy="${cy}" r="${R + 9}"/>`;
+  for (let i = 0; i < 72; i++) { const a = i * 5, M = i % 9 === 0; s += `<line class="kd-tk${M ? ' M' : ''}" x1="${p(a, R + 9).split(' ')[0]}" y1="${p(a, R + 9).split(' ')[1]}" x2="${p(a, R + (M ? 16 : 12.5)).split(' ')[0]}" y2="${p(a, R + (M ? 16 : 12.5)).split(' ')[1]}"/>`; }
+  L.forEach((x, w) => {
+    const a = w * 360 / n, st = x.s, zn = st.u != null, po = zn && st.c === 'over', pr = dalsi && dalsi.it.id === x.it.id, zb = zn ? ivZbyvaPodil(st) : 0;
+    const on = zn ? Math.max(zb > 0 ? 1 : 0, Math.round(zb * B)) : 0, lv = !zn ? 'na' : (po ? 'over ' : '') + ivUroven(st) + (pr ? ' pristi' : '');
+    let pasy = ''; for (let b = 0; b < B; b++) { const r1 = r0 + b * (R - r0) / B + (b ? mez / 2 : 0), r2 = r0 + (b + 1) * (R - r0) / B - mez / 2;
+      pasy += `<path class="kd-pas${b < on ? ' on' : ''}${b === on - 1 ? ' k' : ''}" style="--i:${b};--w:${w}" d="${pas(a, r1, r2)}"/>`; }
+    const [tx, ty] = p(a, R + 30).split(' ').map(Number), sn = Math.sin(a * Math.PI / 180), up = Math.cos(a * Math.PI / 180), anch = Math.abs(sn) < .3 ? 'middle' : sn > 0 ? 'start' : 'end', y = +(ty - 2 - up * 9).toFixed(1);
+    const hod = !zn ? '+ ZAPSAT' : po ? 'PO TERMÍNU' : Math.round(zb * 100) + ' %', stav = !zn ? 'nezapsáno' : po ? 'po termínu' : 'zbývá ' + Math.round(zb * 100) + ' %';
+    const chx = anch === 'middle' ? tx - 25 : anch === 'start' ? tx : tx - 50;
+    const chip = pr ? `<g class="kd-chip"><rect x="${chx}" y="${y - 30}" width="50" height="15" transform="skewX(-14) translate(${((y - 30) * Math.tan(14 * Math.PI / 180)).toFixed(1)} 0)"/><text x="${chx + 25}" y="${y - 18.5}" text-anchor="middle">PŘÍŠTÍ</text></g>` : '';
+    s += `<a class="kd-k ${lv}" href="#servis" data-act="ivNa" data-id="${x.it.id}" aria-label="${esc(x.it.n)}: ${stav}${pr ? ', příští servis' : ''}. Otevřít v Deníku."><path class="kd-hit" d="${pas(a, r0 - 4, R + 4)}"/><g class="kd-g">${pasy}</g>${chip}<text class="kd-t" x="${tx}" y="${y}" text-anchor="${anch}"><tspan class="kd-n">${esc(x.it.kr || x.it.n)}</tspan><tspan class="kd-v" x="${tx}" dy="16">${hod}</tspan></text></a>`;
   });
-  return `<div class="kd"><svg viewBox="0 0 390 300" role="group" aria-label="Kondice vozu">${sit}${kl}<circle class="kd-hub" cx="${cx}" cy="${cy}" r="4"/></svg></div>`;
+  s += `<circle class="kd-hub-o" cx="${cx}" cy="${cy}" r="11"/><circle class="kd-hub" cx="${cx}" cy="${cy}" r="4"/>`;
+  return `<div class="kd"><svg viewBox="0 0 390 332" role="group" aria-label="Kondice vozu">${s}</svg></div>`;
 }
 /* karta výkonu: Stage 1 proti sériovému stavu (čísla z VUZ.fakta, nic dalšího se nedopočítává) */
 function vykonHTML(bezMotoru) {
