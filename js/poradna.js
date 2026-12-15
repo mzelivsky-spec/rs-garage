@@ -30,15 +30,29 @@ Když dostaneš snímek nebo výpis z diagnostiky (OBDeleven, VCDS, Car Scanner)
 Nevymýšlej si čísla dílů ani ceny. U brzd, řízení, úniku paliva nebo červené kontrolky řekni jednou větou, ať s tím nejezdí a nechá to zkontrolovat; jinak varování nepřidávej.`;
 }
 /* hledání na webu přes konektor Parallel Search (schopnost „mcp“); když není k dispozici, poradna to řekne a odpoví bez webu */
-async function porWeb(dotaz) {
+/* výsledek Parallel Search → stručný text: adresa, název, datum stavu a úryvky (ať se Claudovi vejde víc výsledků, ne jen začátek prvního) */
+function porVysledky(data) {
+  let d = data;
+  if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { return d; } }
+  if (d && Array.isArray(d.content)) d = d.content;
+  if (Array.isArray(d) && d.length && d[0] && d[0].type === 'text') { const t = d.map(x => x.text || '').join(''); try { d = JSON.parse(t); } catch (e) { return t; } }
+  if (d && d.structuredContent) d = d.structuredContent;
+  const R = d && Array.isArray(d.results) ? d.results : null;
+  if (!R) return typeof d === 'string' ? d : JSON.stringify(d);
+  const chyby = d && Array.isArray(d.errors) ? d.errors.map(e => 'NEPODAŘILO SE NAČÍST: ' + e.url + (e.http_status_code ? ' (' + e.http_status_code + ')' : '')).join('\n') : '';
+  return R.map(x => 'URL: ' + x.url + '\n' + (x.title || '') + (x.acquired_at ? ' [stav stránky ' + String(x.acquired_at).slice(0, 10) + ']' : '') + '\n' + (x.excerpts || []).join('\n…\n').slice(0, 3500)).join('\n\n---\n\n') + (chyby ? '\n\n' + chyby : '');
+}
+async function porNastroj(nazev, vstup) {
   if (porMcp === undefined) porMcp = await schopnost('mcp');
   if (!porMcp) throw new Error('Hledání na webu tady není dostupné.');
-  const vstup = { objective: dotaz, search_queries: [dotaz] }; let r;
-  if (typeof porMcp.callTool === 'function') r = await porMcp.callTool('Parallel Search', 'web_search', vstup);
-  else { const srv = await porMcp.server('Parallel Search'); r = await srv.web_search(vstup); }
-  const data = r && r.payload !== undefined ? r.payload : r;
-  return (typeof data === 'string' ? data : JSON.stringify(data)).slice(0, 7000);
+  let r;
+  if (typeof porMcp.callTool === 'function') r = await porMcp.callTool('Parallel Search', nazev, vstup);
+  else { const srv = await porMcp.server('Parallel Search'); r = await srv[nazev](vstup); }
+  return porVysledky(r && r.payload !== undefined ? r.payload : r).slice(0, 14000);
 }
+const porWeb = (dotaz, cil) => porNastroj('web_search', { objective: cil || dotaz, search_queries: [dotaz] });
+/* přečte jednu stránku (vyhledávání v obchodě, stránka produktu) – jen úryvky k cíli */
+const porStranka = (url, cil) => porNastroj('web_fetch', { urls: [url], objective: cil });
 const porText = t => esc(t).replace(/https:\/\/[^\s<>"')\]]+/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u.replace(/^https:\/\/(www\.)?/, '').slice(0, 48)}</a>`);
 function porBublina(m, i) {
   if (m.role === 'user') return `<div class="por-m ja"><p>${esc(m.content)}</p>${m.foto ? `<small class="por-w">${ui('foto')}${m.foto === 1 ? '1 snímek' : m.foto + ' snímky'} z diagnostiky</small>` : ''}</div>`;

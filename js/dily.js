@@ -478,33 +478,39 @@ function obchodPridej(dom, nazev) {
 async function hledejCeny({ klic, popis, h, kopie }) {
   const [S, M] = await Promise.all([schopnost('sample'), schopnost('mcp')]);
   if (!S || !M || !h) { kopie(); return; }
-  const ctl = new AbortController(); CENY = { klic, ctl, stav: 'Hledám ceny…', n: 0, nab: 0, nove: 0, hledani: 0, zapisy: 0 }; cenyPrekresli();
+  const ctl = new AbortController(); CENY = { klic, ctl, stav: 'Hledám ceny…', n: 0, nab: 0, nove: 0, hledani: 0, stranky: 0, zapisy: 0 }; cenyPrekresli();
   const znam = obchodyVse().map(([jm, dom]) => jm + ' (' + dom + ')').join(', '), oe = h.orig || h.oe, kOE = klicOE(oe);
+  const cil = 'Ceny v Kč s DPH a odkazy na produkt v českých e-shopech pro díl ' + (h.odkaz ? h.oe + (h.orig ? ' (OE ' + h.orig + ')' : '') : oe) + '; značka a číslo výrobku, uvedená OE čísla.';
+  const datumOk = s => /^\d{4}-\d{2}-\d{2}$/.test(String(s || '')) && String(s) <= dnes() && String(s) >= '2024-01-01' ? String(s) : dnes();
   const zadani = `Zjisti, kde se v Česku dá koupit tento díl a za kolik. Vůz: Škoda Octavia III RS Combi 2018, 2.0 TDI ${D.car.motor || 'CUNA'}.
 DÍL: ${popis}. ${h.odkaz ? `Je to náhrada od konkrétní značky – číslo výrobce ${h.oe}${h.orig ? `, OE číslo originálu ${h.orig}` : ''}.` : `Číslo dílu (OE): ${h.oe}.`}
 ZNÁMÉ OBCHODY: ${znam}.
 Postup:
-1) Hledej po celém českém webu, ne jen ve známých obchodech: nástroj hledej_na_webu s číslem bez mezer i s mezerami, s „cena“, i s českým názvem dílu a „Octavia 3 2.0 TDI“. Potom ještě 2–3 dotazy na známé obchody (site:doména číslo). Celkem nejvýš 10 hledání.
-2) Když u českého e-shopu (.cz, cena v Kč s DPH) vidíš PŘESNĚ tento díl${h.odkaz ? ' (stejná značka a stejné číslo výrobce)' : ' (stejné číslo; u originálu jen originální díl Škoda/VW/VAG)'}, zavolej zapis_cenu. Obchod, který není mezi známými, se tím přidá – uveď jeho název.
-3) Když vidíš jiný výrobek jiné značky, u kterého je na stránce výslovně uvedené OE číslo ${oe}${h.orig || !h.odkaz ? '' : ' (pokud ho znáš)'}, zavolej zapis_nahradu se značkou, číslem výrobku, krátkým názvem, cenou a adresou stránky.
-Nikdy neodhaduj, nepřepočítávej z jiné měny ani z jiného dílu, nezapisuj srovnávače cen (Zboží, Heureka) ani bazary. Nakonec napiš jen jednu krátkou větu, co jsi našel.`;
+1) Nejdřív otevři nástrojem nacti_stranku vyhledávání v obchodech, které umí hledat podle čísla: ${Object.keys(HLEDANI_OBCHODU).map(dom => urlObchod(dom, h.qs || h.q)).join(' a ')}. Když výpis odkazuje na stránku produktu (u Škoda-díly bývají na stránce produktu varianty Škoda originál / Contitech / Gates s cenami), otevři i ji.
+2) Pak hledej po celém českém webu, ne jen ve známých obchodech: nástroj hledej_na_webu s číslem bez mezer i s mezerami, s „cena“, i s českým názvem dílu a „Octavia 3 2.0 TDI“. Slibnou stránku českého obchodu můžeš otevřít nástrojem nacti_stranku. Celkem nejvýš 8 hledání a 8 otevřených stránek.
+3) Když u českého e-shopu (.cz, cena v Kč s DPH) vidíš PŘESNĚ tento díl${h.odkaz ? ' (stejná značka a stejné číslo výrobce)' : ' (stejné číslo; u originálu jen originální díl Škoda/VW/VAG)'}, zavolej zapis_cenu. Obchod, který není mezi známými, se tím přidá – uveď jeho název.
+4) Když vidíš jiný výrobek jiné značky, u kterého je na stránce výslovně uvedené OE číslo ${oe}${h.orig || !h.odkaz ? '' : ' (pokud ho znáš)'}, zavolej zapis_nahradu se značkou, číslem výrobku, krátkým názvem, cenou a adresou stránky.
+Když má stránka uvedený stav (datum), pošli ho jako datum. Nikdy neodhaduj, nepřepočítávej z jiné měny ani z jiného dílu, nezapisuj srovnávače cen (Zboží, Heureka) ani bazary. Nakonec napiš jen jednu krátkou větu, co jsi našel.`;
   const zapisy = () => { if (++CENY.zapisy > 25) throw new Error('Zápisů je moc'); };
   const castka = x => { const p = Math.round(+x); if (!(p >= 20 && p <= 500000)) throw new Error('Cena mimo rozsah'); return p; };
   try {
     const r = await S([{ role: 'user', content: zadani }], { cache: false, signal: ctl.signal, tools: [
       { name: 'hledej_na_webu', description: 'Vyhledá na webu a vrátí úryvky stránek (obchody, ceny, OE čísla).', inputSchema: { type: 'object', properties: { dotaz: { type: 'string' } }, required: ['dotaz'] },
-        execute: async inp => { if (++CENY.hledani > 10) throw new Error('Limit hledání vyčerpán'); const d = String(inp && inp.dotaz || '').slice(0, 200); if (!d) throw new Error('Chybí dotaz');
-          const o = obchodyVse().find(([, dom]) => d.toLowerCase().includes(dom)); CENY.stav = o ? 'Hledám: ' + o[0] : 'Hledám po celém webu…'; cenyPrekresli(); return await porWeb(d); } },
-      { name: 'zapis_cenu', description: 'Zapíše cenu PŘESNĚ tohoto dílu v jednom českém e-shopu. Neznámý obchod se přidá do seznamu.', inputSchema: { type: 'object', properties: { obchod: { type: 'string', description: 'doména obchodu, např. autodilos.cz' }, nazev_obchodu: { type: 'string', description: 'krátký název obchodu, např. Autokšeft' }, cena: { type: 'number', description: 'Kč s DPH' }, url: { type: 'string', description: 'adresa stránky s cenou (https)' } }, required: ['obchod', 'cena', 'url'] },
+        execute: async inp => { if (++CENY.hledani > 8) throw new Error('Limit hledání vyčerpán'); const d = String(inp && inp.dotaz || '').slice(0, 200); if (!d) throw new Error('Chybí dotaz');
+          const o = obchodyVse().find(([, dom]) => d.toLowerCase().includes(dom)); CENY.stav = o ? 'Hledám: ' + o[0] : 'Hledám po celém webu…'; cenyPrekresli(); return await porWeb(d, cil); } },
+      { name: 'nacti_stranku', description: 'Otevře stránku českého e-shopu (vyhledávání v obchodě nebo stránku produktu) a vrátí úryvky s cenami a čísly dílů.', inputSchema: { type: 'object', properties: { url: { type: 'string', description: 'https adresa stránky na doméně .cz' } }, required: ['url'] },
+        execute: async inp => { if (++CENY.stranky > 8) throw new Error('Limit stránek vyčerpán'); const url = String(inp && inp.url || ''); const dom = overAdresu(url);
+          CENY.stav = 'Čtu: ' + jmenoObchodu(klicObchodu(dom)); cenyPrekresli(); return await porStranka(url, cil); } },
+      { name: 'zapis_cenu', description: 'Zapíše cenu PŘESNĚ tohoto dílu v jednom českém e-shopu. Neznámý obchod se přidá do seznamu.', inputSchema: { type: 'object', properties: { obchod: { type: 'string', description: 'doména obchodu, např. autodilos.cz' }, nazev_obchodu: { type: 'string', description: 'krátký název obchodu, např. Autokšeft' }, cena: { type: 'number', description: 'Kč s DPH' }, url: { type: 'string', description: 'adresa stránky s cenou (https)' }, datum: { type: 'string', description: 'stav stránky RRRR-MM-DD, když je uvedený' } }, required: ['obchod', 'cena', 'url'] },
         execute: inp => { zapisy(); const dom = overAdresu(inp.url, inp.obchod), p = castka(inp.cena);
           obchodPridej(dom, inp.nazev_obchodu);
-          const m = D.shop[klic] || (D.shop[klic] = {}); m[klicObchodu(dom)] = { p, d: dnes(), u: String(inp.url), c: 1 }; uloz('shop');
+          const m = D.shop[klic] || (D.shop[klic] = {}); m[klicObchodu(dom)] = { p, d: datumOk(inp.datum), u: String(inp.url), c: 1 }; uloz('shop');
           CENY.n++; CENY.stav = 'Nalezeno ' + CENY.n + '× · ' + jmenoObchodu(klicObchodu(dom)); cenyPrekresli(); return { ok: true }; } },
-      { name: 'zapis_nahradu', description: `Zapíše náhradu jiné značky, u které je na stránce výslovně uvedené OE číslo ${oe}.`, inputSchema: { type: 'object', properties: { obchod: { type: 'string' }, nazev_obchodu: { type: 'string', description: 'krátký název obchodu, např. Autokšeft' }, znacka: { type: 'string' }, cislo: { type: 'string', description: 'číslo výrobku u výrobce' }, nazev: { type: 'string', description: 'krátký název, např. sada rozvodů s pumpou' }, cena: { type: 'number', description: 'Kč s DPH' }, url: { type: 'string' } }, required: ['obchod', 'znacka', 'cislo', 'cena', 'url'] },
+      { name: 'zapis_nahradu', description: `Zapíše náhradu jiné značky, u které je na stránce výslovně uvedené OE číslo ${oe}.`, inputSchema: { type: 'object', properties: { obchod: { type: 'string' }, nazev_obchodu: { type: 'string', description: 'krátký název obchodu, např. Autokšeft' }, znacka: { type: 'string' }, cislo: { type: 'string', description: 'číslo výrobku u výrobce' }, nazev: { type: 'string', description: 'krátký název, např. sada rozvodů s pumpou' }, cena: { type: 'number', description: 'Kč s DPH' }, url: { type: 'string' }, datum: { type: 'string', description: 'stav stránky RRRR-MM-DD, když je uvedený' } }, required: ['obchod', 'znacka', 'cislo', 'cena', 'url'] },
         execute: inp => { zapisy(); if (!kOE) throw new Error('Díl nemá OE číslo'); const dom = overAdresu(inp.url, inp.obchod), p = castka(inp.cena);
           const t = s => String(s || '').replace(/[<>"]/g, '').trim(), z = t(inp.znacka).slice(0, 30), cs = t(inp.cislo).slice(0, 30); if (!z || !cs) throw new Error('Chybí značka nebo číslo');
           obchodPridej(dom, inp.nazev_obchodu);
-          const L = D.obch.nab[kOE] || (D.obch.nab[kOE] = []), x = { z, c: cs, n: t(inp.nazev).slice(0, 50), p, dom, u: String(inp.url), d: dnes() };
+          const L = D.obch.nab[kOE] || (D.obch.nab[kOE] = []), x = { z, c: cs, n: t(inp.nazev).slice(0, 50), p, dom, u: String(inp.url), d: datumOk(inp.datum) };
           const i = L.findIndex(y => y.dom === dom && klicOE(y.c) === klicOE(cs)); if (i >= 0) L[i] = x; else { if (L.length >= 30) L.sort((a, b) => a.p - b.p).pop(); L.push(x); }
           uloz('obch'); CENY.nab++; CENY.stav = 'Náhrad ' + CENY.nab + '× · ' + z + ' ' + cs; cenyPrekresli(); return { ok: true }; } }] });
     const { n, nab, nove } = CENY;
