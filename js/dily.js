@@ -412,10 +412,15 @@ function obchodyHTML(klic, h) {
       + `<a class="ob-h" href="${esc(urlObchod(x.dom, q))}" target="_blank" rel="noopener" aria-label="Hledat v obchodě ${esc(x.jm)}">Hledat${ui('ven')}</a>`
       + (x.p && !edit ? `<span class="ob-bar" aria-hidden="true"><i style="width:${(x.p.p / max * 100).toFixed(1)}%"></i></span>` : '') + `</li>`; }).join('')}</ul>${nahradyHTML(h)}`;
 }
-/* náhrady se stejným OE číslem, které našel Claude: jiná značka, ověřené OE na stránce obchodu */
+/* náhrady se stejným OE číslem, které našel Claude – stejný vzhled jako obchody: značka a číslo, cena, lišta, Otevřít */
 function nahradyHTML(h) {
   const L = (D.obch.nab[klicOE(h.orig || h.oe)] || []).slice().sort((x, y) => x.p - y.p); if (!L.length) return '';
-  return `<section class="blok nab"><h3>Náhrady se stejným OE číslem</h3><ul>${L.map(x => `<li><a href="${esc(x.u)}" target="_blank" rel="noopener noreferrer"><span><b>${esc((x.z + ' ' + x.c).trim())}</b><small>${esc(x.n ? x.n + ' · ' : '')}${esc(jmenoObchodu(klicObchodu(x.dom)))} · ${esc(datum(x.d))}</small></span><em>${cena(x.p)}</em>${ui('ven')}</a></li>`).join('')}</ul></section>`;
+  const max = Math.max(1, ...L.map(x => x.p)), min = L[0].p;
+  return `<section class="blok nab"><h3>Náhrady se stejným OE číslem</h3><ul class="obch ob">${L.map(x => { const nej = L.length > 1 && x.p === min, ob = jmenoObchodu(klicObchodu(x.dom));
+    return `<li class="ma${nej ? ' nej' : ''}"><span class="ob-n"><b>${esc((x.z + ' ' + x.c).trim())}</b>${nej ? '<span class="ob-tag">Nejlevnější</span>' : ''}<small>${esc([x.n, ob, datum(x.d)].filter(Boolean).join(' · '))}</small></span>`
+      + `<span class="ob-c" aria-label="${esc(fmt(x.p))} Kč">${fmt(x.p)}<small>Kč</small></span>`
+      + `<a class="ob-h" href="${esc(x.u)}" target="_blank" rel="noopener noreferrer" aria-label="Otevřít ${esc(x.z + ' ' + x.c)} v obchodě ${esc(ob)}">Otevřít${ui('ven')}</a>`
+      + `<span class="ob-bar" aria-hidden="true"><i style="width:${(x.p / max * 100).toFixed(1)}%"></i></span></li>`; }).join('')}</ul></section>`;
 }
 function panelKde(a) {
   const i = vyber(a), v = a.v[i], h = hledani(a, v), klic = a.id + ':' + i;
