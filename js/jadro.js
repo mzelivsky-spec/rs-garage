@@ -29,15 +29,17 @@ const LS = {
 /* ---------- data appky ----------
    D = dokumenty (vůz, výběr variant, seznam, vlastní ceny, balíčky, fotky), H = historie servisů (id → záznam).
    Stejné dokumenty se ukládají do účtu, takže jsou stejné na mobilu i PC. */
-const ZAKLAD = ['car', 'sel', 'list', 'shop', 'bun', 'fot', 'zav'];
+const ZAKLAD = ['car', 'sel', 'list', 'shop', 'bun', 'fot', 'zav', 'obch'];
 const VYCHOZI = {
   car: () => ({ vin: VUZ.vin, pr: VUZ.pr, motor: VUZ.motor, odo: null, odoD: null }),
-  sel: () => ({}), zav: () => ({}), list: () => ({ items: [] }), shop: () => ({}), bun: () => ({}), fot: () => ({ slots: {}, dily: {} })
+  sel: () => ({}), zav: () => ({}), list: () => ({ items: [] }), shop: () => ({}), bun: () => ({}), fot: () => ({ slots: {}, dily: {} }),
+  obch: () => ({ x: [], nab: {} })   // x = obchody, které našel Claude [název, doména, datum]; nab = náhrady podle OE čísla
 };
 function norm(k, v) {
   const o = Object.assign(VYCHOZI[k](), v && typeof v === 'object' && !Array.isArray(v) ? v : {});
   if (k === 'list') o.items = (Array.isArray(o.items) ? o.items : []).filter(x => x && x.n).map(x => Object.assign({ st: 0, note: '', kc: null, oe: '' }, x));
   if (k === 'fot') { o.slots = o.slots || {}; o.dily = o.dily || {}; }
+  if (k === 'obch') { o.x = (Array.isArray(o.x) ? o.x : []).filter(x => Array.isArray(x) && x[0] && x[1]); o.nab = o.nab && typeof o.nab === 'object' ? o.nab : {}; }
   return o;
 }
 const D = {}; ZAKLAD.forEach(k => { D[k] = norm(k, LS.get('d.' + k, null)); });
@@ -117,17 +119,39 @@ function ulozH(id) { LS.set('h', H); spinave('h_' + id, !H[id]); }
 const vyber = a => { const i = D.sel[a.id] | 0; return i >= 0 && i < a.v.length ? i : 0; };
 const jeCislo = s => !/^(dle |služba|v sadě|cca |1 l|náhrada|pro |kit )/i.test(s || '');
 const VAG = /\b([0-9][A-Z0-9]{2}\s?[0-9]{3}\s?[0-9]{3}(?:\s?[A-Z]{1,3})?)\b/;
-/* co se dá poslat do vyhledávání: přesné číslo dílu, nebo značka + OE číslo originálu */
+/* číslo výrobce z názvu náhrady: „ContiTech CT1168WP8PRO“ → CT1168WP8PRO, „SACHS – setrvačník DMF 2294 002 290“ → 2294 002 290 */
+function cisloVyrobce(n) {
+  const w = String(n || '').replace(/\([^)]*\)/g, ' ').replace(/\s[–-]\s/g, ' ').split(/\s+/).filter(Boolean); let best = '';
+  for (let i = 1; i < w.length; i++) {
+    if (!/\d/.test(w[i]) || /×|mm$/i.test(w[i])) continue;
+    let j = i; while (j + 1 < w.length && /^\d[\d.]*$/.test(w[j + 1])) j++;
+    const s = w.slice(i, j + 1).join(' '); if (s.replace(/\D/g, '').length >= 3 && s.length > best.length) best = s; i = j;
+  }
+  return best || null;
+}
+/* co se dá hledat: q = do Zboží a Googlu, qs = do vyhledávání obchodu (jen číslo), oe = číslo dílu, orig = OE originálu */
 function hledani(a, v) {
   const s = v.oe || '';
   if (/^(dle VIN|dle PR|služba|v sadě|cca |1 l|dle rozměru|dle dél)/i.test(s)) return null;
   const m = s.match(VAG), znacka = v.n.replace(/\s*\(.*\)$/, '').replace(/\s[–-]\s.*$/, '').split(' / ')[0];
-  if (/^(dle OE|náhrada|kit |pro )/i.test(s)) return m ? { q: znacka + ' ' + m[1].replace(/\s/g, ''), oe: m[1], odkaz: true } : null;
-  const c = s.replace(/\s*\(.*\)$/, '').split(' / ')[0].trim();
-  return { q: m && m.index === 0 ? c.replace(/\s/g, '') : c, oe: c, odkaz: false };
+  if (/^(dle OE|náhrada|kit |pro )/i.test(s)) {
+    const cv = cisloVyrobce(v.n), orig = m ? m[1] : null;
+    if (cv) return { q: znacka.split(' ')[0] + ' ' + cv, qs: cv.replace(/\s/g, ''), oe: cv, orig, odkaz: true };
+    return orig ? { q: znacka + ' ' + orig.replace(/\s/g, ''), qs: orig.replace(/\s/g, ''), oe: orig, orig, odkaz: true } : null;
+  }
+  const c = s.replace(/\s*\(.*\)$/, '').split(' / ')[0].trim(), q = m && m.index === 0 ? c.replace(/\s/g, '') : c;
+  return { q, qs: q, oe: c, orig: m ? m[1] : null, odkaz: false };
 }
 const urlZbozi = q => 'https://www.zbozi.cz/hledani/?q=' + encodeURIComponent(q);
-const urlObchod = (dom, q) => dom === 'skoda-dily.cz' ? 'https://www.skoda-dily.cz/nahradni-dily/octavia-3/' + encodeURIComponent(q) + '.html' : 'https://www.google.com/search?q=' + encodeURIComponent('site:' + dom + ' ' + q);
+/* Hledat v obchodě: vlastní vyhledávání obchodu, kde je ověřené (Autodílos hledá i podle OE a ukáže náhrady s cenami), jinak Google na webu obchodu */
+const HLEDANI_OBCHODU = {
+  'skoda-dily.cz': q => 'https://www.skoda-dily.cz/nahradni-dily/octavia-3/' + encodeURIComponent(q) + '.html',
+  'autodilos.cz': q => 'https://autodilos.cz/vyhledavani?q=' + encodeURIComponent(q)
+};
+const urlObchod = (dom, q) => HLEDANI_OBCHODU[dom] ? HLEDANI_OBCHODU[dom](q) : 'https://www.google.com/search?q=' + encodeURIComponent('site:' + dom + ' ' + q);
+/* všechny obchody: základní + ty, které našel Claude (třetí hodnota 1 = nalezený) */
+const obchodyVse = () => OBCHODY.concat(D.obch.x.filter(x => !OBCHODY.some(o => o[1] === x[1])).map(x => [x[0], x[1], 1]));
+const klicOE = s => String(s || '').replace(/[^0-9A-Z]/gi, '').toUpperCase();
 const URL_7ZAP = 'https://7zap.com/en/garage/';
 // ETKA (webautocats.com, katalog Octavia 2018–2021): přesná podskupina (6 číslic), jinak hlavní skupina (2 číslice)
 const ETKA = { rozvody: '109070', drazkovy: '903055', lambda: '906010', spojka: '141075', pbrzdy: '615025', pdes: '615025', cepy: '615025', zbrzdy: '615062', trmeny: '615062', tlumice: '411005', ramena: '407005', stab: '411005', loziska: '407005',
@@ -184,11 +208,11 @@ const balicekVyber = a => { const u = D.bun[a.id]; return a.bundle.map((x, i) =>
 const vSeznamu = id => D.list.items.find(x => x.asm === id && !x.sub);
 function doSeznamu(a) {
   const i = vyber(a), v = a.v[i], c = cenaVar(a, i);
-  const nazevObchodu = c.kde ? (OBCHODY.find(o => klicObchodu(o[1]) === c.kde) || [c.kde])[0] : '';
+  const nazevObchodu = c.kde ? (obchodyVse().find(o => klicObchodu(o[1]) === c.kde) || [c.kde])[0] : '';
   D.list.items = D.list.items.filter(x => x.asm !== a.id);
   D.list.items.push({ asm: a.id, n: a.n + ' – ' + v.n, oe: v.oe, kc: c.kc, note: nazevObchodu, st: 0 });
   const on = balicekVyber(a);
-  a.bundle.forEach((x, k) => { if (on[k]) { const b = polozkaBalicku(x, a, k); D.list.items.push({ asm: a.id, n: b.n, oe: b.oe, kc: b.kc, note: b.kde ? (OBCHODY.find(o => klicObchodu(o[1]) === b.kde) || [b.kde])[0] : '', st: 0, sub: 1 }); } });
+  a.bundle.forEach((x, k) => { if (on[k]) { const b = polozkaBalicku(x, a, k); D.list.items.push({ asm: a.id, n: b.n, oe: b.oe, kc: b.kc, note: b.kde ? (obchodyVse().find(o => klicObchodu(o[1]) === b.kde) || [b.kde])[0] : '', st: 0, sub: 1 }); } });
   uloz('list');
 }
 function zeSeznamu(id) { D.list.items = D.list.items.filter(x => x.asm !== id); uloz('list'); }

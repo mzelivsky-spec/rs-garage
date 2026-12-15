@@ -14,3 +14,11 @@
 - Položka s `ref` (díl katalogu: destičky, čepy, drážkový řemen, senzor DPF…) otevře detail toho dílu; `dilHist` + ZPĚT v patě (`AKCE.dilZpet`) vrátí na předchozí díl, křížek zavře vše. Funguje i systémové zpět (hash).
 - Ostatní položky: list `bal` (`kresliBal`) – OE číslo ke zkopírování, poznámka, Zboží.cz + obchody s „+ Cena“ a Hledat (sdílené `obchodyHTML(klic, q)`), Dohledat ceny s Claudem (`hledejCeny`, `AKCE.zadaniBal`). Pata: PŘIDAT K BALÍČKU / V BALÍČKU + cena.
 - Ceny položek balíčku v `D.shop` pod klíčem `<díl>:b<pořadí>` (`klicBal`); `polozkaBalicku(x, a, k)` z nich bere nejnižší cenu – promítne se do řádku, součtu v patě i do seznamu (s obchodem v poznámce). Cena „Tvůj nákup“ bez „~“.
+
+### Hledání cen po celém webu (12/2026)
+- „Dohledat ceny“ (Claude) už nehledá jen `site:` ve známých obchodech (to skoro nic nenacházelo – obchody mají OE čísla jen v křížových odkazech). Hledá po celém českém webu podle čísla, pak doplní známé obchody (max 10 hledání, 25 zápisů).
+- `zapis_cenu`: přesně tento díl → cena v obchodě; obchod, který v seznamu není, se přidá (`D.obch.x`, max 40). Jen https, doména .cz, adresa musí patřit obchodu, ne srovnávače/bazary (`NE_OBCHOD`), cena 20–500 000 Kč.
+- `zapis_nahradu`: jiná značka s výslovně uvedeným stejným OE → `D.obch.nab[OE]` (max 30 na OE), v Kde koupit sekce „Náhrady se stejným OE číslem“ (od nejlevnější, odkaz na obchod).
+- Nový dokument `obch` v ZAKLAD (synchronizuje se s účtem jako ostatní).
+- `hledani()` vrací `q` (Zboží/Google), `qs` (vyhledávání v obchodě – jen číslo), `oe`, `orig`. U náhrad se bere číslo výrobce z názvu (`cisloVyrobce`: CT1168WP8PRO, 09.9772.1X, 2294 002 290…), jinak OE originálu.
+- Hledat v obchodě: vlastní vyhledávání obchodu je ověřené jen u Autodílos (`autodilos.cz/vyhledavani?q=` – hledá i podle OE a ukáže náhrady s cenami) a Škoda-díly; ostatní obchody (Mroauto, Autodilyparts, Motora, Auto Kelly, Autodoc) blokují automatický přístup, adresy jejich hledání jsem neověřil → zatím Google `site:`. Doplnit do `HLEDANI_OBCHODU`, až budou ověřené.
