@@ -1,0 +1,7 @@
+RS Garage – Tuning, verze 4.0
+
+Model vozu: „2017 Skoda Octavia Combi“, autor BloxBloger (Sketchfab), licence CC BY-NC 4.0
+  https://creativecommons.org/licenses/by-nc/4.0/ – upraveno, jen pro nekomerční použití
+Mapa: © přispěvatelé OpenStreetMap, licence ODbL
+  https://www.openstreetmap.org/copyright – odvozená data jsou v souboru plzen.bin
+3D knihovna: three.js, licence MIT
