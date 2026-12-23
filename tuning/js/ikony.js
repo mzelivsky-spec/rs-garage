@@ -1,0 +1,28 @@
+/* Čárové ikony (24 × 24) */
+const D = {
+  lak: '<path d="M4 4h12v5H4zM16 6h3.500a.5.5 0 0 1 .5.5V11a1 1 0 0 1-1 1h-7a1 1 0 0 0-1 1v2"/><path d="M9.500 15h3v6h-3z"/>',
+  polepy: '<path d="M3 15c4 0 5-3 9-6-1 3 0 4 2 4 3 0 4-3 7-6-1 6-4 11-10 11-3 0-4-1-8-3z"/>',
+  kola: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5.800"/><circle cx="12" cy="12" r="1.400"/><path d="M12 6.200v4.400M17.500 10.200l-4.200 1.400M15.400 16.700l-2.600-3.600M8.600 16.700l2.600-3.600M6.500 10.200l4.200 1.400"/>',
+  stance: '<path d="M6 4l-2 16M18 4l2 16"/><path d="M12 5v14M9 8l3-3 3 3M9 16l3 3 3-3"/>',
+  kit: '<path d="M2 15l2-4 5-1 3-3h6l3 4 1 4"/><path d="M2 15v2h3M9 17h6M19 17h3v-2"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M19 7V4h3"/>',
+  skla: '<path d="M3 17l5-9.500A2 2 0 0 1 9.800 6.500H18a2 2 0 0 1 2 1.700L21 17z"/><path d="M13 6.500V17M16.500 10l-1.500 3"/>',
+  interier: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.600"/><path d="M3.300 10.500l6.200.8M20.700 10.500l-6.200.8M10.800 14.300L9 20.400M13.200 14.300L15 20.400"/>',
+  svetla: '<path d="M10 6c-4 0-7 2.500-7 6s3 6 7 6c1.500-3.500 1.500-8.500 0-12z"/><path d="M14 8h7M14.500 12H21M14 16h7"/>',
+  neon: '<path d="M4 9l2-3.500h12L20 9M3 9h18v5H3z"/><path d="M5 18h14M8 21.500h8"/>',
+  detaily: '<path d="M12 3l2.600 5.600 6 .7-4.400 4.200 1.200 6L12 16.500 6.600 19.500l1.200-6L3.400 9.300l6-.7z"/>',
+  garaz: '<path d="M3 21V9l9-5 9 5v12"/><path d="M7 21v-9h10v9M7 15h10M7 18h10"/>',
+  zpet: '<path d="M8 5L4 9l4 4"/><path d="M4 9h10a5.500 5.500 0 0 1 0 11H8"/>',
+  porovnat: '<path d="M12 3v18"/><path d="M9 7H4v10h5M15 7h5v10h-5" /><path d="M15 7l5 10" stroke-width="1.300"/>',
+  foto: '<path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.500"/>',
+  cela: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+  zmens: '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>',
+  navrhy: '<path d="M5 3h11l3 3v15H5z"/><path d="M9 3v5h6V3M8.500 21v-7h7v7"/>',
+  nota: '<path d="M9 18V5l11-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="15" r="2.500"/>', kamera: '<path d="M3 7h11v10H3z"/><path d="M14 11l7-4v10l-7-4z"/>', pauza: '<path d="M8 5v14M16 5v14" stroke-width="3.200"/>', vlevo: '<path d="M15 4l-9 8 9 8" stroke-width="2.600"/>', vpravo: '<path d="M9 4l9 8-9 8" stroke-width="2.600"/>',
+  nitro: '<path d="M13 2L5 13h6l-1 9 9-12h-6z"/>', rucni: '<circle cx="12" cy="12" r="6"/><path d="M12 8.500v4.500M12 15.500v.1M3.500 6.500a10 10 0 0 0 0 11M20.500 6.500a10 10 0 0 1 0 11"/>', brzda: '<path d="M5 8h14v8H5z"/><path d="M9 8v8M12 8v8M15 8v8"/>', plyn: '<path d="M8 3h8l1 14a3 3 0 0 1-3 3h-4a3 3 0 0 1-3-3z"/><path d="M9.500 8h5M9.300 12h5.400M9 16h6"/>',
+  vybava: '<path d="M3 14h18M5.500 14l1.800-5h9.400l1.800 5M5 14v4h2v-1.500h10V18h2v-4"/><path d="M7 5.500h10M8.500 5.500V9M15.500 5.500V9"/>',
+  mapa: '<path d="M9 4L3 6.500v13.500l6-2.500 6 2.500 6-2.500V4l-6 2.500z"/><path d="M9 4v13.500M15 6.500V20"/>',
+  mesto: '<path d="M3 21V11h5v10M8 21V4h7v17M15 21v-11h6v11M10.500 8h2M10.500 12h2M10.500 16h2"/>', zavod: '<path d="M5 21V4h14l-3 4 3 4H5"/>', dilna: '<path d="M14.500 6.500a4.500 4.500 0 0 1 5.500-2l-3 3 .5 2.500 2.500.5 3-3a4.500 4.500 0 0 1-6 5.500L9 21a2.100 2.100 0 0 1-3-3l8-8a4.500 4.500 0 0 1 .5-3.500z" transform="translate(-2 0)"/>', zpravy: '<path d="M3 5h18v12H9l-4 4v-4H3z"/><path d="M7 9h10M7 13h6"/>', trofej: '<path d="M7 3h10v6a5 5 0 0 1-10 0z"/><path d="M7 5H3c0 4 1.500 6 4.500 6M17 5h4c0 4-1.500 6-4.500 6M12 14v4M8 21h8M9 21c0-2 1-3 3-3s3 1 3 3"/>', denni: '<path d="M4 6h16v15H4zM4 10h16M8 3v5M16 3v5"/><path d="M9 15.500l2 2 4-4"/>', nastav: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M5.600 18.400l2.100-2.100M16.300 7.700l2.100-2.100"/>',
+  klakson: '<path d="M4 10v4h3l8 5V5L7 10z"/><path d="M18 9a4 4 0 0 1 0 6"/>', show: '<path d="M12 3v3M5.500 5.500l2 2M18.500 5.500l-2 2M3 12h3M18 12h3"/><circle cx="12" cy="12" r="3.500"/><path d="M6 21l3-6M18 21l-3-6M12 21v-5"/>', zamek: '<path d="M5 11h14v10H5z"/><path d="M8 11V7a4 4 0 0 1 8 0v4M12 15v3"/>', fajfka: '<path d="M4 13l5 5L20 6" stroke-width="2.600"/>', hraj: '<path d="M7 4l13 8-13 8z"/>', dvere: '<path d="M4 20V11l6-7h9v16z"/><path d="M6.500 11H19M15 15h2"/>', blesk: '<path d="M13 2L5 13h6l-1 9 9-12h-6z"/>', repro: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.500"/><circle cx="12" cy="12" r="1.200"/>', hraci: '<path d="M12 3a9 9 0 1 0 0 18c1.500 0 2-1 1.500-2.300-.6-1.500.3-2.700 2-2.700H18a3 3 0 0 0 3-3c0-5.500-4-10-9-10z"/><circle cx="7.500" cy="12" r="1"/><circle cx="10" cy="7.500" r="1"/><circle cx="15" cy="7.500" r="1"/>', motor: '<path d="M4 10h3l2-3h6l2 3h3v7h-3l-2 2H9l-2-2H4z"/><path d="M12 7V4M9.500 4h5M2 11v5M22 11v5"/>', casopis: '<path d="M4 3h12v18H4zM16 6h4v15h-4"/><path d="M7 7h6M7 11h6v6H7z"/>',
+  krizek: '<path d="M5 5l14 14M19 5L5 19"/>', kos: '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>', plus: '<path d="M12 5v14M5 12h14"/>',
+};
+export const ik = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${D[n] || ''}</svg>`;

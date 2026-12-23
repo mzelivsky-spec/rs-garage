@@ -1,0 +1,39 @@
+/* Provoz ve městě a zaparkovaná auta: jezdí po pruzích, po nárazu se rozletí. Bez vykreslování. */
+import { nahoda } from './plzen.js';
+import { srazka, uhel, mez } from './jizda.js';
+import { narazVelky } from './velke.js';
+const { sin, cos, abs, hypot, atan2, min, max, PI } = Math;
+
+export function provoz(m, W, pocet = 15, seminko = 5) {
+  const r = nahoda(seminko), auta = [], uli = h => h.k <= 5 && h.d > 34;
+  /* pruh: v jednosměrce podle počtu pruhů, jinak vpravo */
+  const pruh = (h, c) => h.one ? h.w > 4.2 ? (c.i % 2 ? .5 : -.5) * h.w : 0 : h.w > 5.8 ? h.w * (c.i % 2 ? .72 : .26) : h.w * .48;
+  /* body pruhu hrany ve směru jízdy */
+  const body = (h, sm, od, c) => { const o = pruh(h, c), P = []; const kr = min(9, h.d * .3), a = sm > 0 ? od : h.d - od, b = sm > 0 ? h.d - kr : kr, n = max(1, Math.round(abs(b - a) / 9)); for (let i = 0; i <= n; i++) { const [x, z, tx, tz] = m.bod(h, a + (b - a) * i / n); P.push([x - tz * sm * o, z + tx * sm * o]); } return P; };
+  /* další ulice: nejraději rovně, nikdy do protisměru */
+  const dalsi = (u, h, c) => { const [x0, z0, ax, az] = m.bod(h, h.b === u ? h.d : 0), s0 = h.b === u ? 1 : -1; let S = 0; const L = []; for (const q of m.sous[u]) { if (q === h || !(q.k <= 5) || q.d < 12 || q.one && q.a !== u) continue; const s1 = q.a === u ? 1 : -1, [, , bx, bz] = m.bod(q, q.a === u ? min(8, q.d) : max(0, q.d - 8)), k = (ax * bx + az * bz) * s0 * s1; if (k < -.7) continue; const v = (k > .7 ? 5 : 1) * (q.k <= 4 ? 2 : 1); S += v; L.push([v, q, s1]); } if (!L.length) return null; let v = r() * S; for (const q of L) if ((v -= q[0]) <= 0) return q; return L[0]; };
+  const poloz = (c, h, sm, od) => { c.hr = h; c.sm = sm; c.P = body(h, sm, od, c); c.k = 1; [c.x, c.z] = c.P[0]; const q = c.P[1] || c.P[0]; c.h = atan2(q[1] - c.z, q[0] - c.x); c.v = c.vm = (h.k <= 3 ? 12.5 : 9) + r() * 4; c.vx = cos(c.h) * c.v; c.vz = sin(c.h) * c.v; c.bour = 0; c.spin = 0; c.y = 0; c.minul = 0; };
+  /* nové místo mimo dohled hráče */
+  let blizke = [], bx = 1e9, bz = 1e9; const okolo = (x, z) => { if (hypot(x - bx, z - bz) > 70) { bx = x; bz = z; blizke = m.hranyOkolo(x, z, 340, uli); } return blizke; };
+  const novy = (c, px, pz, bl = 95) => { const L = okolo(px, pz); if (L.length) for (let k = 0; k < 40; k++) { const h = L[Math.floor(r() * L.length)]; if (h.k === 5 && (r() < .55 || c.t > 7)) continue; const od = 8 + r() * (h.d - 20), [x, z] = m.bod(h, od), d = hypot(x - px, z - pz); if (d > bl && d < 330 && !auta.some(q => q !== c && hypot(q.x - x, q.z - z) < 24)) { poloz(c, h, h.one || r() < .5 ? 1 : -1, h.one ? od : od); return true; } } c.x = 9e3; c.P = null; return false; };
+  for (let i = 0; i < pocet; i++) /* 8 autobus, 9 náklaďák: jen po větších ulicích */ auta.push({ t: i % 20 === 4 ? 8 : i % 20 === 13 ? 9 : [0, 2, 3, 1, 6, 4, 2, 7, 5, 3][i % 10], i, b: i * 5 + 1, x: 9e3, z: 9e3, h: 0, vx: 0, vz: 0, v: 0, bour: 0, P: null });
+  /* zaparkovaná auta přicházejí a odcházejí s dlaždicemi města */
+  const stojici = new Set(), mr = new Map(), kl = (x, z) => Math.floor(x / 30) * 1000 + Math.floor(z / 30), dej = s => { const k = kl(s.x, s.z); mr.has(k) ? mr.get(k).push(s) : mr.set(k, [s]); }, ber = s => { const a = mr.get(kl(s.x, s.z)), q = a ? a.indexOf(s) : -1; if (q >= 0) a.splice(q, 1); else for (const v of mr.values()) { const w = v.indexOf(s); if (w >= 0) { v.splice(w, 1); break; } } }; const letici = new Set(), posunuta = new Set();
+  const let_ = (c, dt) => { c.bour += dt; const s = hypot(c.vx, c.vz), k = max(0, s - 9 * dt) / (s || 1); c.vx *= k; c.vz *= k; c.x += c.vx * dt; c.z += c.vz * dt; c.h += c.spin * dt; c.spin *= Math.exp(-dt * 1.6); if (s < 1) c.spin = 0; const n = W.kruh(c.x, c.z, 1.1); if (n.p > 0) { c.x += n.x * n.p; c.z += n.z * n.p; const vn = c.vx * n.x + c.vz * n.z; if (vn < 0) { c.vx -= n.x * vn * 1.5; c.vz -= n.z * vn * 1.5; } } };
+  const zasah = (c, h, sila) => { c.bour = max(c.bour, .001); c.spin += mez(((c.x - h.x) * -h.vz + (c.z - h.z) * h.vx) * .02, -5, 5) * (.4 + r() * .8); };
+  const api = { auta, stojici, letici, posunuta, vyp: false, novy, naraz: null, prekazky: [],
+    pridej(L) { for (const p of L) { const s = { p, t: p.t, b: p.b, x: p.x, z: p.z, h: uhel(PI / 2 - p.a), vx: 0, vz: 0, spin: 0, bour: 0, y: 0 }; Object.assign(s, { x0: s.x, z0: s.z, h0: s.h }); p.s = s; stojici.add(s); dej(s); } }, uber(L) { for (const p of L) if (p.s) { stojici.delete(p.s); letici.delete(p.s); posunuta.delete(p.s); ber(p.s); p.s = null; } },
+    rozmisti(px, pz) { auta.forEach(c => { if (!novy(c, px, pz, 45)) c.x = 9e3; }); },
+    /* h = hráč; vrací události: [druh, síla, auto] */
+    krok(dt, h, dalsiAuta = []) { const ud = []; 
+      if (!api.vyp) for (const c of auta) { if (!c.P) { if (r() < .02) novy(c, h.x, h.z); continue; } const dx = c.x - h.x, dz = c.z - h.z, d2 = dx * dx + dz * dz; if (d2 > 360 * 360 || c.bour > 5 && d2 > 60 * 60 || c.bour > 14) { novy(c, h.x, h.z); continue; }
+        if (c.bour) { let_(c, dt); } else { let q = c.P[c.k]; if (hypot(q[0] - c.x, q[1] - c.z) < 6.5) { c.k++; if (c.k >= c.P.length) { const u = c.sm > 0 ? c.hr.b : c.hr.a, n = dalsi(u, c.hr, c); if (!n) { if (d2 > 80 * 80) { novy(c, h.x, h.z); continue; } c.sm = -c.sm; c.P = body(c.hr, c.sm, 4, c); c.k = 0; } else { c.hr = n[1]; c.sm = n[2]; c.P = body(c.hr, c.sm, min(9, c.hr.d * .3), c); c.k = 0; } } q = c.P[c.k]; }
+          const w = atan2(q[1] - c.z, q[0] - c.x), dh = uhel(w - c.h); const od2 = c.t === 8 ? 4.5 : c.t === 9 ? 2.2 : 0; let cil = c.vm * (c.t > 7 ? .8 : 1) * (1 - min(.62, abs(dh) * .9)); /* brzdí za překážkou */ for (const o of [h, ...auta, ...dalsiAuta, ...api.prekazky]) { if (o === c) continue; const ex = o.x - c.x, ez = o.z - c.z, u = ex * cos(c.h) + ez * sin(c.h), l = abs(-ex * sin(c.h) + ez * cos(c.h)); if (u > 0 && u < 15 + od2 && l < 1.9 + (od2 ? .5 : 0)) { cil = min(cil, max(0, (u - 6 - od2) * .9)); if (o === h && u < 9 && c.v < 2 && !(c.trub > 0)) { c.trub = 3 + r() * 3; ud.push(['klakson', 0, c]); } } } c.trub = max(0, (c.trub || 0) - dt);
+          c.brzdi = cil < c.v - 1; c.v += mez(cil - c.v, -11 * dt, 3.5 * dt); c.h = uhel(c.h + mez(dh * 3.2, -1.7, 1.7) * dt * min(1, c.v / 4)); c.vx = cos(c.h) * c.v; c.vz = sin(c.h) * c.v; c.x += c.vx * dt; c.z += c.vz * dt; }
+        /* těsný průjezd */ const od = hypot(dx, dz); if (od < 3.4 && h.v > 18 && !c.bour) c.tes = max(c.tes || 0, 1); if (c.tes && od > 6) { if (!c.bour && h.y < .5) ud.push(['tesne', h.v, c]); c.tes = 0; }
+        if (c.t > 7) { const s = narazVelky(h, c, c.t === 9 ? 3.8 : 6.1, 1.26); if (s > 2) ud.push(['auto', s, { x: (c.x + h.x) / 2, z: (c.z + h.z) / 2 }]); if (s) c.v = min(c.v, 3); continue; } const s = srazka(h, c, 1.5, 1); if (s > 2.2) { zasah(c, h, s); c.tes = 0; ud.push(['auto', s, c]); } else if (s > 0 && !c.bour) c.v = min(c.v, 4); for (const o of dalsiAuta) if (srazka(o, c, 1.5, 1) > 2.5) zasah(c, o, 5); }
+      for (const a of [h, ...dalsiAuta]) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const c of [...(mr.get(kl(a.x + i * 30, a.z + j * 30)) || [])]) { if (abs(c.x - a.x) + abs(c.z - a.z) > 7) continue; const s = srazka(a, c, 1.5, 1); if (s > 1) { if (a === h) ud.push([c.bour ? 'auto' : 'stojici', s, c]); if (!posunuta.has(c)) { posunuta.add(c); api.naraz?.(c); } zasah(c, a, s); letici.add(c); } }
+      for (const c of letici) { const kx = kl(c.x, c.z); let_(c, dt); const k2 = kl(c.x, c.z); if (k2 !== kx) { const a = mr.get(kx), q = a ? a.indexOf(c) : -1; if (q >= 0) a.splice(q, 1); mr.has(k2) ? mr.get(k2).push(c) : mr.set(k2, [c]); } if (hypot(c.vx, c.vz) < .3 && c.bour > 1) letici.delete(c); } return ud; },
+    uklid(zpet) { for (const c of posunuta) { ber(c); Object.assign(c, { x: c.x0, z: c.z0, h: c.h0, vx: 0, vz: 0, spin: 0, bour: 0 }); dej(c); zpet?.(c); } posunuta.clear(); letici.clear(); } };
+  return api;
+}
