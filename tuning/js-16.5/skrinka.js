@@ -1,6 +1,6 @@
 /* Černá skříňka: hra si průběžně zapisuje, co zrovna dělá. Když se jízda zasekne, po dalším otevření stránky je vidět, kde to bylo.
    Zapisuje se do paměti prohlížeče (přežije i zamrznutí) a odtud k účtu; drží se jen pár posledních jízd. */
-export const VER = '16.4';
+export const VER = '16.5';
 const K = 'rst.skrinka', KL = 'rst.skrinkaL', MOB = matchMedia('(pointer:coarse)').matches;
 const g = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, s = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* bez paměti */ } };
 let ted = null, doc = null, L = g(KL, []), poslano = 0, ceka = 0;
@@ -17,7 +17,7 @@ export const skrinka = {
   /* chyba v některé části hry: poprvé se zapíše celá, pak se jen počítá */
   chyba(kde, e) { const t = String(e?.stack || e?.message || e).slice(0, 420); if (!ted) return; const q = ted.chyby[kde]; if (q) { q.n++; if (q.n % 200 === 0) pis(); } else { ted.chyby[kde] = { n: 1, s: cas(), t }; pis(); posli(1); } },
   udal(n) { if (!ted) return; if (ted.udal.length < 24) ted.udal.push(n + ' ' + cas()); pis(); },
-  konec() { if (!ted) return; ted.faze_.push('konec ' + cas()); ted.faze = 'konec'; archiv(ted); ted = null; posli(1); },
+  konec() { /* konec předchozí jízdy přichází až po začátku nové */ if (!ted || ted.faze !== 'jede') return; ted.faze_.push('konec ' + cas()); ted.faze = 'konec'; archiv(ted); ted = null; posli(1); },
   ucet(d) { doc = d; if (L.length) posli(1); } };
 addEventListener('error', e => skrinka.chyba('stránka', e.error || e.message)); addEventListener('unhandledrejection', e => skrinka.chyba('slib', e.reason));
 const zav = v => { if (ted) { ted.zavreno = v; pis(); } }; addEventListener('pagehide', () => { zav(1); posli(1); }); document.addEventListener('visibilitychange', () => { skrinka.udal(document.hidden ? 'skryto' : 'zpět'); zav(document.hidden ? 1 : 0); });
