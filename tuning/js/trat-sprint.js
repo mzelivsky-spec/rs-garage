@@ -1,0 +1,13 @@
+/* Sprintová dráha V Ráji: 790 m rovného asfaltu (402 m na čas, zbytek na dobrzdění). Osa je přímka, tvar země a povrch se zapisují do mapy stejně jako u terénní trati. Běží i ve workeru. */
+const { floor, min, max, abs, hypot } = Math, hl = (a, b, v) => { v = (v - a) / (b - a); v = v < 0 ? 0 : v > 1 ? 1 : v; return v * v * (3 - 2 * v); };
+export const A0 = [1354.5, -1712], B0 = [965.2, -1024.7], D0 = hypot(B0[0] - A0[0], B0[1] - A0[1]), TX = (B0[0] - A0[0]) / D0, TZ = (B0[1] - A0[1]) / D0, SIR = 9, START = 28, CIL = START + 402.3;
+export const OBS = [min(A0[0], B0[0]) - 24, min(A0[1], B0[1]) - 24, max(A0[0], B0[0]) + 24, max(A0[1], B0[1]) + 24];
+const o = { s: 0, l: 0, d: 0 };
+/* s = metry od začátku, l = vpravo od osy, d = vzdálenost od asfaltu (0 = na něm) */
+export function kdeSprint(x, z) { if (x < OBS[0] || z < OBS[1] || x > OBS[2] || z > OBS[3]) return null; const dx = x - A0[0], dz = z - A0[1]; o.s = dx * TX + dz * TZ; o.l = -dx * TZ + dz * TX; const u = max(-o.s, o.s - D0, 0), v = max(0, abs(o.l) - SIR); o.d = hypot(u, v); return o.d > 24 ? null : o; }
+export const bodSp = (s, l = 0) => [A0[0] + TX * s - TZ * l, A0[1] + TZ * s + TX * l];
+export function zapisSprint(M) { const { X0, Z0, cx, cz, jn, jo, JF, vys } = M; if (OBS[0] < X0 || OBS[1] < Z0 || OBS[2] > X0 + cx * 16 || OBS[3] > Z0 + cz * 16) return JF; const h0 = vys(...A0), h1 = vys(...B0);
+  /* podélný profil: přímka srovnaná s okolím */ const vyska = (x, z) => { const n = vys(x, z), q = kdeSprint(x, z); if (!q || q.d >= 12) return n; const u = max(0, min(1, q.s / D0)), h = h0 + (h1 - h0) * u + .10; return h + (n - h) * hl(1.5, 12, q.d); };
+  const V = []; for (let r = floor((OBS[1] - Z0) / 16); r <= floor((OBS[3] - Z0) / 16); r++) for (let c = floor((OBS[0] - X0) / 16); c <= floor((OBS[2] - X0) / 16); c++) { const x0 = X0 + c * 16, z0 = Z0 + r * 16; let b = 0; for (let a = 0; a <= 4 && !b; a++) for (let e = 0; e <= 4; e++) { const q = kdeSprint(x0 + a * 4, z0 + e * 4); if (q && q.d < 14.5) { b = 1; break; } } if (!b) continue; const k = r * cx + c; if (jn[k] > 4) continue; const F = new Float32Array(25); for (let e = 0; e <= 4; e++) for (let a = 0; a <= 4; a++) F[e * 5 + a] = vyska(x0 + a * 4, z0 + e * 4); V.push([k, F]); }
+  const J = new Float32Array(JF.length + V.length * 25); J.set(JF); let n = JF.length; for (const [k, F] of V) { jn[k] = 4; jo[k] = n; J.set(F, n); n += 25; } return J; }
+export function osaSprintu() { const R = []; for (let s = START - 14; s <= D0 - 12; s += 4) { const p = bodSp(s); R.push([p[0], p[1], SIR - 1.2, 0]); } const u = R.filter((_, i) => i % 6 === 0).map(p => [p[0], p[1]]); u.telo = SIR - 1.2; u.R = R; return u; }

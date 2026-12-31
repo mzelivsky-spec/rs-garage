@@ -1,0 +1,14 @@
+/* Motor na odiv: kapota s výřezem (7) a s průhledným oknem (8). Bez kapoty (9) jen schová víko, viz auto.js a herni.js. */
+import { dil, rada, kapY } from './prislus.js';
+import { REZ, srub, mix, hl } from './prestavby.js';
+const { sin, cos, PI, min, max, abs } = Math;
+/* svislý hranol se zaoblenými rohy: střed osy z = 0 */
+const hranol = (x0, x1, w, r) => { const L = [[1, 0, 0, x1], [-1, 0, 0, -x0], [0, 0, 1, w], [0, 0, -1, w], [0, -1, 0, -.70], [0, 1, 0, 1.3]]; for (const sx of [1, -1]) for (const sz of [1, -1]) for (let i = 1; i < 7; i++) { const a = i / 7 * PI / 2, nx = sx * cos(a), nz = sz * sin(a), cx = sx > 0 ? x1 - r : x0 + r, cz = sz * (w - r); L.push([nx, 0, nz, nx * cx + nz * cz + r]); } return L; };
+const obvod = (x0, x1, w, r, n = 14) => { const P = []; for (const [sx, sz, a0] of [[1, 1, 0], [-1, 1, PI / 2], [-1, -1, PI], [1, -1, PI * 1.5]]) for (let i = 0; i <= n; i++) { const a = a0 + i / n * PI / 2; P.push([(sx > 0 ? x1 - r : x0 + r) + cos(a) * r, sz * (w - r) + sin(a) * r]); } /* rovné úseky zahustit */ const Q = []; P.forEach((p, i) => { const q = P[(i + 1) % P.length], d = Math.hypot(q[0] - p[0], q[1] - p[1]), m = max(1, Math.round(d / .03)); for (let j = 0; j < m; j++) Q.push([mix(p[0], q[0], j / m), mix(p[1], q[1], j / m)]); }); Q.push(Q[0]); return Q; };
+const D7 = [-1.915, -1.330, .275, .060], D8 = [-1.945, -1.322, .400, .085];
+REZ.kapota_7 = [hranol(...D7)]; REZ.kapota_8 = [hranol(...D8)];
+const lem = (s, D, k, r) => { const O = obvod(...D), n = O.length - 1; s.tr(k, O.map(([x, z]) => [x, kapY(x, z) + .0015, z]), r, n); s.plat('kapota', n, 2, (u, v) => { const [x, z] = O[Math.min(n, Math.round(u * n))]; return [x, kapY(x, z) - .001 - .020 * v, z]; }, u => { const [x, z] = O[Math.min(n, Math.round(u * n))], cx = (D[0] + D[1]) / 2; return [cx - x, 0, -z]; }, 1); };
+const srouby = (s, D, o, d, k = 'mos') => { const [x0, x1, w, r] = [D[0] - o, D[1] + o, D[2] + o, D[3] + o], O = obvod(x0, x1, w, r); let l = 0, dal = d / 2; for (let i = 1; i < O.length; i++) { l += Math.hypot(O[i][0] - O[i - 1][0], O[i][1] - O[i - 1][1]); if (l >= dal) { dal += d; const [x, z] = O[i]; srub(s, [x, kapY(x, z) + .0028, z], [x, kapY(x, z) + .1, z], .0065, k); } } };
+dil('kit_kapota_7', 'kap', s => { lem(s, D7, 'crn', .0062); srouby(s, D7, .022, .118); });
+dil('kit_kapota_8', 'kap', s => { lem(s, D8, 'crn', .0070); /* vypouklé polykarbonátové okno, pod které se vejde i kompresor */ const [x0, x1, w, r] = D8, kraj = (x, z) => { const a = max(0, abs(x - (x0 + x1) / 2) - (x1 - x0) / 2 + r), b = max(0, abs(z) - w + r); return a && b ? r - Math.hypot(a, b) : min((x1 - x0) / 2 - abs(x - (x0 + x1) / 2), w - abs(z)); }, O = obvod(...D8), n = O.length - 1, F = (u, v) => { const [ox, oz] = O[Math.min(n, Math.round(u * n))], x = mix((x0 + x1) / 2, ox, v), z = oz * v; return [x, kapY(x, z) + .003 + .026 * hl(0, .10, kraj(x, z)), z]; };
+  s.plat('cir', n, 14, F, [0, 1, 0], 1); srouby(s, D8, -.016, .125, 'kov'); });

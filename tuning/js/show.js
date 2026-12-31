@@ -1,6 +1,7 @@
 /* Hračky v garáži: otevírání, basy, hydraulika, světelná show, túrování a obálka časopisu. */
 import * as THREE from 'three';
 import { plameny } from './herni.js';
+import { zvukVozu } from './zvuk.js';
 const { sin, min, max, abs, PI, random } = Math;
 
 export function show(sc, vuz, zv, o) {
@@ -10,7 +11,7 @@ export function show(sc, vuz, zv, o) {
     dvere(j) { s.dv = j; let z = 0; for (const k of ['lp', 'pp', 'lz', 'pz']) if (vuz.otevri(k, j)) z = 1; if (z) zv.dvere(j ? 0 : 0), setTimeout(() => !s.dv && zv.dvere(1), j ? 1e9 : 520); o.zmena(); }, kapota(j) { s.kap = j; if (vuz.otevri('kap', j)) setTimeout(() => zv.dvere(j ? 0 : 1), j ? 0 : 520); o.zmena(); }, kufr(j) { s.pat = j; if (vuz.otevri('pat', j)) setTimeout(() => zv.dvere(j ? 0 : 1), j ? 0 : 520); if (!j) s.basy = 0; o.zmena(); },
     basy(j) { s.basy = j; if (j) { if (!s.pat) api.kufr(1); if (!zv.hraje) zv.pustRadio(1); o.bass(); } o.zmena(); }, hydraulika(m) { s.hyd = m; if (m) { zv.hydraulika(); if (!zv.hraje) zv.pustRadio(1); } o.zmena(); },
     svetla(j) { s.svet = j; if (j && !zv.hraje) zv.pustRadio(0); if (!j) konecSvetel(); o.zmena(); },
-    motor(j) { if (j === s.motor) return; s.motor = j; if (j) { zv.startuj(); const st = vuz.S; setTimeout(() => { if (s.motor) { zv.motorZap({ vyfuk: st.kit.vyfuk, turbo: o.turbo() }); ot = 1500; } }, 640); } else { zv.motorVyp(); s.plyn = 0; vuz.kab?.rucky(0, 0); sc.zmena(2); } o.zmena(); }, plyn(j) { if (j && !s.motor) api.motor(1); s.plyn = j; },
+    motor(j) { if (j === s.motor) return; s.motor = j; if (j) { zv.startuj(); const st = vuz.S; setTimeout(() => { if (s.motor) { zv.motorZap({ vyfuk: st.kit.vyfuk, turbo: o.turbo(), vuz: zvukVozu(st) }); ot = 1500; } }, 640); } else { zv.motorVyp(); s.plyn = 0; vuz.kab?.rucky(0, 0); sc.zmena(2); } o.zmena(); }, plyn(j) { if (j && !s.motor) api.motor(1); s.plyn = j; },
     vypni() { s.basy = s.svet = 0; s.hyd = ''; if (s.motor) { s.motor = 0; zv.motorVyp(); vuz.kab?.rucky(0, 0); } s.plyn = 0; konecSvetel(); h.z = h.k = h.b = 0; pouzij(); pl.visible = false; }, prekresliSvetla() { if (ulozene) { ulozene = null; } },
     tik(dt) { if (!api.bezi) return; cas += dt; uC.value = cas; const u = zv.uder(), uder = u > .7 && zadU <= .7; zadU = u; if (uder) tak++; const S = vuz.S;
       if (s.basy || vuz.casti.pat.t > 0 && zv.hraje) vuz.vyb.tik(cas, s.basy ? u : u * .3, S.neon.s ? S.neon.c : '#ff8a1f', zv.spektrum);
@@ -33,4 +34,12 @@ export function obalka(c, i, zn, styl) { const x = c.getContext('2d'), w = c.wid
   const y0 = vy - (w > h ? 150 : 330); t(v(TIT, 0).toUpperCase(), 56, y0 * u, w > h ? 86 : 104, '#fff', 'italic 700', 'left', 960); x.fillStyle = A; x.fillRect(56 * u, (y0 + 18) * u, 190 * u, 9 * u); for (let k = 0; k < (w > h ? 1 : 3); k++) t(v(POD, k + 1), 56, (y0 + 72 + k * 50) * u, 38, k ? '#d9dce2' : A, '600', 'left', 800);
   /* známka stylu */ const R = 92 * u, X = w - 150 * u, Y = h - (w > h ? 150 : 210) * u; x.fillStyle = A; x.beginPath(); for (let k = 0; k < 36; k++) { const a = k / 36 * Math.PI * 2, r = R * (k % 2 ? 1 : .9); x.lineTo(X + Math.cos(a) * r, Y + Math.sin(a) * r); } x.fill(); x.fillStyle = '#140a00'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `italic 700 ${84 * u}px Rajdhani, Arial`; x.fillText(styl.toFixed(1).replace('.', ','), X, Y + 4 * u); x.font = `700 ${25 * u}px Rajdhani, Arial`; x.fillText('STYL', X, Y - 50 * u); x.drawImage(zn, w - 226 * u, (w > h ? 90 : 300) * u, 170 * u, 76 * u); return c; }
 /* hodnocení stylu 0–10 podle toho, co všechno je na autě */
-export function styl(S) { let b = 1.6; const k = S.kit; b += [k.predni, k.prahy, k.difuzor, k.kridlo, k.blatniky, k.kapota, k.vyfuk].reduce((a, v) => a + min(2, v) * .28, 0); if (k.nosic) b += .5; b += min(1.2, ['kanard', 'piny', 'vort', 'svet', 'oko', 'zast', 'ant', 'ofuky', 'zaluzie', 'ram'].filter(q => k[q]).length * .2); if (S.polep.n || S.polep.s) b += .3; if (S.kola.b) b += .2; if (S.lak.dv) b += .3; if (S.sv.mas || S.sv.zp || S.sv.oci) b += .3; if (S.polep.v) b += .9; if (S.lak.ef) b += .8; if (S.kola.d !== 'serie') b += .6; if (S.kola.r > 18) b += .2; if (S.st.vp < -25) b += .5; if (S.st.vp < -55) b += .3; if (S.st.op < -2) b += .2; if (S.neon.s > 20) b += .6; if (S.neon.r !== 'stale') b += .2; if (S.skla.z > 70) b += .25; if (S.skla.f !== 'kour') b += .3; if (S.kapota.m !== 'lak') b += .3; if (S.strecha.m !== 'lak') b += .2; if (S.lak.typ !== 'metal') b += .2; if (S.sv.c !== '#f3f7ff') b += .2; if (S.skla.n) b += .2; if (S.det.spz !== '6AS 1862') b += .1; return min(10, b); }
+export function stylCasti(S) { const k = S.kit, n = (...v) => v.filter(q => q > 0).length, s = S.st, kol = S.kola; return [
+  ['Karoserie', min(3, n(k.predni, k.zadni || k.difuzor, k.prahy, k.blatniky, k.kapota, k.kridlo % 11, k.maska) * .5), 3],
+  ['Přestavba', min(1.5, (k.karo ? .9 : 0) + (k.podv ? .6 : 0) + (k.korba ? .3 : 0)), 1.5],
+  ['Motor', min(1, (S.mot?.d ? .6 : 0) + (k.kapota >= 7 && k.kapota <= 9 ? .25 : 0) + (S.mot?.r ? .15 : 0) + (S.mot?.c || S.mot?.h || S.mot?.t ? .1 : 0)), 1],
+  ['Lak a polep', min(1.6, (['metal', 'lesk'].includes(S.lak.typ) ? 0 : .3) + (S.lak.ef ? .5 : 0) + (S.lak.dv ? .2 : 0) + (S.polep.v ? .6 : 0) + (S.polep.n || S.polep.s || S.polep.j ? .3 : 0) + (S.lak.typ === 'patina' ? .4 : 0)), 1.6],
+  ['Kola a posazení', min(1.6, (kol.d !== 'serie' ? .5 : 0) + (kol.tg ? .2 : 0) + (kol.b ? .2 : 0) + (kol.p ? .15 : 0) + (kol.zd || kol.zc || kol.gz ? .15 : 0) + (abs(s.vp) > 24 || abs(s.vz) > 24 ? .4 : 0) + (s.po && s.po !== 'zap' || s.op < -2 ? .2 : 0)), 1.6],
+  ['Světla a neon', min(1.1, (S.neon.s > 20 ? .5 : 0) + (S.neon.r !== 'stale' && S.neon.s > 20 ? .1 : 0) + (S.neon.k ? .1 : 0) + n(S.sv.p, S.sv.z, S.sv.mas, S.sv.zp, S.sv.oci) * .15 + (S.sv.kp > 20 || S.sv.kz > 20 ? .1 : 0)), 1.1],
+  ['Výbava', min(1.2, n(k.kanard, k.piny, k.vort, k.svet, k.oko, k.zast, k.ant, k.ofuky, k.zaluzie, k.ram, k.snor, k.rezer, k.boky, k.rucka, k.zrc, k.kom, k.padak, k.nosic, k.kufr, k.oboci, k.zebra, k.zadk) * .15 + (S.skla.p > 25 ? .1 : 0) + (S.int.s !== '#ff2a32' ? .1 : 0)), 1.2]]; }
+export const styl = S => max(0, min(10, stylCasti(S).reduce((a, q) => a + q[1], 0)));

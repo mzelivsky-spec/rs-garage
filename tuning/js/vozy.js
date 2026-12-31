@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { TVAR, NA_METR, VYSKA } from './vozy-data.js';
 import { TVAR2 } from './velka-data.js';
 const { abs, min, max, hypot, PI, sin, cos } = Math, mix = (a, b, t) => a + (b - a) * t, mez = (v, a, b) => v < a ? a : v > b ? b : v, hl = (a, b, x) => { x = mez((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
-export const BARVY_AUT = ['#9aa0a7', '#1a1c20', '#c6c9cc', '#8a1018', '#16305a', '#dcdcd6', '#2c4236', '#8f8674', '#3c4147', '#7f8890', '#4a1a30', '#2c5563', '#d8d8d4', '#2a2d31', '#6a1c12', '#28486a'], POCET_TVARU = TVAR.length;
+export const BARVY_AUT = ['#9aa0a7', '#17191d', '#cfd2d4', '#7c1218', '#1b2f4c', '#e2e2dd', '#2f3f38', '#8b8475', '#43484e', '#7a828a', '#451c2c', '#33525c', '#dadad6', '#25282c', '#5f2118', '#2f4a63', '#b9bcbf', '#0e0f12', '#a39a88', '#54606a', '#6e1a1f', '#8fa0ab', '#3b3a36', '#c9c3b4', '#27405a', '#9c4a22', '#5d6b52', '#e9e9e6'], POCET_TVARU = TVAR.length;
 function krivka(P, z) { const n = P.length, d = []; for (let i = 0; i < n - 1; i++) d.push((P[i + 1][1] - P[i][1]) / (P[i + 1][0] - P[i][0])); const m = [d[0]]; for (let i = 1; i < n - 1; i++) m.push(d[i - 1] * d[i] <= 0 ? 0 : 2 / (1 / d[i - 1] + 1 / d[i])); m.push(d[n - 2]); let i = 0; while (i < n - 2 && z > P[i + 1][0]) i++; const h = P[i + 1][0] - P[i][0], t = mez((z - P[i][0]) / h, 0, 1), a = P[i][1], b = P[i + 1][1]; return a * (2 * t ** 3 - 3 * t * t + 1) + h * m[i] * (t ** 3 - 2 * t * t + t) + b * (-2 * t ** 3 + 3 * t * t) + h * m[i + 1] * (t ** 3 - t * t); }
 /* lod 0 = zblízka, 1 = z dálky; d = [díl, vrstva]: 0 karoserie, 1 disk, 2 guma a tma, 3 jen lak, 4 karoserie bez výřezů, 5 kov */
 export function TVARY_AUT(lod = 0, TV = TVAR) {
@@ -25,24 +25,41 @@ export function TVARY_AUT(lod = 0, TV = TVAR) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(Q, 2)); g.setAttribute('d', new THREE.Float32BufferAttribute(K, 2)); g.setIndex(I); return g; });
 }
 export const TV2 = TVAR2;
-export const autaMat = (U, SPOL, SV_AUTA, o = {}) => { const TV = o.velke ? TVAR2 : TVAR, NA = o.velke ? 128 : NA_METR; return new THREE.ShaderMaterial({ uniforms: U, side: THREE.DoubleSide, defines: { ...(o.jede ? { JEDE: 1 } : {}), ...(o.lod ? { LOD: 1 } : {}) }, vertexShader: `attribute vec2 d; varying vec3 vP, vN, vO, vM, vC; varying vec2 vQ; flat varying vec2 vD; flat varying float vH; void main(){ mat4 im = instanceMatrix; vO = position; vM = normal; vD = d; vC = instanceColor; vH = fract(dot(instanceColor, vec3(91.7, 53.3, 17.9))); vec4 p = im * vec4(position, 1.); vN = mat3(im) * normal; vQ = uv;
+export const autaMat = (U, SPOL, SV_AUTA, o = {}) => { const TV = o.velke ? TVAR2 : TVAR, NA = o.velke ? 128 : NA_METR; return new THREE.ShaderMaterial({ uniforms: U, side: THREE.DoubleSide, defines: { ...(o.jede ? { JEDE: 1 } : {}), ...(o.lod ? { LOD: 1 } : {}) }, vertexShader: `attribute vec2 d; varying vec3 vP, vN, vO, vM, vC; varying vec2 vQ; flat varying vec2 vD; flat varying float vH;
 #ifdef JEDE
- if (d.x > .5 && d.x < 1.5) { vec3 f = normalize(im[2].xyz); float a = mod(dot(im[3].xyz, f) / .32, 6.2832), c = cos(a), s = sin(a); vec2 q = uv - .5; vQ = vec2(q.x * c + q.y * s, -q.x * s + q.y * c) + .5; }
+ attribute vec2 iSv; flat varying vec2 vSv;
+#endif
+ void main(){ mat4 im = instanceMatrix; vO = position; vM = normal; vD = d; vC = instanceColor; vH = fract(dot(instanceColor, vec3(91.7, 53.3, 17.9))); vec4 p = im * vec4(position, 1.); vN = mat3(im) * normal; vQ = uv;
+#ifdef JEDE
+ vSv = iSv; if (d.x > .5 && d.x < 1.5) { vec3 f = normalize(im[2].xyz); float a = mod(dot(im[3].xyz, f) / .32, 6.2832), c = cos(a), s = sin(a); vec2 q = uv - .5; vQ = vec2(q.x * c + q.y * s, -q.x * s + q.y * c) + .5; }
 #endif
  vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
-  fragmentShader: `precision highp sampler2DArray; uniform sampler2DArray ${o.velke ? 'tVe, tVeM' : 'tAu, tAuM'}; varying vec3 vP, vN, vO, vM, vC; varying vec2 vQ; flat varying vec2 vD; flat varying float vH; ${SPOL} ${SV_AUTA}
+  fragmentShader: `precision highp sampler2DArray; uniform sampler2DArray ${o.velke ? 'tVe, tVeM' : 'tAu, tAuM'}; varying vec3 vP, vN, vO, vM, vC; varying vec2 vQ; flat varying vec2 vD; flat varying float vH;
+#ifdef JEDE
+ flat varying vec2 vSv;
+#endif
+ ${SPOL} ${SV_AUTA}
 const vec3 OS[${TV.length}] = vec3[${TV.length}](${TV.map(t => `vec3(${t.osy[0].toFixed(3)}, ${t.osy[1].toFixed(3)}, ${t.k.toFixed(3)})`).join(', ')}); const vec2 RO[${TV.length}] = vec2[${TV.length}](${TV.map(t => `vec2(${((t.h || Math.max(...t.st.map(q => q[1]))) - (t.h ? .06 : .16)).toFixed(3)}, ${(t.W * .33).toFixed(3)})`).join(', ')});
 void main(){ int dl = int(vD.x + .5), T = int(vD.y + .5); vec3 n = normalize(vN), nO = normalize(vM), Vd = normalize(vP - cameraPosition); vec3 bar = vec3(.02); float lak = 0., skl = 0., sv = 0., hl = .25; vec3 sm = stMapa(vP.xz);
   if (!gl_FrontFacing && (dl == 0 || dl == 4)) { gl_FragColor = vec4(mlhajP(vec3(.006) * (uAmb + uSl * .1), vP), 1.); return; }
   if (dl == 0) { vec3 o = OS[T]; if (abs(vO.x) > RO[T].y && vO.y < o.z + o.z + .06) { float z = abs(vO.z - o.x) < abs(vO.z - o.y) ? o.x : o.y; if (length(vec2(vO.z - z, vO.y - o.z)) < o.z + .046) discard; } }
-  if (dl == 0 || dl == 4) { vec3 an = abs(nO); vec2 uv; bool st = false; if (nO.y > .86 && vO.y > RO[T].x) st = true; else if (an.x > .56 || an.x > .34 && an.z < .30) uv = vec2(vO.z * ${NA}. + 512., ${VYSKA - 2}. - vO.y * ${NA}.); else if (vO.z > 0.) uv = vec2(vO.x * ${NA}. + 224., ${VYSKA * 2 - 2}. - vO.y * ${NA}.); else uv = vec2(-vO.x * ${NA}. + 672., ${VYSKA * 2 - 2}. - vO.y * ${NA}.);
-    if (st) { bar = vec3(.93); lak = 1.; } else { vec2 q = uv / 1024.; vec4 a = texture(${o.velke ? 'tVe' : 'tAu'}, vec3(q, vD.y)); vec3 m = texture(${o.velke ? 'tVeM' : 'tAuM'}, vec3(q, vD.y)).rgb; bar = a.rgb; lak = smoothstep(.25, .75, m.r); skl = m.g; sv = m.b; } }
+  if (dl == 0 || dl == 4) { vec3 an = abs(nO), ox = dFdx(vO), oy = dFdy(vO); vec2 uv, gx, gy; bool st = false; /* strmost textury z polohy na karoserii: na přechodu bok–příď pak nevzniknou světlé čárky */ if (nO.y > .86 && vO.y > RO[T].x) st = true; else if (an.x > .56 || an.x > .34 && an.z < .30) { uv = vec2(vO.z * ${NA}. + 512., ${VYSKA - 2}. - vO.y * ${NA}.); gx = vec2(ox.z, -ox.y); gy = vec2(oy.z, -oy.y); } else if (vO.z > 0.) { uv = vec2(vO.x * ${NA}. + 224., ${VYSKA * 2 - 2}. - vO.y * ${NA}.); gx = vec2(ox.x, -ox.y); gy = vec2(oy.x, -oy.y); } else { uv = vec2(-vO.x * ${NA}. + 672., ${VYSKA * 2 - 2}. - vO.y * ${NA}.); gx = vec2(-ox.x, -ox.y); gy = vec2(-oy.x, -oy.y); } gx *= ${NA}. / 1024.; gy *= ${NA}. / 1024.;
+    if (st) { bar = vec3(.93); lak = 1.; } else { vec2 q = uv / 1024.; vec4 a = textureGrad(${o.velke ? 'tVe' : 'tAu'}, vec3(q, vD.y), gx, gy); vec3 m = textureGrad(${o.velke ? 'tVeM' : 'tAuM'}, vec3(q, vD.y), gx, gy).rgb; lak = smoothstep(.015, .22, m.r); /* na okraji spár se barva a lak míchají: bez tohohle tam zůstávala světlá čárka */ bar = min(a.rgb, vec3(mix(1., .93, lak))) * mix(1., .55 + .45 * smoothstep(.2, .95, m.r), lak); skl = m.g; sv = m.b; } }
   else if (dl == 1) { float r = length(vQ - .5) * 2.; if (r > 1.) discard; float i = floor(vH * 15.99); vec2 q = (vec2(mod(i, 4.), floor(i / 4.)) + clamp(vec2(vQ.x, 1. - vQ.y), .01, .99)) * .25; bar = texture(${o.velke ? 'tVe' : 'tAu'}, vec3(q, ${TV.length}.)).rgb; hl = .5; } else if (dl == 2) { bar = vec3(.014); hl = .06; } else if (dl == 3) { bar = vec3(.9); lak = 1.; } else { bar = vec3(.30); hl = .5; }
   float spi = smoothstep(.62, .22, vO.y) * (.25 + .55 * fract(vH * 7.7)); vec3 b2 = mix(bar, bar * vC, lak); b2 = mix(b2, vec3(.16, .14, .115) * (.6 + .4 * bar.g), spi * .55 * (1. - skl)); hl = mix(hl, 1., lak); hl = mix(hl, 1.1, skl); hl *= 1. - spi * .7;
-  float ndv = max(-dot(Vd, n), 0.), ndl = max(dot(n, uSlD), 0.), stn = stin(vP, n), fr = .045 + .955 * pow(1. - ndv, 5.); vec3 R = reflect(Vd, n), L = svMapa(vP.xz + n.xz * 1.6) * (.45 + .55 * abs(n.y)) * .8 + okol(n) * mix(.5, 1., sm.r) * mix(.45, 1., smoothstep(.0, .6, vO.y + max(n.y, 0.))) + uSl * ndl * stn + svetlaAuta(vP, n);
-  vec3 c = b2 * L * mix(1., .55, skl); vec3 e = R.y > 0. ? oblohaL(R, 1.2) * mix(.30, 1., smoothstep(.0, .22, R.y)) : mix(oblohaL(vec3(R.x, .05, R.z), 4.) * .30, uAmbZ * .5 + uSl * .035 * stn, min(1., -R.y * 5.)); if (R.y > .04) e += svMapa(vP.xz + R.xz * min(6.5 / R.y, 60.)) * .8; c += e * fr * hl * (skl > .5 ? 1.5 : 1.); c += uSl * stn * hl * (pow(max(dot(R, uSlD), 0.), 700.) * 9. + pow(max(dot(R, uSlD), 0.), 40.) * .06 * lak * vC);
+  float ndv = max(-dot(Vd, n), 0.), ndl = max(dot(n, uSlD), 0.), stn = stin(vP, n), fr = .045 + .50 * pow(1. - ndv, 5.); vec3 R = reflect(Vd, n), L = svMapa(vP.xz + n.xz * 1.6) * (.45 + .55 * abs(n.y)) * .8 + okolP(n, vP) * mix(.5, 1., sm.r) * mix(.45, 1., smoothstep(.0, .6, vO.y + max(n.y, 0.))) + uSl * ndl * stn + svetlaAuta(vP, n);
+  vec3 c = b2 * L * mix(1., .55, skl); vec3 e;
+#ifdef ZRC
+  float kz = uZk * smoothstep(60., 30., length(vP - uZp)); if (kz > .99) e = odrazK(R, vP, .6); else
+#endif
+  { e = R.y > 0. ? odrazP(R, vP, 1.2, .08) : mix(odrazP(vec3(R.x, .02, R.z), vP, 4., .1) * .5, uAmbZ * .5 + uSl * .035 * stn, min(1., -R.y * 5.));
+#ifdef ZRC
+    if (kz > .01) e = mix(e, odrazK(R, vP, .6), kz);
+#endif
+  } if (R.y > .04) e += svMapa(vP.xz + R.xz * min(6.5 / R.y, 60.)) * .8; c += e * fr * hl * (skl > .5 ? 1.5 : 1.); c += uSl * stn * hl * (pow(max(dot(R, uSlD), 0.), 700.) * 9. + pow(max(dot(R, uSlD), 0.), 40.) * .06 * lak * vC);
 #ifdef JEDE
-  c += (vO.z > 0. ? vec3(1., .95, .86) * 3.4 : vec3(1.1, .03, .02) * 1.5) * sv * sv * (vO.z > 0. ? smoothstep(.5, .9, bar.b) : 1.) * mix(.5, 1., smoothstep(0., 1., uLam));
+  float nocS = smoothstep(0., 1., uLam); c += (vO.z > 0. ? vec3(1., .95, .86) * 3.4 : vec3(1.1, .03, .02) * (1.5 + vSv.x * 5.)) * sv * sv * (vO.z > 0. ? smoothstep(.5, .9, bar.b) : 1.) * mix(.5, 1., max(nocS, vSv.x * .8));
+  /* blinkr: vnější okraj světel na straně, kam se odbočuje; výstražná bliká obojí */ if (abs(vSv.y) > .5 && sv > .1) { float st = vSv.y > 1.5 ? 1. : step(0., -vO.x * vSv.y), kr = smoothstep(RO[T].y * 1.05, RO[T].y * 1.45, abs(vO.x)); c = mix(c, vec3(5.2, 1.7, .10) * smoothstep(.0, .12, sin(uCas * 9.4 + vH * 6.3)), st * kr * smoothstep(.1, .5, sv)); }
 #else
   if (uSnih > .5 && n.y > .55 && dl != 1) c = mix(c, vec3(.60, .65, .74) * L, .82);
 #endif
